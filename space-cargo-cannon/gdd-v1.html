@@ -1,0 +1,1153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space Cargo Cannon — GDD Draft One</title>
+<style>
+  /* ————————————————— tokens ————————————————— */
+  :root{
+    --ground:#e9edeb; --surface:#f5f7f5; --line:#ccd3d0; --line2:#adb8b4;
+    --ink:#1e2422; --ink2:#3f4a47; --ink3:#66716d;
+    --lamp:#c05f22;          /* amber cabin lamp — primary accent, links */
+    --phos:#1f7a63;          /* phosphor readout green — secondary accent */
+    --warn:#a8452f;          /* fault / red lamp */
+    --lamp-wash:rgba(192,95,34,.07); --phos-wash:rgba(31,122,99,.07);
+    --sans:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
+    --mono:'Cascadia Code',Consolas,'SF Mono',ui-monospace,monospace;
+    --serif:'Iowan Old Style','Palatino Linotype',Georgia,serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ground:#0b0f0e; --surface:#121817; --line:#232c2a; --line2:#3a4644;
+      --ink:#dfe7e3; --ink2:#aab5b1; --ink3:#808d88;
+      --lamp:#ff9a4d; --phos:#55c99f; --warn:#ff8a70;
+      --lamp-wash:rgba(255,154,77,.06); --phos-wash:rgba(85,201,159,.06);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--ground); color:var(--ink);
+    font:16.5px/1.68 var(--sans);
+    background-image:
+      radial-gradient(44% 36% at 96% 0%, var(--lamp-wash), transparent 70%),
+      radial-gradient(46% 40% at 2% 88%, var(--phos-wash), transparent 70%);
+  }
+  .wrap{max-width:940px; margin-inline:auto; padding-inline:clamp(18px,5vw,46px)}
+  section{padding:50px 0 6px}
+  a{color:var(--lamp)}
+  a:hover{color:var(--ink)}
+  code,.m{font-family:var(--mono); font-size:.9em; color:var(--ink2)}
+  .m{white-space:nowrap; color:var(--phos); font-weight:600}
+  .lit{color:var(--lamp); font-weight:600}
+  .flt{color:var(--warn); font-weight:600}
+
+  /* ————————————————— top nav ————————————————— */
+  nav.sections{
+    position:sticky; top:0; z-index:50; background:var(--ground);
+    border-bottom:1px solid var(--line);
+  }
+  nav.sections .row{max-width:940px; margin-inline:auto; padding:9px clamp(18px,5vw,46px);
+    display:flex; flex-wrap:wrap; gap:3px 15px; font:600 11.5px/1.7 var(--sans)}
+  nav.sections a{color:var(--ink3); text-decoration:none; letter-spacing:.05em; text-transform:uppercase}
+  nav.sections a b{color:var(--phos); font-weight:700; margin-right:4px}
+  nav.sections a:hover{color:var(--ink)}
+
+  /* ————————————————— hero ————————————————— */
+  header.hero{padding:clamp(28px,6vh,58px) 0 10px}
+  .eyebrow{font:700 11.5px/1.5 var(--sans); letter-spacing:.2em; text-transform:uppercase;
+    color:var(--ink3); margin:0 0 14px}
+  .eyebrow b{color:var(--lamp)}
+  h1{font:700 clamp(31px,5.6vw,52px)/1.06 var(--sans); letter-spacing:-.025em; margin:0 0 8px}
+  h1 .dim{color:var(--ink3); font-weight:400}
+  .sub{font-size:clamp(16px,2.1vw,19px); color:var(--ink2); max-width:62ch; margin:12px 0 0}
+
+  /* ————————————————— doc header block ————————————————— */
+  .dochead{margin:26px 0 6px; border:1px solid var(--line2); border-left:4px solid var(--lamp);
+    background:var(--surface); border-radius:0 4px 4px 0; padding:16px 20px 14px; max-width:74ch}
+  .dochead h4{margin:0 0 8px; font:700 10.5px/1.5 var(--sans); letter-spacing:.18em;
+    text-transform:uppercase; color:var(--ink3)}
+  .dochead p{margin:0 0 9px; font-size:15px; color:var(--ink2)}
+  .dochead .stamp{font-family:var(--mono); font-size:13px; color:var(--phos)}
+  .doclinks{display:flex; flex-wrap:wrap; gap:6px 10px; margin-top:4px;
+    font:600 12.5px/1 var(--sans)}
+  .doclinks a, .doclinks span{border:1px solid var(--line2); border-radius:99px;
+    padding:7px 12px 6px; text-decoration:none}
+  .doclinks a{color:var(--lamp); border-color:var(--lamp)}
+  .doclinks a:hover{background:var(--lamp-wash)}
+  .doclinks span{color:var(--ink3); background:var(--surface)}
+
+  /* ————————————————— shared blocks ————————————————— */
+  h2{font:700 clamp(23px,3.3vw,31px)/1.18 var(--sans); margin:6px 0 14px; letter-spacing:-.018em}
+  h3{font:700 19px/1.3 var(--sans); margin:28px 0 8px; letter-spacing:-.01em}
+  h4{font:700 11px/1.5 var(--sans); letter-spacing:.15em; text-transform:uppercase;
+     color:var(--ink3); margin:0 0 8px}
+  .prose{max-width:72ch}
+  .prose p{margin:0 0 14px}
+  .prose ul{max-width:72ch; margin:0 0 14px; padding-left:22px}
+  .prose li{margin:0 0 7px}
+  .duo{display:grid; grid-template-columns:repeat(auto-fit,minmax(272px,1fr)); gap:12px; margin:20px 0}
+  .panel{background:var(--surface); border:1px solid var(--line); border-radius:4px; padding:15px 17px 12px}
+  .panel.l{border-top:3px solid var(--lamp)} .panel.p{border-top:3px solid var(--phos)}
+  .panel.w{border-top:3px solid var(--warn)}
+  .panel h5{margin:0 0 6px; font:700 15px/1.3 var(--sans)}
+  .panel p{margin:0; font-size:14.5px; color:var(--ink2)}
+  .callout{margin:22px 0; padding:15px 19px; border:1px solid var(--line);
+    border-left:4px solid var(--phos); background:var(--phos-wash); border-radius:0 4px 4px 0;
+    font-size:15.5px; max-width:76ch}
+  .callout.l{border-left-color:var(--lamp); background:var(--lamp-wash)}
+  .callout.w{border-left-color:var(--warn); background:var(--lamp-wash)}
+  .callout p{margin:0}
+  .aside{font:italic 15.5px/1.72 var(--serif); color:var(--ink2); max-width:64ch; margin:22px 0;
+    padding-left:17px; border-left:2px solid var(--line2)}
+
+  /* ————————————————— tables ————————————————— */
+  .tbl{margin:18px 0; overflow-x:auto}
+  .tbl table{border-collapse:collapse; width:100%; min-width:560px; font-size:14.5px}
+  .tbl.narrow table{min-width:420px}
+  .tbl caption{caption-side:top; text-align:left; font:700 10.5px/2.2 var(--sans);
+    letter-spacing:.17em; text-transform:uppercase; color:var(--ink3)}
+  .tbl th{font:700 10.5px/1.5 var(--sans); letter-spacing:.12em; text-transform:uppercase;
+    color:var(--ink3); text-align:left; border-bottom:2px solid var(--line2); padding:8px 14px 6px 0}
+  .tbl td{border-bottom:1px solid var(--line); padding:9px 14px 9px 0; color:var(--ink2);
+    vertical-align:top}
+  .tbl td:first-child{color:var(--ink)}
+  .tbl .num{font-family:var(--mono); font-size:13px; white-space:nowrap; color:var(--ink2)}
+  .tbl .k{font-family:var(--mono); font-size:12.5px; color:var(--phos); white-space:nowrap;
+    font-weight:600; letter-spacing:.02em}
+
+  /* ————————————————— instrument cards ————————————————— */
+  .rack{display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:10px; margin:18px 0}
+  .inst{background:var(--surface); border:1px solid var(--line); border-radius:4px;
+    padding:12px 14px 10px; border-left:3px solid var(--line2)}
+  .inst.a{border-left-color:var(--phos)} .inst.b{border-left-color:var(--lamp)}
+  .inst .nm{font:700 12px/1.4 var(--mono); letter-spacing:.06em; color:var(--ink); display:block}
+  .inst .un{font:600 10.5px/1.6 var(--sans); letter-spacing:.1em; text-transform:uppercase; color:var(--ink3)}
+  .inst p{margin:5px 0 0; font-size:14px; color:var(--ink2)}
+
+  /* ————————————————— plate ————————————————— */
+  .plate{background:var(--surface); border:1px solid var(--line); border-radius:4px;
+    margin:24px 0; overflow:hidden}
+  .plate .scroll{overflow-x:auto; overflow-y:hidden; padding:14px 14px 4px}
+  .plate svg{display:block; width:100%; height:auto; min-width:660px}
+  .plate figcaption{border-top:1px solid var(--line); padding:10px 16px;
+    font:13px/1.7 var(--sans); color:var(--ink3)}
+  .plate figcaption b{color:var(--ink2); letter-spacing:.14em}
+  .sP{stroke:var(--phos)} .sL{stroke:var(--lamp)} .sW{stroke:var(--warn)}
+  .sI{stroke:var(--ink3)} .sN{stroke:var(--line2)}
+  .fP{fill:var(--phos)} .fL{fill:var(--lamp)} .fW{fill:var(--warn)}
+  .fI{fill:var(--ink2)} .fI3{fill:var(--ink3)} .fS{fill:var(--surface)}
+  .washL{fill:var(--lamp-wash)} .washP{fill:var(--phos-wash)}
+  .sl{fill:var(--ink3)} .slb{fill:var(--ink2); letter-spacing:.13em}
+  .smo{fill:var(--ink2)}
+
+  /* ————————————————— loop strip ————————————————— */
+  .loop{display:grid; gap:8px; margin:20px 0}
+  .step{display:grid; grid-template-columns:118px 1fr; gap:16px; align-items:start;
+    background:var(--surface); border:1px solid var(--line); border-radius:4px; padding:12px 16px}
+  @media (max-width:560px){ .step{grid-template-columns:1fr; gap:4px} }
+  .step .ph{font:700 12px/1.45 var(--mono); color:var(--lamp); letter-spacing:.04em}
+  .step .ph em{display:block; font:600 10.5px/1.6 var(--sans); font-style:normal;
+    letter-spacing:.1em; text-transform:uppercase; color:var(--ink3)}
+  .step p{margin:0; font-size:14.5px; color:var(--ink2)}
+
+  /* ————————————————— claims ————————————————— */
+  .claims{margin:20px 0; display:grid; gap:10px}
+  .claim{display:grid; grid-template-columns:74px 1fr; gap:14px; align-items:start;
+    background:var(--surface); border:1px solid var(--line); border-radius:4px; padding:14px 17px;
+    scroll-margin-top:64px}
+  @media (max-width:560px){ .claim{grid-template-columns:1fr; gap:4px} }
+  .claim .id{font:700 13px/1.5 var(--mono); color:var(--phos); letter-spacing:.03em}
+  .claim h5{margin:0 0 4px; font:700 15.5px/1.32 var(--sans)}
+  .claim p{margin:0; font-size:14.5px; color:var(--ink2)}
+  .claim .test{display:block; margin-top:6px; font:13px/1.6 var(--sans); color:var(--ink3)}
+  .claim .test b{color:var(--ink2); font:700 10.5px/1.6 var(--sans);
+    letter-spacing:.14em; text-transform:uppercase}
+
+  /* ————————————————— cut list ————————————————— */
+  .cuts{display:grid; grid-template-columns:repeat(auto-fit,minmax(232px,1fr)); gap:10px; margin:18px 0}
+  .cut{border:1.5px dashed var(--line2); border-radius:4px; padding:13px 15px; color:var(--ink3)}
+  .cut h5{margin:0 0 4px; font:700 14.5px/1.3 var(--sans); color:var(--ink2)}
+  .cut p{margin:0; font-size:14px}
+
+  /* ————————————————— references ————————————————— */
+  .refs{margin:18px 0; display:grid; gap:9px}
+  .ref{background:var(--surface); border:1px solid var(--line); border-radius:4px;
+    padding:13px 16px; scroll-margin-top:64px}
+  .ref .rid{font:700 12px/1.5 var(--mono); color:var(--lamp); letter-spacing:.03em; margin-right:8px}
+  .ref h5{margin:0; font:700 15px/1.34 var(--sans); display:inline}
+  .ref .what{display:block; margin:6px 0 0; font-size:13.5px; color:var(--ink3)}
+  .ref .take{display:block; margin:7px 0 0; font-size:14.5px; color:var(--ink2);
+    padding-left:12px; border-left:2px solid var(--phos)}
+
+  footer{border-top:1px solid var(--line); margin-top:56px}
+  footer .wrap{padding-top:22px; padding-bottom:52px}
+  footer p{font:13px/1.9 var(--sans); color:var(--ink3); max-width:76ch; margin:0 0 10px}
+  footer a{color:var(--ink2)}
+
+  /* ————————————————— breadcrumb ————————————————— */
+  .crumbs{margin:0 0 1.6rem; font:500 .92rem/1.5 var(--sans)}
+  .crumbs ol{list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; align-items:center}
+  .crumbs li{display:flex; align-items:center; min-height:34px}
+  .crumbs li + li::before{content:"\203A"; margin:0 .1rem; color:var(--line2); user-select:none}
+  .crumbs a{color:var(--lamp); text-decoration:none; padding:.4rem .3rem; border-radius:3px}
+  .crumbs a:hover{text-decoration:underline}
+  .crumbs a:focus-visible{outline:2px solid var(--lamp); outline-offset:2px}
+  .crumbs [aria-current="page"]{color:var(--ink3); padding:.4rem .3rem}
+  @media (max-width:420px){ .crumbs{font-size:.86rem} }
+</style>
+</head>
+<body>
+
+<nav class="sections" aria-label="Sections">
+  <div class="row">
+    <a href="#concept"><b>1</b> Concept</a>
+    <a href="#loop"><b>2</b> Loop</a>
+    <a href="#console"><b>3</b> Console</a>
+    <a href="#drivers"><b>4</b> Drivers</a>
+    <a href="#upkeep"><b>5</b> Upkeep</a>
+    <a href="#rank"><b>6</b> Rank</a>
+    <a href="#economy"><b>7</b> Economy</a>
+    <a href="#stakes"><b>8</b> Stakes</a>
+    <a href="#craft"><b>9</b> Craft</a>
+    <a href="#scope"><b>10</b> Scope</a>
+    <a href="#claims"><b>11</b> Claims</a>
+    <a href="#refs"><b>12</b> References</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="https://spiffy-panda.github.io/">Panda's Portfolio</a></li>
+        <li><a href="../../index.html">Game Design Musings</a></li>
+        <li><a href="index.html">Space Cargo Cannon</a></li>
+        <li><span aria-current="page">Draft One — the honest attempt</span></li>
+      </ol>
+    </nav>
+    <p class="eyebrow"><b>SCC</b> · game design document · draft one</p>
+    <h1>Space Cargo <span class="dim">Cannon</span></h1>
+    <p class="sub">A relaxing incremental about riding a windowless cargo can between stations,
+    breaking rocks you will never see, and keeping a very small room in very good order.</p>
+
+    <div class="dochead">
+      <h4>Document status</h4>
+      <p class="stamp">SCC / GDD / v1 — Draft One of three</p>
+      <p>The <b>first draft</b>, written straight through with <b>no critique in hand</b> and
+      reviewed by nobody. It commits to systems, numbers and cuts precisely so later drafts have
+      something firm to argue with. Two rounds of critique follow; two further drafts answer them.
+      All three are kept unpatched, so the drift is readable.</p>
+      <div class="doclinks">
+        <span>Draft One (you are here)</span>
+        <a href="gdd-v2.html">Draft Two</a>
+        <a href="gdd-v3.html">Draft Three</a>
+        <a href="critiques.html">The critiques</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ══════════════════ 1 CONCEPT ══════════════════ -->
+<section id="concept">
+  <div class="wrap">
+    <p class="eyebrow"><b>§ 1</b> · High concept &amp; pillars</p>
+    <h2>You are the crew of a tin can, and the can is your home</h2>
+    <div class="prose">
+      <p>Freight between orbital stations does not fly. It is <b>shot</b>. A mass driver accelerates
+      a sealed cargo can up a barrel and lets go; after that the can is ballistic — known arc, known
+      duration, and a corridor of debris nobody has swept. No steering, no abort. Arriving is not in
+      question.</p>
+      <p>The <i>condition</i> it arrives in is, and insurance pays on condition. So the guild puts a
+      person inside. You are a licensed <b>can rider</b>: sealed in a 2.4-metre room with a bank of
+      instruments, two Point Defence Mass Drivers, a locker of spares, and no window. The game is
+      what you do in that room for the next eleven minutes.</p>
+    </div>
+
+    <div class="duo">
+      <div class="panel p"><h5>1 · The room is the game</h5>
+        <p>One space, one fixed view, never left. Every upgrade is an object bolted somewhere
+        specific, and wall space runs out. Cozy here is <b>camper cozy</b> — tightness plus
+        accumulated personal marks, not pastel.</p></div>
+      <div class="panel l"><h5>2 · Instruments only</h5>
+        <p>The outside is exclusively a claim made by a gauge, a lamp, a printed tape or a sound in
+        the hull. Building a picture from indirect evidence <i>is</i> the skill.</p></div>
+      <div class="panel p"><h5>3 · Hands are the scarce resource</h5>
+        <p>Not health, not money, not a cooldown. Everything costs <b>seconds of hands</b> and you
+        have one pair. Every difficulty knob is a knob on that ratio.</p></div>
+      <div class="panel l"><h5>4 · Growth in gauges, not exponents</h5>
+        <p>Numbers rise, but the number the player feels rising is the <b>instrument count</b> — six
+        dials to about forty. The console filling up is the progress bar.</p></div>
+    </div>
+
+    <div class="callout">
+      <p><b>The coziness thesis, stated so it can be argued with.</b> Cozy is usually built from
+      softness; this game builds it from <b>fit</b>. A camper is cozy because you reach everything
+      from where you sit, the mug's hook is exactly the mug's size, and the dent in the counter is
+      one you put there. The feeling on offer is <i>competence in a confined, personalised space</i>,
+      earned by being an instrument panel a real person could really master.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ 2 LOOP ══════════════════ -->
+<section id="loop">
+  <div class="wrap">
+    <p class="eyebrow"><b>§ 2</b> · The core loop, at two timescales</p>
+    <h2>A shot, and the space between shots</h2>
+    <div class="prose">
+      <p>The <b>transit</b> is the level: a bounded run whose remaining distance is legible on a
+      mechanical drum at all times. Between transits sits the <b>berth</b>.</p>
+    </div>
+
+    <div class="loop">
+      <div class="step"><div class="ph">BOOST<em>0:00 – 0:12</em></div>
+        <p>Ten-plus g, hands unusable. You watch the gauges settle and learn from <i>how</i> they
+        settle whether the chandler sold you a good cell.</p></div>
+      <div class="step"><div class="ph">CLEAN COAST<em>first ~20%</em></div>
+        <p>Charge drivers, seat first rounds, set the pressure bug, read the manifest clauses, put
+        the kettle on. The only quiet stretch, and where the personal-touch work happens.</p></div>
+      <div class="step"><div class="ph">FIELDS<em>the meat</em></div>
+        <p>One to five debris fields, each with a signature — density, mass mix, closure rate. Rocks
+        get shot, the can takes hits, faults appear, you triage.</p></div>
+      <div class="step"><div class="ph">ARRESTOR<em>last ~8%</em></div>
+        <p>Ninety seconds of structural load as the catcher bleeds off velocity. Anything patched
+        badly says so now; a breach that holds through arrest counts as sealed.</p></div>
+      <div class="step"><div class="ph">BERTH<em>meta</em></div>
+        <p>Hatch open, chandler's slate on the wall. Payout, wear tally, shopping, lane choice. Same
+        room, same camera — you never leave the can.</p></div>
+    </div>
+
+    <div class="prose">
+      <p>Berth is not a shop screen: the chandler's list is paper on the wall your gauges are on, and
+      buying makes a crate appear on the floor to be stowed by hand. Fitting out is a <b>packing
+      problem</b> — a can crammed with ammunition has nowhere to bolt the second scrubber. Lane choice
+      is a three-way read: <b>length</b> in real minutes, <b>signature</b> (what debris, hence what
+      ammunition and which drivers), and <b>clause</b> (what the cargo is fussy about). Lanes are
+      hand-authored and their debris generated to the lane's signature, so a lane has a personality
+      without being memorised beat-for-beat.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ 3 CONSOLE ══════════════════ -->
+<section id="console">
+  <div class="wrap">
+    <p class="eyebrow"><b>§ 3</b> · The console</p>
+    <h2>Forty ways of being told about a rock</h2>
+    <div class="prose">
+      <p>One fixed panel. It does not scroll, has no tabs, and hides nothing behind a mode: if you
+      own an instrument it is on the wall and readable now. Upgrades add instruments
+      <i>physically</i> — which is why a filling panel reads as progress, and why wall space costs.</p>
+    </div>
+
+    <figure class="plate">
+      <div class="scroll">
+      <svg viewBox="0 0 760 320" role="img" aria-label="Layout of the console panel in four clusters: cluster A the can's vitals on the left, cluster B the outside sensing suite across the centre, cluster C the mass driver board on the right, cluster D the log along the bottom">
+        <rect x="14" y="30" width="196" height="196" rx="5" class="fS sP" stroke-width="1.4"/>
+        <rect x="14" y="30" width="196" height="196" rx="5" class="washP" stroke="none"/>
+        <text x="112" y="22" text-anchor="middle" class="slb" style="font:700 11px var(--sans)">A · THE CAN</text>
+        <g class="sI" stroke-width="1.1" fill="none">
+          <g transform="translate(30,44)">
+            <rect x="0" y="0" width="36" height="20" rx="2" class="fP" stroke="none" opacity=".55"/>
+            <rect x="42" y="0" width="36" height="20" rx="2" class="fP" stroke="none" opacity=".55"/>
+            <rect x="84" y="0" width="36" height="20" rx="2" class="fL" stroke="none" opacity=".7"/>
+            <rect x="126" y="0" width="36" height="20" rx="2" class="fP" stroke="none" opacity=".55"/>
+            <rect x="0" y="24" width="36" height="20" rx="2" class="fP" stroke="none" opacity=".55"/>
+            <rect x="42" y="24" width="36" height="20" rx="2" class="fW" stroke="none" opacity=".8"/>
+            <rect x="84" y="24" width="36" height="20" rx="2" class="fI3" stroke="none" opacity=".35"/>
+            <rect x="126" y="24" width="36" height="20" rx="2" class="fP" stroke="none" opacity=".55"/>
+          </g>
+          <text x="30" y="106" class="sl" style="font:10.5px var(--mono)">INTEGRITY BOARD · 8 seg</text>
+          <rect x="30" y="118" width="15" height="76" rx="2" class="sN"/>
+          <rect x="30" y="150" width="15" height="44" class="fP" stroke="none" opacity=".5"/>
+          <line x1="26" y1="146" x2="49" y2="146" class="sW" stroke-width="1.6"/>
+          <text x="54" y="130" class="sl" style="font:10.5px var(--mono)">PRESSURE</text>
+          <text x="54" y="143" class="sl" style="font:9.5px var(--sans)">0–120 kPa, red bug</text>
+          <circle cx="130" cy="134" r="15"/><circle cx="168" cy="134" r="15"/>
+          <line x1="130" y1="134" x2="138" y2="125" class="sL" stroke-width="1.6"/>
+          <line x1="168" y1="134" x2="160" y2="126" class="sL" stroke-width="1.6"/>
+          <text x="149" y="160" text-anchor="middle" class="sl" style="font:10px var(--mono)">SKIN / CORE</text>
+          <path d="M 108 186 a 26 26 0 0 1 52 0"/>
+          <line x1="134" y1="186" x2="146" y2="170" class="sL" stroke-width="1.6"/>
+          <text x="134" y="200" text-anchor="middle" class="sl" style="font:10px var(--mono)">AMP DRAW</text>
+          <g transform="translate(30,202)">
+            <rect x="0" y="0" width="14" height="14" class="fP" stroke="none" opacity=".55"/>
+            <rect x="17" y="0" width="14" height="14" class="fP" stroke="none" opacity=".55"/>
+            <rect x="34" y="0" width="14" height="14" class="fP" stroke="none" opacity=".55"/>
+            <rect x="51" y="0" width="14" height="14" class="sN" fill="none"/>
+          </g>
+        </g>
+
+        <rect x="222" y="30" width="304" height="196" rx="5" class="fS sL" stroke-width="1.6"/>
+        <rect x="222" y="30" width="304" height="196" rx="5" class="washL" stroke="none"/>
+        <text x="374" y="22" text-anchor="middle" class="slb" style="font:700 11px var(--sans)" fill="var(--lamp)">B · THE OUTSIDE</text>
+        <text x="238" y="52" class="sl" style="font:10.5px var(--mono)">BEARING STRIP · 24 pips · −90° … +90°</text>
+        <g transform="translate(238,60)">
+          <rect x="0" y="0" width="272" height="22" rx="2" fill="none" class="sN" stroke-width="1.1"/>
+          <g stroke="none">
+            <rect x="6" y="6" width="7" height="10" class="fI3" opacity=".3"/>
+            <rect x="17" y="6" width="7" height="10" class="fI3" opacity=".3"/>
+            <rect x="28" y="6" width="7" height="10" class="fL" opacity=".35"/>
+            <rect x="39" y="6" width="7" height="10" class="fI3" opacity=".3"/>
+            <rect x="50" y="6" width="7" height="10" class="fI3" opacity=".3"/>
+            <rect x="61" y="6" width="7" height="10" class="fI3" opacity=".3"/>
+            <rect x="72" y="6" width="7" height="10" class="fL" opacity=".95"/>
+            <rect x="83" y="6" width="7" height="10" class="fL" opacity=".6"/>
+            <rect x="94" y="6" width="7" height="10" class="fI3" opacity=".3"/>
+            <rect x="105" y="6" width="7" height="10" class="fI3" opacity=".3"/>
+            <rect x="116" y="6" width="7" height="10" class="fI3" opacity=".3"/>
+            <rect x="127" y="6" width="7" height="10" class="fI3" opacity=".3"/>
+            <rect x="138" y="6" width="7" height="10" class="fI3" opacity=".3"/>
+            <rect x="149" y="6" width="7" height="10" class="fL" opacity=".45"/>
+            <rect x="160" y="6" width="7" height="10" class="fI3" opacity=".3"/>
+            <rect x="171" y="6" width="7" height="10" class="fI3" opacity=".3"/>
+            <rect x="182" y="6" width="7" height="10" class="fL" opacity=".85"/>
+            <rect x="193" y="6" width="7" height="10" class="fI3" opacity=".3"/>
+            <rect x="204" y="6" width="7" height="10" class="fI3" opacity=".3"/>
+            <rect x="215" y="6" width="7" height="10" class="fI3" opacity=".3"/>
+            <rect x="226" y="6" width="7" height="10" class="fI3" opacity=".3"/>
+            <rect x="237" y="6" width="7" height="10" class="fI3" opacity=".3"/>
+            <rect x="248" y="6" width="7" height="10" class="fI3" opacity=".3"/>
+            <rect x="259" y="6" width="7" height="10" class="fI3" opacity=".3"/>
+          </g>
+        </g>
+        <text x="238" y="98" class="sl" style="font:9.5px var(--sans)">brightness = return strength only. no range. no shape. no vector.</text>
+        <g transform="translate(238,110)">
+          <rect x="0" y="0" width="118" height="98" rx="2" fill="none" class="sN" stroke-width="1.1"/>
+          <g class="sI" stroke-width=".9" opacity=".8">
+            <line x1="10" y1="14" x2="34" y2="14"/><line x1="10" y1="26" x2="44" y2="26"/>
+            <line x1="10" y1="38" x2="58" y2="38"/><line x1="10" y1="50" x2="70" y2="50"/>
+            <line x1="10" y1="62" x2="88" y2="62"/><line x1="10" y1="74" x2="99" y2="74"/>
+          </g>
+          <text x="59" y="92" text-anchor="middle" class="sl" style="font:10px var(--mono)">CLOSURE TAPE</text>
+        </g>
+        <text x="364" y="126" class="sl" style="font:10.5px var(--mono)">WAY DRUM</text>
+        <g transform="translate(364,132)">
+          <rect x="0" y="0" width="84" height="24" rx="3" fill="none" class="sN" stroke-width="1.2"/>
+          <text x="42" y="17" text-anchor="middle" class="smo" style="font:13px var(--mono)">0 4 1 9 8</text>
+        </g>
+        <text x="364" y="176" class="sl" style="font:10.5px var(--mono)">DUST COUNTER</text>
+        <g transform="translate(364,182)">
+          <rect x="0" y="0" width="60" height="22" rx="3" fill="none" class="sN" stroke-width="1.2"/>
+          <text x="30" y="16" text-anchor="middle" class="smo" style="font:12px var(--mono)">1 1 4 7</text>
+          <text x="70" y="16" class="sl" style="font:9.5px var(--sans)">clicks/min ↑</text>
+        </g>
+
+        <rect x="538" y="30" width="208" height="196" rx="5" class="fS sN" stroke-width="1.4"/>
+        <text x="642" y="22" text-anchor="middle" class="slb" style="font:700 11px var(--sans)">C · THE DRIVERS</text>
+        <g transform="translate(552,44)">
+          <g class="sI" stroke-width="1.1" fill="none">
+            <rect x="0" y="0" width="180" height="34" rx="3"/>
+            <rect x="0" y="40" width="180" height="34" rx="3"/>
+          </g>
+          <text x="8" y="14" class="smo" style="font:10.5px var(--mono)">PD-1</text>
+          <text x="8" y="27" class="sl" style="font:9.5px var(--mono)">CHG 100 · 41°C · 48 rds</text>
+          <circle cx="164" cy="17" r="5" class="fP" stroke="none" opacity=".8"/>
+          <text x="8" y="54" class="smo" style="font:10.5px var(--mono)">PD-2</text>
+          <text x="8" y="67" class="sl" style="font:9.5px var(--mono)">CHG 62 · 88°C · 12 rds</text>
+          <circle cx="164" cy="57" r="5" class="fW" stroke="none" opacity=".85"/>
+        </g>
+        <g transform="translate(552,132)">
+          <rect x="0" y="0" width="88" height="26" rx="3" fill="none" class="sN" stroke-width="1.2"/>
+          <text x="44" y="18" text-anchor="middle" class="smo" style="font:12px var(--mono)">+ 0 3 4</text>
+          <text x="0" y="40" class="sl" style="font:10px var(--mono)">SLEW · bearing</text>
+          <circle cx="140" cy="13" r="17" fill="none" class="sI" stroke-width="1.2"/>
+          <line x1="140" y1="13" x2="151" y2="4" class="sL" stroke-width="1.8"/>
+          <text x="140" y="46" text-anchor="middle" class="sl" style="font:10px var(--mono)">LEAD</text>
+        </g>
+        <g transform="translate(552,186)">
+          <g class="sI" stroke-width="1" fill="none">
+            <rect x="0" y="0" width="16" height="16" rx="2"/><rect x="20" y="0" width="16" height="16" rx="2"/>
+            <rect x="40" y="0" width="16" height="16" rx="2"/><rect x="60" y="0" width="16" height="16" rx="2"/>
+            <rect x="80" y="0" width="16" height="16" rx="2"/><rect x="100" y="0" width="16" height="16" rx="2"/>
+          </g>
+          <text x="124" y="12" class="sl" style="font:9.5px var(--sans)">BEARING PAD</text>
+        </g>
+
+        <rect x="14" y="238" width="732" height="64" rx="5" class="fS sN" stroke-width="1.4"/>
+        <text x="26" y="256" class="slb" style="font:700 11px var(--sans)">D · THE LOG</text>
+        <text x="26" y="276" class="sl" style="font:10.5px var(--mono)">MANIFEST CLIP</text>
+        <text x="26" y="290" class="sl" style="font:9.5px var(--sans)">cargo + clauses</text>
+        <text x="220" y="276" class="sl" style="font:10.5px var(--mono)">SCORE COUNTER</text>
+        <text x="220" y="290" class="sl" style="font:9.5px var(--sans)">split-flap, rocks broken</text>
+        <text x="430" y="276" class="sl" style="font:10.5px var(--mono)">THE SLATE</text>
+        <text x="430" y="290" class="sl" style="font:9.5px var(--sans)">the player's own chalk notes, kept between runs</text>
+      </svg>
+      </div>
+      <figcaption><b>Plate I</b> — the Mk I console at Rider rank, about a third full. Cluster B is
+      the only place the outside world appears.</figcaption>
+    </figure>
+
+    <h3>Cluster A — the can's vitals</h3>
+    <div class="rack">
+      <div class="inst a"><span class="nm">INTEGRITY BOARD</span><span class="un">8 backlit tiles</span>
+        <p>Per hull segment: green sound, amber holed-but-sealed, red breached — and <b>dark</b>, that
+        tile's sensor gone and the segment unmonitored. The console can go quiet rather than
+        wrong.</p></div>
+      <div class="inst a"><span class="nm">PRESSURE COLUMN</span><span class="un">0–120 kPa</span>
+        <p>A hand-set red bug marks your floor. The <i>rate</i> is the reading: a slow sag is a seep,
+        a visible drop is a hole.</p></div>
+      <div class="inst a"><span class="nm">THERMAL PAIR</span><span class="un">SKIN / CORE, °C</span>
+        <p>Skin swings with sun angle and driver fire. Core is your electronics' life expectancy, and
+        a cold core makes repairs slower.</p></div>
+      <div class="inst a"><span class="nm">AMP DRAW</span><span class="un">one needle, total A</span>
+        <p>Everything you switch on moves it — how you learn what things cost, and the only warning
+        before a fuse strip pops.</p></div>
+      <div class="inst a"><span class="nm">CELL STACK</span><span class="un">4 swappable cells</span>
+        <p>Four bars, four physical cells in a rack you can reach. A dead cell costs eighteen seconds
+        of hands.</p></div>
+    </div>
+
+    <h3>Cluster B — the outside, inferred</h3>
+    <div class="prose">
+      <p>What the suite may <i>not</i> do: no position, no shape, no motion vector. It gives
+      <b>one number per bearing</b> plus passive aggregate channels. How big, how far, how fast, how
+      soon — the player infers by watching those numbers change. That is the central verb.</p>
+    </div>
+    <div class="rack">
+      <div class="inst b"><span class="nm">BEARING STRIP</span><span class="un">24 pips, −90° … +90°</span>
+        <p>A nose emitter pings; returns light each bearing's pip at a brightness proportional to
+        return strength. A big rock far away and a small rock close are the same pip, and you are not
+        meant to be able to tell.</p></div>
+      <div class="inst b"><span class="nm">CLOSURE TAPE</span><span class="un">thermal paper, 1 row/sec</span>
+        <p>Prints a mark under each bearing that got louder. Six rows of lengthening marks is a trend
+        line whose slope is your closure rate — what the lead solution needs. It runs out of paper if
+        you brought no spare roll.</p></div>
+      <div class="inst b"><span class="nm">WAY DRUM</span><span class="un">mechanical odometer, Mm</span>
+        <p>Distance to the catcher, ticking down. Always visible — a deliberate anti-anxiety
+        measure.</p></div>
+      <div class="inst b"><span class="nm">DUST COUNTER</span><span class="un">click counter, impacts</span>
+        <p>Wholly passive: micrometeoroid strikes advance a counter and tick audibly, and a rising
+        rate leads the bearing strip by twenty to forty seconds. The earliest warning in the game, and
+        free.</p></div>
+      <div class="inst b"><span class="nm">THE CHAIR</span><span class="un">not an instrument</span>
+        <p>Hits are felt before they are read — rumble, a jolt of the fixed camera, the mug swinging
+        on its hook. Several faults are legible from how the room shakes.</p></div>
+    </div>
+
+    <div class="callout l">
+      <p><b>Why this is not a radar screen with extra steps.</b> Radar hands you the world pre-solved
+      — positions, in a picture, in a glance. The strip hands you a 24-element vector of loudness:
+      two rocks on one bearing are one pip, and a rock that is not closing looks like one that is. The
+      expertise is not <i>reading</i> the strip but <b>cross-referencing</b> it — strip against tape
+      against dust rate against the hull — and arriving at a belief that may be wrong.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ 4 DRIVERS ══════════════════ -->
+<section id="drivers">
+  <div class="wrap">
+    <p class="eyebrow"><b>§ 4</b> · Point Defence Mass Drivers</p>
+    <h2>Firing at a number</h2>
+    <div class="prose">
+      <p>You never shoot at a rock, you shoot at a <b>bearing</b>. A pip brightens at
+      <span class="m">+034</span>; you slew a driver there by dragging the slew column or punching the
+      bearing into the six-key <b>bearing pad</b>; you set <b>lead</b> from the closure rate on the
+      tape; you fire. The result comes back only as a change in the pip.</p>
+    </div>
+
+    <div class="tbl">
+      <table>
+        <caption>Table 1 · shot outcomes</caption>
+        <thead><tr><th>Outcome</th><th>What the strip does</th><th>Score</th><th>Cost</th></tr></thead>
+        <tbody>
+          <tr><td>Clean break</td><td>pip dark within 2 s</td><td class="num">1.00 × mass value</td><td class="num">1 round, ~9 °C</td></tr>
+          <tr><td>Fragmentation</td><td>splits into two dimmer adjacent pips</td><td class="num">0.60 × each</td><td class="num">1 round, two new problems</td></tr>
+          <tr><td>Miss</td><td>unchanged, keeps brightening</td><td class="num">0</td><td class="num">1 round, ~9 °C</td></tr>
+          <tr><td>Strike</td><td>vanishes, the room bangs</td><td class="num">0</td><td class="num">hull damage, a fault</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="prose">
+      <p>Fragmentation is the design's favourite failure: not punishment, but <i>more game</i>.
+      Cleanness depends chiefly on <b>range</b>, and range is the skill ceiling. Shoot late and the
+      solution is easy — loud pip, obvious closure, near-zero lead — but a rock broken close arrives as
+      a cone of fragments that still hits you. Shoot early and the break disperses harmlessly, but the
+      pip is dim and lead is a guess with a wide error bar. <b>Every rock is a bet on how early you can
+      commit.</b></p>
+    </div>
+
+    <div class="duo">
+      <div class="panel w"><h5>Heat degrades your own aim</h5>
+        <p>Each shot dumps ~9 °C into the coil. Above 75 °C the coil sags and muzzle velocity drops up
+        to 6%, so the lead solution you just computed is wrong in a direction you must learn.
+        Sustained fire makes you worse at firing — which is why two drivers with fifty rounds is not
+        one driver with a hundred.</p></div>
+      <div class="panel l"><h5>The one-two</h5>
+        <p>Fire PD-1 at a bearing, PD-2 at the same bearing 0.3–0.5 s later, so the second shot
+        arrives inside the first's fragmentation cone. Done well it converts a likely fragmentation
+        into a clean break at long range. Optional, and discoverable without a tutorial.</p></div>
+    </div>
+
+    <div class="tbl narrow">
+      <table>
+        <caption>Table 2 · ammunition</caption>
+        <thead><tr><th>Round</th><th>Behaviour</th><th>Best against</th><th>Crate</th></tr></thead>
+        <tbody>
+          <tr><td><span class="k">SLUG</span></td><td>dense, slow, unforgiving lead</td><td>Class III–V singles</td><td class="num">50 · ₣ 40</td></tr>
+          <tr><td><span class="k">SABOT</span></td><td>fast, flat, ~40% wider lead tolerance</td><td>long-range commits</td><td class="num">20 · ₣ 110</td></tr>
+          <tr><td><span class="k">CANISTER</span></td><td>spread, needs no lead skill</td><td>Class I–II clusters</td><td class="num">12 · ₣ 65</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ 5 UPKEEP ══════════════════ -->
+<section id="upkeep">
+  <div class="wrap">
+    <p class="eyebrow"><b>§ 5</b> · Consumables, wear, repair</p>
+    <h2>Everything wears, and it lies before it dies</h2>
+    <div class="prose">
+      <p>Every component carries a <b>life</b> in cycles and a <b>condition</b> from 100 to 0, falling
+      with use and faster with abuse — overheating a coil, running the bus hot, patching over an
+      unrepaired seep.</p>
+    </div>
+    <div class="callout w">
+      <p><b>Below condition 30, a component misreports before it fails.</b> A worn pressure column
+      reads two seconds late; a worn coil undershoots its charge but still says 100; a worn tile shows
+      green when it is amber. The console starts lying <i>gradually</i>, and catching the lie by
+      cross-checking a second instrument is the late-game skill. Nothing ever pops a modal saying
+      "your gauge is broken."</p>
+    </div>
+
+    <div class="tbl">
+      <table>
+        <caption>Table 3 · failure modes</caption>
+        <thead><tr><th>Fault</th><th>The tell (audio first)</th><th>Repair</th><th>Hands</th></tr></thead>
+        <tbody>
+          <tr><td>Micro-breach</td><td>a thin whistle, then the column sags</td><td>patch mat over the segment</td><td class="num">12 s</td></tr>
+          <tr><td>Coil burn</td><td>the charge whine goes flat and sour</td><td>swap coil; hot, or wait 20 s</td><td class="num">25 s</td></tr>
+          <tr><td>Feed jam</td><td>a dry clack instead of a seat</td><td>clear the tray by hand</td><td class="num">8 s</td></tr>
+          <tr><td>Fuse pop</td><td>a snap, then a cluster of lamps dies</td><td>new fuse strip</td><td class="num">6 s</td></tr>
+          <tr><td>Cell death</td><td>the pump note drops a semitone</td><td>swap cell from the rack</td><td class="num">18 s</td></tr>
+          <tr><td>Scrubber saturation</td><td>your own breathing gets louder</td><td>new cartridge</td><td class="num">15 s</td></tr>
+          <tr><td>Bus fault</td><td>total silence</td><td>reset at the board, then re-fuse</td><td class="num">30 s</td></tr>
+          <tr><td>Sensor death</td><td>a tile goes dark, no sound at all</td><td>none in flight</td><td class="num">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="prose">
+      <p><b>Repair is locomotion.</b> There is no repair button: you move your hands to the locker,
+      take the part, go to the fault, hold to work. Travel is two or three seconds — long enough to
+      feel — and the drivers do not wait. Rocks arriving, a coil cooking, fifty seconds of scrubber
+      left, one pair of hands, eleven seconds until the next pip peaks: a judgement, not an
+      optimisation, because your information is incomplete on purpose.</p>
+      <p>Consumables all take rack space: slug, sabot and canister crates, patch mat, spare coils,
+      power cells, tape rolls, scrubber cartridges, fuse strips. And the <b>kettle</b> — a
+      thirty-second steadiness bonus, but mostly there because putting it on during clean coast is the
+      most camper-cozy act available.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ 6 RANK ══════════════════ -->
+<section id="rank">
+  <div class="wrap">
+    <p class="eyebrow"><b>§ 6</b> · Progression &amp; the automation inversion</p>
+    <h2>You are promoted out of the trigger</h2>
+    <div class="prose">
+      <p>Progression is a licence ladder, not a level. Each rank opens lane classes and changes what
+      your hands are for.</p>
+    </div>
+
+    <div class="tbl">
+      <table>
+        <caption>Table 4 · the ladder</caption>
+        <thead><tr><th>Rank</th><th>Lanes</th><th>Drivers</th><th>Your hands do</th><th>Binding constraint</th></tr></thead>
+        <tbody>
+          <tr><td>Rider</td><td class="num">Cls 1</td><td class="num">2</td><td>aim, fire, patch</td><td>your aim</td></tr>
+          <tr><td>Loader</td><td class="num">Cls 2–3</td><td class="num">4–6</td><td>hand-serve two, supervise the rest, patch</td><td>rounds through the tubes</td></tr>
+          <tr><td>Keeper</td><td class="num">Cls 4</td><td class="num">8</td><td>load, cool, repair; fire by exception</td><td>damage rate</td></tr>
+          <tr><td>Chief</td><td class="num">Cls 5</td><td class="num">12</td><td>keep the suite fed and alive</td><td>uptime</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="prose">
+      <p>The transition is arithmetic, not a cutscene: six drivers cannot be slewed by one person, so
+      the <b>lay computer</b> — a box you buy, bolt to the wall, and thereafter feed amps and cooling
+      — takes the bearing solution. By Chief there are twelve drivers and you aim nothing.
+      Incrementals normally automate the chores and keep the fun; this automates the fun and keeps the
+      chores. It reads as promotion because of three mechanical guarantees, not a tone of voice.</p>
+    </div>
+
+    <div class="duo">
+      <div class="panel p"><h5>You remain the best part</h5>
+        <p>A hand-served driver cycles ~18% faster than the autoloader, at every rank, forever. The
+        console shows the suite's live hit rate beside a running <b>manual equivalent</b> figure, so
+        you watch the number rise when you take a tube yourself. There are just more tubes than you
+        have arms.</p></div>
+      <div class="panel p"><h5>Automation is a dependent</h5>
+        <p>Every automated thing draws current, runs hot, wears and fails; the lay computer has a
+        condition score and a distinctive dying sound. Automating a job converts <i>doing</i> it into
+        <i>keeping alive the thing that does</i> it.</p></div>
+      <div class="panel p"><h5>Manual override is permanent</h5>
+        <p>Every driver, every rank, forever. A Chief who wants PD-3 by hand through one dense field
+        can, and it is sometimes correct. Removing the trigger would be demotion; making it one of
+        nine competing calls on your hands is promotion.</p></div>
+    </div>
+
+    <div class="aside">
+      The claim underneath all three: the trigger was never the fun. The fun was judgement under a
+      one-pair-of-hands constraint. At Rider you triage between two jobs; at Chief, nine. Decision
+      density rises monotonically and only the motor task changes. If that is true the inversion is a
+      promotion. If it is false the game has a hole in its third act, and no fiction about licences
+      will paper over it.
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ 7 ECONOMY ══════════════════ -->
+<section id="economy">
+  <div class="wrap">
+    <p class="eyebrow"><b>§ 7</b> · Economy and number growth</p>
+    <h2>What grows, how fast, and why there is no prestige</h2>
+    <div class="prose">
+      <p>Three currencies. <b>Freight (₣)</b> is money — haulage fee plus score bonus, minus damage
+      clauses and consumables. <b>Standing</b> is per-lane reputation, 0–100, gating good contracts and
+      decaying slowly. <b>Marks</b> buy permanent can alterations and are awarded only at rank-up.</p>
+    </div>
+
+    <div class="tbl">
+      <table>
+        <caption>Table 5 · growth by lane class — starting values, tuned against session length</caption>
+        <thead><tr><th>Class</th><th>Length</th><th>Transit</th><th>Rocks/run</th><th>Base haulage</th><th>Typical net</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td class="num">0.4 Gm</td><td class="num">6 min</td><td class="num">30–60</td><td class="num">₣ 120</td><td class="num">₣ 90</td></tr>
+          <tr><td>2</td><td class="num">1.2 Gm</td><td class="num">11 min</td><td class="num">150–260</td><td class="num">₣ 700</td><td class="num">₣ 500</td></tr>
+          <tr><td>3</td><td class="num">4 Gm</td><td class="num">18 min</td><td class="num">700–1,200</td><td class="num">₣ 4,200</td><td class="num">₣ 3,000</td></tr>
+          <tr><td>4</td><td class="num">14 Gm</td><td class="num">28 min</td><td class="num">3,500–6,000</td><td class="num">₣ 26,000</td><td class="num">₣ 18,000</td></tr>
+          <tr><td>5</td><td class="num">40 Gm</td><td class="num">40 min</td><td class="num">18,000–30,000</td><td class="num">₣ 160,000</td><td class="num">₣ 110,000</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="prose">
+      <p>Roughly ×6 per class, ×1,300 across the campaign — a <b>small</b> curve by genre standards, on
+      purpose. Income scales through throughput, not per-rock inflation: rock value rises only ~×1.4
+      over all five classes, so a hand-served driver is worth the same 18% at Class 5 as at Class 1 and
+      manual skill never becomes rounding error. Consumable prices are flat; only consumption rises.</p>
+
+      <h3>No prestige. The refit instead.</h3>
+      <p>The genre expects a reset: wipe the numbers, keep a multiplier, climb faster. This game
+      refuses, and the refusal is load-bearing rather than contrarian — the coziness thesis is
+      <i>accumulated personal marks on an owned space</i>, and a reset erases exactly that.</p>
+      <p>Instead, <b>the refit</b>. At Keeper and again at Chief you may move to a bigger can: more
+      wall, more racks, more mounts. But it is <i>empty</i> — fittings do not follow without a per-item
+      transfer cost, and the wear on the old walls does not follow at all. The Mk III is objectively
+      better and it is a cold room you do not know. You may also decline forever; Class-5 lanes in a
+      Mk I are legitimate, hard and supported, with an achievement track (<b>the Old Can</b>) carrying
+      the campaign's hardest entries. The prestige loop here is emotional, not numeric.</p>
+
+      <h3>No offline earnings</h3>
+      <p>The transit is the game; accruing it while you are away is simulating the game away. Time away
+      gives <b>better options</b> instead — the chandler restocks on a real clock, so a day's absence
+      means fuller shelves, cheaper crates and a wider lane board. Never your balance.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ 8 STAKES ══════════════════ -->
+<section id="stakes">
+  <div class="wrap">
+    <p class="eyebrow"><b>§ 8</b> · Failure and stakes</p>
+    <h2>You cannot lose. You can arrive shabby.</h2>
+    <div class="prose">
+      <p>No death, no run-ending failure, no restart: the can is ballistic and it arrives. Only its
+      condition varies. <b>Damage clauses</b> deduct from the fee; a net-negative run is covered by a
+      guild <b>advance</b> repaid at 10% of subsequent fees, and it cannot compound because no second
+      advance issues while one is outstanding. <b>Cargo clauses</b> — thermal, shock, pressure — are
+      bonus conditions, so breaking one loses the bonus, not the fee. <b>Personal harm</b> is a burned
+      hand: repairs 20% slower for thirty seconds. Nobody dies in this game, including you.</p>
+      <p>Four structural reasons stress stays low even when the room is on fire:</p>
+      <ul>
+        <li><b>Everything is recoverable inside the run.</b> The only irreversible in-flight state is
+        sensor death, which means finishing on inference — survivable, and quietly one of the game's
+        best moments.</li>
+        <li><b>No hidden timer.</b> Anxiety is mostly uncertainty about duration, and the Way Drum
+        gives it away for free.</li>
+        <li><b>Free pause, always</b>, plus a permanent <b>SLOW</b> setting scaling simulation rate
+        1.0× to 0.5× with no score, payout or achievement penalty.</li>
+        <li><b>The failure state is untidiness.</b> A bad run ends with you in a scruffy room owing a
+        little money and holding a repair list — so the punishment for playing badly is more of the
+        game's most relaxing activity.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ 9 CRAFT ══════════════════ -->
+<section id="craft">
+  <div class="wrap">
+    <p class="eyebrow"><b>§ 9</b> · Art, sound, UI</p>
+    <h2>One room, two lights, and a great deal of listening</h2>
+
+    <h3>Art</h3>
+    <div class="prose">
+      <p>2.4 m wide, 3.1 m long, 2.0 m tall, drawn as a flat-lit 2.5D cutaway from a fixed orthographic
+      camera that never cuts, pans or zooms for the entire game. Hand-drawn line over flat colour in
+      restricted warm greys with two accents: <span class="lit">amber</span> for cabin light and human
+      things, <span class="m">phosphor green</span> for readouts and machine things.</p>
+      <p>Two light sources: the <b>cabin lamp</b>, amber and dimmable — that dimmer is the coziness dial
+      — and the phosphor <b>instrument backlight</b>. Plus fault lamps, and <span class="flt">red exists
+      only for faults</span>: nothing else in the game, including marketing images, is red, so after ten
+      hours one red lamp in a dim amber room outperforms any alert popup. Detail budget goes into
+      <b>things the player owns</b> — the mug and its hook, the felt liner in the ammunition rack, the
+      tool roll, the taped photograph. Wear is a persistent texture layer accumulating run over run and
+      never auto-cleared; cleaning is a service you pay for, and plenty of players will decline.</p>
+    </div>
+
+    <h3>Sound</h3>
+    <div class="prose">
+      <p>With no window, sound is the second half of the sensor suite. Audio is ~25% of the production
+      budget and the sound designer is full-time from month one. Three layers:</p>
+      <ul>
+        <li><b>The hull</b> — micrometeoroid ticks whose rate is the dust density, the deep bell of a
+        Class-III strike, the tearing zip of a breach opening.</li>
+        <li><b>The machine</b> — pump, scrubber fan, and the coil whine whose pitch tracks charge
+        percentage, so a trained player knows a driver is ready without looking.</li>
+        <li><b>The room</b> — the mug knocking under boost, the tool roll clinking, and, when the
+        scrubber saturates, your own breathing rising in the mix.</li>
+      </ul>
+      <p><b>Every failure announces itself in audio one to three seconds before any instrument shows
+      it.</b> That is the real mastery curve, and reaching for the fuse strip a second before the lamps
+      die is the best moment the game has. Silence is a state, not an absence: it happens only on a total
+      bus fault, and the game should earn it once or twice a campaign. No score, but there <i>is</i> a
+      radio — three tunable stations, ducking under high-g, and losing it to a fuse pop should sting.
+      Full captions for every diegetic sound, set as small text at the instrument that made it.</p>
+    </div>
+
+    <h3>UI</h3>
+    <div class="prose">
+      <p>The console <i>is</i> the UI: no HUD overlay, no floating damage numbers, no minimap, no
+      objective marker. Hovering an instrument hangs a chandler's paper tag off it with the reading in
+      words. Menus are physical — the slate for shopping, the clipboard for the manifest, the locker for
+      parts. One concession: a <b>log book</b>, openable any time, holding the run's history as plain
+      text.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ 10 SCOPE ══════════════════ -->
+<section id="scope">
+  <div class="wrap">
+    <p class="eyebrow"><b>§ 10</b> · Scope</p>
+    <h2>What ships</h2>
+    <div class="prose">
+      <ul>
+        <li>One can (Mk I) plus two optional refits. Five lane classes, fourteen hand-authored lanes,
+        debris generated to each lane's signature.</li>
+        <li>~40 instruments, ~55 purchasable fittings, 8 failure modes, 3 ammunition types, 4 driver
+        models, 1 lay computer with 3 tiers.</li>
+        <li>Six to twelve hours to Chief, then unbounded: endless Class-5 lanes scored on uptime.</li>
+        <li>PC first — the verb is <i>pointing at things in a room</i>. Steam Deck verified at ship, no
+        console at launch.</li>
+        <li>Four people, 14–18 months: designer/programmer, systems programmer, artist, sound
+        designer.</li>
+      </ul>
+    </div>
+
+    <h3>What is cut</h3>
+    <div class="cuts">
+      <div class="cut"><h5>Any exterior view</h5><p>Not in the game, not in a cutscene, not in the
+      trailer, not on the store page. If a player has seen the can from outside, the game lied.</p></div>
+      <div class="cut"><h5>Crew, NPCs, dialogue</h5><p>You are alone. The radio is the only other voice
+      and it is not talking to you.</p></div>
+      <div class="cut"><h5>Piloting and combat</h5><p>No steering, no docking minigame, no
+      ship-to-ship, no intelligent enemies. Rocks do not have a plan.</p></div>
+      <div class="cut"><h5>Roguelike structure</h5><p>No run modifiers, no procedural narrative, no
+      permadeath. Lanes are places, not runs.</p></div>
+      <div class="cut"><h5>Prestige and offline income</h5><p>Argued in §7 — genre-standard, refused,
+      and the refusals are testable rather than taste.</p></div>
+      <div class="cut"><h5>Live service</h5><p>Single purchase. The chandler's restock clock is the
+      only real-time hook, and it gives options, not power.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ 11 CLAIMS ══════════════════ -->
+<section id="claims">
+  <div class="wrap">
+    <p class="eyebrow"><b>§ 11</b> · Numbered design claims</p>
+    <h2>The load-bearing decisions</h2>
+    <div class="prose">
+      <p>The commitments the rest of the document rests on, each stated so it can be shown false.</p>
+    </div>
+
+    <div class="claims">
+      <div class="claim" id="scc-1"><div class="id">SCC.1</div><div>
+        <h5>The scarce resource is the player's two hands</h5>
+        <p>Every action is priced in seconds-of-hands; every difficulty adjustment adjusts
+        work-available over hands-available.</p>
+        <span class="test"><b>Falsified if</b> testers describe the moment-to-moment decision as
+        "which button is off cooldown" rather than "which job next."</span></div></div>
+
+      <div class="claim" id="scc-2"><div class="id">SCC.2</div><div>
+        <h5>There is no external view, ever, including in marketing</h5>
+        <p>No viewport, no camera, no schematic of the surroundings, no shot of the can from outside in
+        any trailer or screenshot.</p>
+        <span class="test"><b>Falsified if</b> any build renders a spatial representation of the
+        environment.</span></div></div>
+
+      <div class="claim" id="scc-3"><div class="id">SCC.3</div><div>
+        <h5>The sensing suite gives one scalar per bearing, never a position</h5>
+        <p>24 pips of return strength plus passive aggregate channels — no range, size, shape or
+        velocity. The player integrates over time and may be wrong.</p>
+        <span class="test"><b>Falsified if</b> a player can reliably state a rock's range and mass from
+        a single frame of the console.</span></div></div>
+
+      <div class="claim" id="scc-4"><div class="id">SCC.4</div><div>
+        <h5>Progression moves the player off the trigger and onto loading and repair</h5>
+        <p>It reads as promotion because decision density rises monotonically along the ladder while
+        only the motor task changes — two competing jobs at Rider, nine at Chief.</p>
+        <span class="test"><b>Falsified if</b> Chief play measures fewer meaningful decisions per minute
+        than Rider play, or testers describe the late game as watching.</span></div></div>
+
+      <div class="claim" id="scc-5"><div class="id">SCC.5</div><div>
+        <h5>Hand-served beats automated by ~18%, at every rank</h5>
+        <p>The player is permanently the best single component in their own machine, and the console
+        displays the manual-equivalent figure so this is visible rather than asserted.</p>
+        <span class="test"><b>Falsified if</b> an optimal late-game strategy never takes a tube by
+        hand.</span></div></div>
+
+      <div class="claim" id="scc-6"><div class="id">SCC.6</div><div>
+        <h5>The game never removes an ability, only adds costs to using it</h5>
+        <p>Manual override on every driver at every rank, permanently; automation is opt-in per tube and
+        reversible mid-transit.</p>
+        <span class="test"><b>Falsified if</b> any rank-up or unlock takes an interaction
+        away.</span></div></div>
+
+      <div class="claim" id="scc-7"><div class="id">SCC.7</div><div>
+        <h5>Instruments lie before they die</h5>
+        <p>Below condition 30 a component misreports — late, low, or optimistically — and a dead sensor
+        goes dark rather than red. The game never announces either.</p>
+        <span class="test"><b>Falsified if</b> players treat degraded instruments as noise to be
+        upgraded away rather than as information.</span></div></div>
+
+      <div class="claim" id="scc-8"><div class="id">SCC.8</div><div>
+        <h5>Every failure sounds 1–3 seconds before any instrument shows it</h5>
+        <p>The mastery curve is auditory: a player who has learned the sounds is ahead of their own
+        console. Positional captions make this available without hearing.</p>
+        <span class="test"><b>Falsified if</b> experienced players react at the same latency as new ones,
+        or captioned play is measurably worse.</span></div></div>
+
+      <div class="claim" id="scc-9"><div class="id">SCC.9</div><div>
+        <h5>Wall space is finite and every upgrade consumes it</h5>
+        <p>Fitting out is a packing problem, not a shopping list; no configuration lets a player own
+        everything.</p>
+        <span class="test"><b>Falsified if</b> a fully-upgraded Mk III has spare capacity, or players
+        converge on one universal loadout.</span></div></div>
+
+      <div class="claim" id="scc-10"><div class="id">SCC.10</div><div>
+        <h5>There is no prestige reset</h5>
+        <p>The refit is optional, permanently declinable, and costs the player their accumulated marks.
+        Finishing in the starting can is supported and has its own achievement track.</p>
+        <span class="test"><b>Falsified if</b> the numbers need a reset to stay legible, or declining the
+        refit makes Class-5 unwinnable rather than merely hard.</span></div></div>
+
+      <div class="claim" id="scc-11"><div class="id">SCC.11</div><div>
+        <h5>Growth is measured in instrument count, not exponent</h5>
+        <p>Six gauges to about forty; total Freight growth ~×1,300 — small for the genre, so digits stay
+        readable and manual skill never becomes rounding error.</p>
+        <span class="test"><b>Falsified if</b> incremental players report the curve as flat, or any late
+        number needs an exponent to display.</span></div></div>
+
+      <div class="claim" id="scc-12"><div class="id">SCC.12</div><div>
+        <h5>No offline earnings; time away improves options, not balance</h5>
+        <p>The chandler restocks on a real clock: fuller shelves, cheaper crates, a wider lane board —
+        never accrued Freight.</p>
+        <span class="test"><b>Falsified if</b> retention collapses without a balance-based reason to
+        reopen the game.</span></div></div>
+
+      <div class="claim" id="scc-13"><div class="id">SCC.13</div><div>
+        <h5>A run cannot be lost</h5>
+        <p>The can always arrives. The worst outcome is a bounded, non-compounding advance and a room
+        that needs cleaning. There is no game-over screen in the product.</p>
+        <span class="test"><b>Falsified if</b> testers report anxiety in dense fields comparable to a
+        game with a fail state.</span></div></div>
+
+      <div class="claim" id="scc-14"><div class="id">SCC.14</div><div>
+        <h5>Red is reserved for faults</h5>
+        <p>No red anywhere in art, lighting, UI, props or store presence except as a fault indication.
+        One red lamp in a dim amber room replaces an alert system.</p>
+        <span class="test"><b>Falsified if</b> any shipping asset uses red decoratively, or players fail
+        to react to a single red lamp in isolation.</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ 12 REFERENCES ══════════════════ -->
+<section id="refs">
+  <div class="wrap">
+    <p class="eyebrow"><b>§ 12</b> · References</p>
+    <h2>What to look at, and what to take from it</h2>
+    <div class="prose">
+      <p>Each entry names the specific thing this design steals or refuses. Anything that could not be
+      verified is not here.</p>
+    </div>
+
+    <div class="refs">
+      <div class="ref" id="ref-1"><span class="rid">REF.1</span>
+        <h5>A Dark Room</h5>
+        <span class="what">Doublespeak Games / Michael Townsend, 2013 — text-only incremental that
+        explains nothing and reveals its systems one at a time.</span>
+        <span class="take"><b>Steal</b> the confidence to withhold: ship six instruments the player does
+        not fully understand, and no tutorial box about them.</span></div>
+
+      <div class="ref" id="ref-2"><span class="rid">REF.2</span>
+        <h5>Universal Paperclips</h5>
+        <span class="what">Frank Lantz, 2017 — one button that unfolds into new panels and subsystems as
+        the goal escalates.</span>
+        <span class="take"><b>Steal</b> the unfolding interface as the progress bar,
+        <a href="#scc-11">SCC.11</a>'s direct ancestor. <b>Avoid</b> the escalation: Paperclips grows
+        cosmic; this must grow domestic.</span></div>
+
+      <div class="ref" id="ref-3"><span class="rid">REF.3</span>
+        <h5>Iron Lung</h5>
+        <span class="what">David Szymanski, 2022 — a welded-shut submarine with no usable viewport; you
+        navigate by an in-cab map and coordinates, images arriving as slow single stills.</span>
+        <span class="take"><b>Steal</b> the proof that a windowless vehicle is legible — players built
+        accurate mental maps of that ocean from numbers alone. <b>Avoid</b> the dread: the same
+        deprivation must here make a room feel owned, so audio and pacing invert.</span></div>
+
+      <div class="ref" id="ref-4"><span class="rid">REF.4</span>
+        <h5>Duskers</h5>
+        <span class="what">Misfits Attic, 2016 — you command salvage drones by typed command, seeing
+        derelicts only through grainy feeds and a schematic map.</span>
+        <span class="take"><b>Steal</b> the mediated interface: every fact arrives through a machine that
+        could be wrong. <b>Avoid</b> the command line — typing is the wrong verb for a game about
+        reaching for objects.</span></div>
+
+      <div class="ref" id="ref-5"><span class="rid">REF.5</span>
+        <h5>Nauticrawl</h5>
+        <span class="what">Andrea Interguglielmi, published by Armor Games Studios, 2019 — an alien
+        crawler operated from a cockpit of unlabelled controls you reverse-engineer by pulling
+        them.</span>
+        <span class="take"><b>Steal</b> a panel that rewards experimentation. <b>Avoid</b> the opacity:
+        this console must be fluent inside twenty minutes, so the uncertainty is the world outside, not
+        which switch is which.</span></div>
+
+      <div class="ref" id="ref-6"><span class="rid">REF.6</span>
+        <h5>Objects in Space</h5>
+        <span class="what">Flat Earth Games, published by 505 Games; Early Access 2018, 1.0 in 2019 —
+        space trading and stealth as submarine-style instrument panels, with a published serial protocol
+        for player-built control boards.</span>
+        <span class="take"><b>Steal</b> the thesis that spacecraft should be operated like submarines.
+        <b>Avoid</b> the breadth — it split across trading, stealth and a galaxy; this is one room and
+        one job.</span></div>
+
+      <div class="ref" id="ref-7"><span class="rid">REF.7</span>
+        <h5>Dangerous Waters</h5>
+        <span class="what">Sonalysts Combat Simulations, published by Strategy First, 2005 — a naval sim
+        where you man individual stations; at sonar the tactical picture is assembled acoustically, with
+        no visual contact.</span>
+        <span class="take"><b>Steal</b> the epistemic loop: a bearing plus its change over time solves
+        the target, and expertise is patience with a trend line. The Closure Tape is a simplified sonar
+        waterfall. <b>Avoid</b> its manual-sized barrier to entry.</span></div>
+
+      <div class="ref" id="ref-8"><span class="rid">REF.8</span>
+        <h5>Silent Hunter III</h5>
+        <span class="what">Ubisoft Romania, 2005 — U-boat sim with a walkable interior and a manual
+        torpedo data computer you may solve yourself instead of letting the boat do it.</span>
+        <span class="take"><b>Steal</b> manual targeting as an optional expert layer measurably better
+        than the automatic one — <a href="#scc-5">SCC.5</a>'s shape, and proof players opt into harder
+        work for an edge you show them.</span></div>
+
+      <div class="ref" id="ref-9"><span class="rid">REF.9</span>
+        <h5>Barotrauma</h5>
+        <span class="what">Undertow Games and FakeFish Games, published by Daedalic; 1.0 in 2023 — co-op
+        submarine crew sim with wiring, pumps and hull welding done under attack.</span>
+        <span class="take"><b>Steal</b> repair-under-fire as a first-class activity. <b>Avoid</b>
+        assuming the crew is the fun — this must carry solo. Note its subs do have windows, the exact
+        affordance we refuse.</span></div>
+
+      <div class="ref" id="ref-10"><span class="rid">REF.10</span>
+        <h5>Hardspace: Shipbreaker</h5>
+        <span class="what">Blackbird Interactive, 1.0 in 2022 — cutting derelict spacecraft apart in
+        zero-g against an absurd corporate debt.</span>
+        <span class="take"><b>Steal</b> the physicality of skilled work in a confined industrial space.
+        <b>Avoid</b> the debt framing: <a href="#scc-13">SCC.13</a>'s advance is a friendly guild float,
+        not a trap.</span></div>
+
+      <div class="ref" id="ref-11"><span class="rid">REF.11</span>
+        <h5>PowerWash Simulator</h5>
+        <span class="what">FuturLab, published by Square Enix Collective, 2022 — low-stress cleaning with
+        a running completion percentage and an objective list.</span>
+        <span class="take"><b>Steal</b> the finding that tidying is satisfying at length with no fail
+        state — the argument for <a href="#scc-13">SCC.13</a>. <b>Avoid</b> the percentage: dirt the game
+        measures for you becomes a checklist, so the can's wear is judged by eye and never scored.</span></div>
+
+      <div class="ref" id="ref-12"><span class="rid">REF.12</span>
+        <h5>Papers, Please</h5>
+        <span class="what">Lucas Pope, 2013 — an entire working day inside one checkpoint booth, the
+        interface built from physical documents on a desk.</span>
+        <span class="take"><b>Steal</b> the diegetic UI: every tool is an object with a place, and desk
+        space is a real constraint managed by shuffling things. Exactly the console's relationship to
+        wall space.</span></div>
+
+      <div class="ref" id="ref-13"><span class="rid">REF.13</span>
+        <h5>VA-11 Hall-A: Cyberpunk Bartender Action</h5>
+        <span class="what">Sukeban Games, published by Ysbryd Games, 2016 — played almost entirely from
+        behind one bar counter, with brief apartment interludes between shifts.</span>
+        <span class="take"><b>Steal</b> the shift/interlude rhythm: a bounded working stretch, then a
+        small domestic one, forever. That is transit-and-berth, and proof the domestic half needs no
+        mechanics to carry affection.</span></div>
+
+      <div class="ref" id="ref-14"><span class="rid">REF.14</span>
+        <h5>Lisanne Bainbridge, "Ironies of Automation"</h5>
+        <span class="what">Paper, <i>Automatica</i> 19(6), 1983, 775–779 — automating the easy parts
+        leaves the operator the hardest residual tasks plus tedious monitoring, while removing the
+        practice that built the required skills.</span>
+        <span class="take">The spine of <a href="#scc-4">SCC.4</a> and its strongest opponent: Bainbridge
+        predicts a Chief who has not aimed in nine hours will aim badly when it matters.
+        <a href="#scc-6">SCC.6</a> is the answer — permanent override plus the visible manual-equivalent
+        figure keeps the skill in continuous use rather than cold storage. If late-game players cannot
+        shoot, she was right and the ladder needs rebuilding.</span></div>
+
+      <div class="ref" id="ref-15"><span class="rid">REF.15</span>
+        <h5>David A. Mindell, <i>Digital Apollo: Human and Machine in Spaceflight</i></h5>
+        <span class="what">Book, MIT Press, 2008 — the Apollo Guidance Computer alongside the test-pilot
+        astronauts' insistence on manual authority, arguing the landings were a negotiated
+        partnership.</span>
+        <span class="take"><b>Steal</b> what makes the inversion survivable: control stayed
+        <i>negotiable</i>, mode by mode, in their hands. Every automated tube should feel like a mode the
+        player selected and can revoke, never a capability the game took.</span></div>
+
+      <div class="ref" id="ref-16"><span class="rid">REF.16</span>
+        <h5>The Apollo Guidance Computer DSKY</h5>
+        <span class="what">Hardware, built by Raytheon — a nineteen-key verb/noun pad driving two-digit
+        program, verb and noun registers, three five-digit numeric registers, and a bank of caution and
+        warning lamps. No alphanumerics anywhere.</span>
+        <span class="take"><b>Steal</b> the verb–noun entry grammar for the bearing pad and the lamp bank
+        for the Integrity Board. The canonical proof that a numeric-only panel can be operated fluently,
+        at speed, under load, by someone who has practised.</span></div>
+
+      <div class="ref" id="ref-17"><span class="rid">REF.17</span>
+        <h5>Le Corbusier's Cabanon, Roquebrune-Cap-Martin</h5>
+        <span class="what">Building, 1951–52 — a 3.66 × 3.66 m cabin, about 15 m² inside and 2.26 m to
+        the roof, proportioned by the Modulor, in which every surface is furniture.</span>
+        <span class="take">The dimensional reference for the can, and the coziness thesis proved in the
+        real world: a famously grand mind built himself a room the size of a bathroom and loved it.
+        <b>Steal</b> the discipline that no surface has only one job.</span></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p><b>Space Cargo Cannon — GDD Draft One.</b> Written straight through with no critique in hand, as
+    the first document in a three-draft author/critic chain, and kept unpatched so the drift from v1 to
+    v3 is readable. See <a href="critiques.html">the critiques</a> and
+    <a href="gdd-v3.html">the standing draft</a>.</p>
+    <p>Part of <a href="../../index.html">Game Design Musings</a>.</p>
+  </div>
+</footer>
+
+</body>
+</html>

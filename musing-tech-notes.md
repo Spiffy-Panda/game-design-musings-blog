@@ -362,6 +362,26 @@ musing folder just because it's hidden.
   sampled offset (`performance.now()/1000 − ctx.currentTime`); `MIDIMessageEvent.timeStamp`
   is on the `performance.now()` clock.
 
+- **A synthesis page needs an `OfflineAudioContext` self-test, and its scheduler has to be
+  callable from both clocks** (worked example: `space-cargo-cannon/soundboard.html`, 44 voices
+  × states + an 11-layer bed). A Web Audio graph can be built, mis-wired, and fail *silently* —
+  the page looks perfect and emits nothing, which no screenshot catches. Render every voice
+  through an `OfflineAudioContext` at a fixed 44.1 kHz, measure peak and RMS, and show a
+  pass/fail table: that is the one audio check a headless browser can make, and it is what to
+  ask a review agent for instead of "it sounded right". Two rules make it work. **(a)** Every
+  voice function takes an explicit `ctx` and generates its own buffers/IRs for that ctx — cache
+  the generated `Float32Array` per *sample rate*, not per context, or 130 offline renders
+  regenerate the same noise 130 times. **(b)** The lookahead scheduler must take **both**
+  bounds — `pump(from, until, …)`, never `pump(until, …)`. A scheduler that infers "now" from
+  its own horizon works live (each 25 ms tick has a later horizon) and schedules **nothing** in
+  a single-call offline render. That bug shipped here, and the self-test is the only reason it
+  was caught: five stochastic layers measured a flat 0.0000 peak.
+  **Assert the silences too.** If the design commits that something makes no sound, give that
+  variant an *inverted* test (pass = peak below the floor) rather than skipping it, so "silent
+  by design" and "silently broken" stay distinguishable. And keep sums under the limiter —
+  `peak >= 0.999` is a fail, not a pass; two entries clipped on first render when a
+  transient snap coincided with five steady hums.
+
 - **Canvas pages** (worked example: `crokinole/board.html`): a `<canvas>` cannot read CSS
   custom properties, so a themed page has to pull them out itself —
   `getComputedStyle(document.documentElement).getPropertyValue('--token')` into a palette

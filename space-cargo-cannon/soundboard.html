@@ -1,0 +1,2556 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space Cargo Cannon — The Soundboard</title>
+<style>
+  /* ————————————————— tokens (post-round-2 palette) ————————————————— */
+  :root{
+    --ground:#e9edeb; --surface:#f5f7f5; --line:#ccd3d0; --line2:#adb8b4;
+    --ink:#1e2422; --ink2:#3f4a47; --ink3:#5f6a67;
+    --lamp:#a94f15;          /* amber cabin lamp — primary accent, links */
+    --phos:#1d7460;          /* phosphor readout green — secondary accent */
+    --warn:#a8452f;          /* fault / red lamp */
+    --lamp-wash:rgba(169,79,21,.07); --phos-wash:rgba(29,116,96,.07);
+    --warn-wash:rgba(168,69,47,.07);
+    --sans:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
+    --mono:'Cascadia Code',Consolas,'SF Mono',ui-monospace,monospace;
+    --serif:'Iowan Old Style','Palatino Linotype',Georgia,serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ground:#0b0f0e; --surface:#121817; --line:#232c2a; --line2:#3a4644;
+      --ink:#dfe7e3; --ink2:#aab5b1; --ink3:#808d88;
+      --lamp:#ff9a4d; --phos:#55c99f; --warn:#ff8a70;
+      --lamp-wash:rgba(255,154,77,.06); --phos-wash:rgba(85,201,159,.06);
+      --warn-wash:rgba(255,138,112,.06);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--ground); color:var(--ink);
+    font:16.5px/1.68 var(--sans); overflow-x:hidden;
+    background-image:
+      radial-gradient(44% 36% at 96% 0%, var(--lamp-wash), transparent 70%),
+      radial-gradient(46% 40% at 2% 88%, var(--phos-wash), transparent 70%);
+  }
+  .wrap{max-width:940px; margin-inline:auto; padding-inline:clamp(16px,5vw,46px)}
+  section{padding:42px 0 6px; scroll-margin-top:clamp(76px,12vh,100px)}
+  a{color:var(--lamp)}
+  a:hover{color:var(--ink)}
+  a:focus-visible{outline:2px solid var(--lamp); outline-offset:2px; border-radius:2px}
+  code,.m{font-family:var(--mono); font-size:.9em; color:var(--ink2)}
+  .m{white-space:nowrap; color:var(--phos); font-weight:600}
+  .lit{color:var(--lamp); font-weight:600}
+  .flt{color:var(--warn); font-weight:600}
+  .skip{position:absolute; left:-9999px; top:0; z-index:120;
+    background:var(--surface); color:var(--lamp); border:1px solid var(--lamp);
+    padding:10px 16px; border-radius:0 0 4px 0; font:600 14px/1.4 var(--sans);
+    text-decoration:none}
+  .skip:focus{left:0}
+
+  /* ————————————————— breadcrumb ————————————————— */
+  .crumbs{margin:0 0 1.6rem; font:500 .92rem/1.5 var(--sans)}
+  .crumbs ol{list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; align-items:center}
+  .crumbs li{display:flex; align-items:center; min-height:34px}
+  .crumbs li + li::before{content:"\203A"; margin:0 .1rem; color:var(--line2); user-select:none}
+  .crumbs a{color:var(--lamp); text-decoration:none; padding:.4rem .3rem; border-radius:3px}
+  .crumbs a:hover{text-decoration:underline}
+  .crumbs a:focus-visible{outline:2px solid var(--lamp); outline-offset:2px}
+  .crumbs [aria-current="page"]{color:var(--ink3); padding:.4rem .3rem}
+  @media (max-width:420px){ .crumbs{font-size:.86rem} }
+
+  /* ————————————————— top nav ————————————————— */
+  nav.sections{position:sticky; top:0; z-index:50; background:var(--ground);
+    border-bottom:1px solid var(--line)}
+  nav.sections ol{list-style:none; max-width:940px; margin-inline:auto;
+    padding:2px clamp(16px,5vw,46px); display:flex; flex-wrap:wrap; gap:6px 15px;
+    font:600 11.5px/1.7 var(--sans)}
+  nav.sections a{color:var(--ink3); text-decoration:none; letter-spacing:.05em;
+    text-transform:uppercase; display:block; padding:8px 4px; border-bottom:2px solid transparent}
+  nav.sections a b{color:var(--phos); font-weight:700; margin-right:4px}
+  nav.sections a:hover{color:var(--ink)}
+  nav.sections a:focus-visible{outline:2px solid var(--lamp); outline-offset:1px}
+  @media (max-width:760px){
+    nav.sections ol{flex-wrap:nowrap; overflow-x:auto; overscroll-behavior-x:contain;
+      gap:0 16px; scrollbar-width:none}
+    nav.sections ol::-webkit-scrollbar{display:none}
+    nav.sections li{flex:0 0 auto}
+    nav.sections a{white-space:nowrap}
+  }
+
+  /* ————————————————— hero ————————————————— */
+  header.hero{padding:clamp(22px,5vh,44px) 0 6px}
+  .eyebrow{font:700 11.5px/1.5 var(--sans); letter-spacing:.2em; text-transform:uppercase;
+    color:var(--ink3); margin:0 0 14px}
+  .eyebrow b{color:var(--lamp)}
+  h1{font:700 clamp(30px,5.6vw,52px)/1.06 var(--sans); letter-spacing:-.025em; margin:0 0 8px}
+  h1 .dim{color:var(--ink3); font-weight:400}
+  .sub{font-size:clamp(16px,2.1vw,19px); color:var(--ink2); max-width:62ch; margin:12px 0 0}
+  .dochead{margin:26px 0 6px; border:1px solid var(--line2); border-left:4px solid var(--lamp);
+    background:var(--surface); border-radius:0 4px 4px 0; padding:16px 20px 14px; max-width:76ch}
+  .dochead .lbl{margin:0 0 8px; font:700 10.5px/1.5 var(--sans); letter-spacing:.18em;
+    text-transform:uppercase; color:var(--ink3)}
+  .dochead p{margin:0 0 9px; font-size:15px; color:var(--ink2)}
+  .dochead .stamp{font-family:var(--mono); font-size:13px; color:var(--phos)}
+
+  /* ————————————————— shared blocks ————————————————— */
+  h2{font:700 clamp(21px,3.1vw,29px)/1.2 var(--sans); margin:6px 0 16px; letter-spacing:-.018em}
+  h2 .num{display:block; font:700 11.5px/1.6 var(--sans); letter-spacing:.2em;
+    text-transform:uppercase; color:var(--ink3); margin-bottom:4px}
+  h2 .epi{display:block; font-weight:400; font-size:.72em; color:var(--ink3);
+    letter-spacing:0; margin-top:3px}
+  h3{font:700 18px/1.3 var(--sans); margin:26px 0 8px; letter-spacing:-.01em}
+  h4{font:700 10.5px/1.6 var(--sans); letter-spacing:.17em; text-transform:uppercase;
+    color:var(--ink3); margin:24px 0 8px}
+  .prose{max-width:72ch}
+  .prose p{margin:0 0 14px}
+  .prose ul{max-width:72ch; margin:0 0 14px; padding-left:22px}
+  .prose li{margin:0 0 7px}
+  .callout{margin:20px 0; padding:14px 18px; border:1px solid var(--line);
+    border-left:4px solid var(--phos); background:var(--phos-wash); border-radius:0 4px 4px 0;
+    font-size:15.5px; max-width:76ch}
+  .callout.l{border-left-color:var(--lamp); background:var(--lamp-wash)}
+  .callout.w{border-left-color:var(--warn); background:var(--warn-wash)}
+  .callout p{margin:0 0 10px} .callout p:last-child{margin:0}
+  .aside{font:italic 15.5px/1.72 var(--serif); color:var(--ink2); max-width:64ch; margin:20px 0;
+    padding-left:17px; border-left:2px solid var(--line2)}
+
+  /* ————————————————— tables (caption outside the scroller) ————————————————— */
+  figure.tbl{margin:18px 0; padding:0; scroll-margin-top:clamp(76px,12vh,100px)}
+  figure.tbl figcaption{font:700 10.5px/2.2 var(--sans); letter-spacing:.17em;
+    text-transform:uppercase; color:var(--ink3); margin:0 0 2px}
+  figure.tbl .scrollx{overflow-x:auto}
+  figure.tbl .scrollx:focus-visible{outline:2px solid var(--lamp); outline-offset:3px}
+  table{border-collapse:collapse; width:100%; min-width:560px; font-size:14.5px}
+  table.narrow{min-width:430px}
+  th{font:700 10.5px/1.5 var(--sans); letter-spacing:.12em; text-transform:uppercase;
+    color:var(--ink3); text-align:left; border-bottom:2px solid var(--line2);
+    padding:8px 14px 6px 0; vertical-align:bottom}
+  td{border-bottom:1px solid var(--line); padding:8px 14px 8px 0; color:var(--ink2);
+    vertical-align:top}
+  td:first-child{color:var(--ink)}
+  .num, th.num{font-family:var(--mono); font-size:13px; white-space:nowrap; text-align:right;
+    font-variant-numeric:tabular-nums}
+  th.num{font-family:var(--sans); font-size:10.5px}
+  td.ok{color:var(--phos); font-weight:600} td.bad{color:var(--warn); font-weight:600}
+
+  /* ————————————————— transport ————————————————— */
+  .deck{background:var(--surface); border:1px solid var(--line2); border-radius:5px;
+    padding:16px 18px 14px; margin:18px 0}
+  .deck .row{display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; margin-bottom:12px}
+  .deck .row:last-child{margin-bottom:0}
+  button{font:600 12.5px/1 var(--sans); letter-spacing:.04em; color:var(--lamp);
+    background:var(--ground); border:1px solid var(--lamp); border-radius:3px;
+    padding:11px 14px; cursor:pointer; min-height:34px}
+  button:hover{background:var(--lamp-wash)}
+  button:focus-visible{outline:2px solid var(--lamp); outline-offset:2px}
+  button[disabled]{color:var(--ink3); border-color:var(--line2); cursor:not-allowed; background:none}
+  button.big{font-size:14px; padding:14px 20px; font-weight:700; letter-spacing:.1em;
+    text-transform:uppercase}
+  button.on{background:var(--lamp); color:var(--ground); border-color:var(--lamp)}
+  button.p{color:var(--phos); border-color:var(--phos)}
+  button.p:hover{background:var(--phos-wash)}
+  button.p.on{background:var(--phos); color:var(--ground)}
+  button.w{color:var(--warn); border-color:var(--warn)}
+  button.w:hover{background:var(--warn-wash)}
+  button.w.on{background:var(--warn); color:var(--ground)}
+  .lbl{font:700 10.5px/1.6 var(--sans); letter-spacing:.16em; text-transform:uppercase;
+    color:var(--ink3)}
+  input[type=range]{-webkit-appearance:none; appearance:none; width:130px; height:22px;
+    background:none; cursor:pointer}
+  input[type=range]:focus-visible{outline:2px solid var(--lamp); outline-offset:2px}
+  input[type=range]::-webkit-slider-runnable-track{height:3px; background:var(--line2); border-radius:2px}
+  input[type=range]::-moz-range-track{height:3px; background:var(--line2); border-radius:2px}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:15px; height:15px;
+    margin-top:-6px; border-radius:50%; background:var(--lamp)}
+  input[type=range]::-moz-range-thumb{width:15px; height:15px; border:0; border-radius:50%;
+    background:var(--lamp)}
+  input[type=text]{font:13px/1.5 var(--mono); color:var(--ink); background:var(--ground);
+    border:1px solid var(--line2); border-radius:3px; padding:8px 9px; width:9em; min-height:34px}
+  input[type=text]:focus-visible{outline:2px solid var(--lamp); outline-offset:1px}
+  .rdo{font:13px/1.7 var(--mono); color:var(--phos); font-variant-numeric:tabular-nums}
+  .rdo b{color:var(--ink); font-weight:700}
+  .meter{width:100%; max-width:260px; height:7px; background:var(--line);
+    border-radius:4px; overflow:hidden}
+  .meter i{display:block; height:100%; width:0%; background:var(--phos); transition:width .06s linear}
+  .phases{display:flex; flex-wrap:wrap; gap:8px}
+  .phases button{text-align:left}
+  .phases button em{display:block; font:400 10px/1.4 var(--mono); font-style:normal;
+    color:var(--ink3); margin-top:3px}
+  .phases button.on em{color:var(--ground)}
+  .warnbox{border:1px solid var(--warn); border-left:4px solid var(--warn);
+    background:var(--warn-wash); border-radius:0 4px 4px 0; padding:14px 18px; margin:18px 0;
+    max-width:76ch; font-size:15px; color:var(--ink2)}
+  .warnbox b{color:var(--ink)}
+
+  /* ————————————————— bed layer list ————————————————— */
+  .layers{display:grid; gap:8px; margin:18px 0}
+  .layer{display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:6px 12px;
+    align-items:center; background:var(--surface); border:1px solid var(--line);
+    border-left:3px solid var(--phos); border-radius:4px; padding:10px 12px}
+  .layer.inv{border-left-color:var(--lamp)}
+  .layer .nm{font:700 12px/1.35 var(--mono); letter-spacing:.05em; color:var(--ink)}
+  .layer .nm span{display:block; font:400 11px/1.45 var(--sans); letter-spacing:0;
+    color:var(--ink3); margin-top:2px}
+  .layer .nm a{color:var(--ink3)}
+  @media (max-width:560px){
+    .layer{grid-template-columns:minmax(0,1fr) auto}
+    .layer .nm{grid-column:1 / -1}
+  }
+
+  /* ————————————————— catalog cards ————————————————— */
+  .grp{margin:26px 0 0}
+  .cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(272px,1fr)); gap:10px; margin:10px 0 0}
+  .card{background:var(--surface); border:1px solid var(--line); border-radius:4px;
+    padding:11px 13px 12px; border-left:3px solid var(--lamp); min-width:0;
+    scroll-margin-top:clamp(76px,12vh,100px)}
+  .card.pre{border-left-color:var(--warn)}
+  .card.inst{border-left-color:var(--phos)}
+  .card .hid{font:700 11px/1.5 var(--mono); letter-spacing:.06em; color:var(--phos);
+    text-decoration:none}
+  .card .hid:hover{color:var(--lamp)}
+  .card .nm{display:block; font:700 13.5px/1.3 var(--sans); color:var(--ink); margin:3px 0 2px}
+  .card .src{display:block; font:600 10px/1.5 var(--sans); letter-spacing:.1em;
+    text-transform:uppercase; color:var(--ink3)}
+  .card .src a{color:var(--ink3)}
+  .card p{margin:6px 0 8px; font-size:13.5px; color:var(--ink2)}
+  .card .lv{display:flex; flex-wrap:wrap; gap:6px}
+  .card .lv button{padding:9px 11px; font-size:11.5px; letter-spacing:.02em}
+  .card .lv button.n{color:var(--phos); border-color:var(--phos)}
+  .card .lv button.n:hover{background:var(--phos-wash)}
+  .card .lv button.c{color:var(--lamp); border-color:var(--lamp)}
+  .card .lv button.f{color:var(--warn); border-color:var(--warn)}
+  .card .lv button.f:hover{background:var(--warn-wash)}
+  .card .say{margin:7px 0 0; min-height:1.5em; font:12px/1.5 var(--mono); color:var(--ink3)}
+  .card .say b{color:var(--ink2); font-weight:400}
+
+  footer{border-top:1px solid var(--line); margin-top:52px}
+  footer .wrap{padding-top:22px; padding-bottom:52px}
+  footer p{font:13px/1.9 var(--sans); color:var(--ink3); max-width:76ch; margin:0 0 10px}
+</style>
+</head>
+<body>
+
+<a class="skip" href="#transport">Skip to the transport</a>
+
+<header class="hero">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="https://spiffy-panda.github.io/">Panda's Portfolio</a></li>
+        <li><a href="../../index.html">Game Design Musings</a></li>
+        <li><a href="index.html">Space Cargo Cannon</a></li>
+        <li><span aria-current="page">The Soundboard</span></li>
+      </ol>
+    </nav>
+    <p class="eyebrow"><b>SCC</b> · sound bench · synthesised in the browser</p>
+    <h1>The <span class="dim">Soundboard</span></h1>
+    <p class="sub">Every sound the design document names, built from oscillators and generated
+    noise — plus the continuous ambience of one nominal transit, which you can leave running.</p>
+
+    <div class="dochead">
+      <p class="lbl">What this is</p>
+      <p class="stamp">SCC / SOUNDBOARD — built against Draft Three</p>
+      <p>The can has <b>no window</b>. Everything the player learns about the outside arrives as
+      instrumentation, and <a href="gdd-v3.html#scc-8">SCC.8</a> commits a category rule: <i>discrete
+      failures sound one to three seconds before any instrument shows them; gradual misreporting never
+      sounds at all</i>. A document can assert that. A bench has to produce it — including the
+      silences, which are the harder half. So this page is a synthesis
+      engine: no samples, no recordings, no audio files of any kind — every voice here is oscillators,
+      noise buffers generated from a seeded PRNG, biquad filters, waveshapers and a room impulse
+      response computed for a 2.4 × 3.1 × 2.0 m box.</p>
+      <p>Sounds carry the document's own names and cite the section or claim they come from. Where the
+      document did not specify something and the bench had to invent, the entry says so —
+      see <a href="#notes">the inventions list</a>.</p>
+    </div>
+  </div>
+</header>
+
+<nav class="sections" aria-label="On this page">
+  <ol>
+    <li><a href="#transport"><b>1</b>Transport</a></li>
+    <li><a href="#bed"><b>2</b>The bed</a></li>
+    <li><a href="#catalog"><b>3</b>Catalogue</a></li>
+    <li><a href="#selftest"><b>4</b>Self-test</a></li>
+    <li><a href="#notes"><b>5</b>Notes &amp; inventions</a></li>
+  </ol>
+</nav>
+
+<section id="transport">
+  <div class="wrap">
+    <h2><span class="num">§ 1</span>Transport<span class="epi">audio starts on a click, never on
+      load</span></h2>
+    <div class="prose">
+      <p>Browsers refuse to start audio without a gesture, so nothing exists until you arm the bench.
+      One press builds the <code>AudioContext</code>, the master bus, the limiter and the cabin
+      impulse response.</p>
+    </div>
+
+    <div id="unsupported" class="warnbox" hidden>
+      <p><b>No Web Audio in this browser.</b> This page needs <code>AudioContext</code> and
+      <code>OfflineAudioContext</code>. Everything below is still readable — the catalogue, its
+      sources and the layer table are plain HTML — but nothing will make a sound.</p>
+    </div>
+
+    <div class="deck">
+      <div class="row">
+        <button id="arm" class="big">Arm audio</button>
+        <span class="lbl">Master</span>
+        <input id="master" type="range" min="0" max="100" value="70" aria-label="Master level">
+        <span class="rdo" id="masterRd">−7 dB</span>
+      </div>
+      <div class="row">
+        <span class="lbl">Level</span>
+        <span class="meter" role="img" aria-label="Output level meter"><i id="meter"></i></span>
+        <span class="rdo" id="ctxRd">context: not built</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="bed">
+  <div class="wrap">
+    <h2><span class="num">§ 2</span>The bed<span class="epi">the white noise of a nominal
+      run</span></h2>
+    <div class="prose">
+      <p>Eleven independent layers, each with its own fader, running the five phases of
+      <a href="gdd-v3.html#loop">§ 2</a>'s core loop: <b>BOOST</b> (0–2 %), <b>CLEAN COAST</b>
+      (2–20 %), <b>FIELDS</b> (20–92 %), <b>ARRESTOR</b> (92–100 %), <b>BERTH</b>. Pick a phase to
+      hear it, or run the transit and let it walk them: a Class-2 lane is eleven minutes, and the
+      speed control compresses that for auditioning without changing what happens.</p>
+      <p>Nothing loops. The noise carriers are three buffers of incommensurate length whose
+      playback rates and filter cutoffs drift continuously, and every discrete event — every dust
+      tick, breath, tape row, ping and knock — is drawn from a <b>seeded PRNG</b> with exponential
+      inter-arrival times. One to five debris fields are laid out from the same seed at the start of
+      the run, so <span class="m">seed 1138</span> is always the same eleven minutes and
+      <span class="m">seed 2187</span> never is.</p>
+    </div>
+
+    <div class="deck">
+      <div class="row">
+        <button id="bedBtn" class="big p" disabled>Start the bed</button>
+        <span class="lbl">Seed</span>
+        <input id="seed" type="text" value="1138" spellcheck="false" aria-label="Run seed">
+        <button id="reseed" disabled>Re-seed</button>
+      </div>
+      <div class="row phases" id="phaseRow" role="group" aria-label="Transit phase"></div>
+      <div class="row">
+        <button id="runBtn" disabled>Run the transit</button>
+        <span class="lbl">Speed</span>
+        <button class="spd" data-spd="1" disabled>×1</button>
+        <button class="spd on" data-spd="8" disabled>×8</button>
+        <button class="spd" data-spd="30" disabled>×30</button>
+      </div>
+      <div class="row">
+        <span class="rdo" id="runRd">phase <b>—</b> · 0.0 % of transit · 0:00 / 11:00 · dust
+          impacts <b>0</b> · field <b>—</b></span>
+      </div>
+    </div>
+
+    <div class="layers" id="layerList"></div>
+
+    <figure class="tbl" id="tbl-1">
+      <figcaption id="tbl-1-cap">Table 1 · what each layer does in each phase (relative level,
+        0–100)</figcaption>
+      <div class="scrollx" role="group" aria-labelledby="tbl-1-cap" tabindex="0">
+        <table id="phaseTable" class="narrow"></table>
+      </div>
+    </figure>
+  </div>
+</section>
+
+<section id="catalog">
+  <div class="wrap">
+    <h2><span class="num">§ 3</span>The catalogue<span class="epi">every sound the document
+      names</span></h2>
+    <div class="prose">
+      <p>Forty-four entries, each with its states as separate synthesis — a bearing about to fail is not a
+      louder bearing, it is a different spectrum. Handles are <span class="m">SND.n</span>, a new
+      append-only series for this page; each links to the section or claim in
+      <a href="gdd-v3.html">Draft Three</a> that commits the sound. Every button is a real button, so
+      the whole board is reachable by <kbd>Tab</kbd> and <kbd>Enter</kbd>.</p>
+    </div>
+    <div id="catalogue"></div>
+  </div>
+</section>
+
+<section id="selftest">
+  <div class="wrap">
+    <h2><span class="num">§ 4</span>Offline self-test<span class="epi">proof that the graph is
+      connected</span></h2>
+    <div class="prose">
+      <p>A node graph can be built, wired wrong, and fail silently — the page looks fine and produces
+      nothing. So every variant is rendered through an <code>OfflineAudioContext</code> at 44.1 kHz
+      and measured: peak, RMS, and a verdict. Pass is <b>peak ≥ 0.0015</b> and <b>&lt; 0.999</b> —
+      audible, not clipped. Two entries invert that test, because the document commits them to
+      silence: <a href="#snd-34">SND.34</a> sensor death, and the moment of collapse in
+      <a href="#snd-33">SND.33</a>. This needs no speakers, so it is the check a headless browser can
+      make.</p>
+    </div>
+    <div class="deck">
+      <div class="row">
+        <button id="testBtn" class="big" disabled>Run the self-test</button>
+        <span class="rdo" id="testRd">not run</span>
+      </div>
+    </div>
+    <figure class="tbl" id="tbl-2">
+      <figcaption id="tbl-2-cap">Table 2 · measured output per sound and state</figcaption>
+      <div class="scrollx" role="group" aria-labelledby="tbl-2-cap" tabindex="0">
+        <table id="testTable"></table>
+      </div>
+    </figure>
+  </div>
+</section>
+
+<section id="notes">
+  <div class="wrap">
+    <h2><span class="num">§ 5</span>Notes and inventions<span class="epi">where the document ran
+      out and the bench kept going</span></h2>
+    <div id="inventions"></div>
+    <div class="prose">
+      <h3>How the pre-echo rule is built</h3>
+      <p><a href="gdd-v3.html#scc-8">SCC.8</a> is a latency claim, not a timbre claim, so the bench
+      renders each discrete failure as three separate synthesis passes: the <b>pre-echo</b> (what the
+      room does 1–3 s before the instrument moves — always quieter, always narrower in bandwidth,
+      and never the same spectrum as the fault), the <b>fault</b> itself, and the <b>settled</b>
+      state after it. Auditioning them in order is the mastery curve
+      <a href="gdd-v3.html#craft">§ 9</a> claims exists.</p>
+      <h3>Silence as a state, and as a category</h3>
+      <p>Draft Three replaced Draft Two's "one designed exception" with a category:
+      <b>discrete failures sound; gradual misreporting never does.</b> That makes silence a family
+      rather than a special case, so <b>four</b> renders on this bench are <i>meant</i> to measure
+      silent, and the self-test asserts it rather than excusing it — a silent row that turns audible
+      is as much a bug as an audible row that turns silent. They are
+      <a href="#snd-34">SND.34</a> sensor death, <a href="#snd-44">SND.44</a> the whole gradual
+      misreport family, the drift state of <a href="#snd-35">SND.35</a> (whose only fair tell is that
+      the board's solutions and your own hand-band reads diverge), and the moment of collapse in
+      <a href="#snd-33">SND.33</a>, which is a synthesised cut: the machine layers stop inside 40 ms
+      and what is left is the room's own floor.</p>
+      <h3>The scheduler</h3>
+      <p>Rhythmic events are scheduled on the audio clock by a 25 ms lookahead loop writing 250 ms
+      ahead, never by a timer per event. The same scheduling functions are called once over the whole
+      window for the offline renders, which is why the self-test exercises the code the live bed
+      uses.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p><b>Space Cargo Cannon — the Soundboard.</b> A from-scratch Web Audio bench for the sounds
+    committed by <a href="gdd-v3.html">Draft Three</a> of the design document. No samples, no external
+    assets: the whole engine is in this file.</p>
+    <p>Part of <a href="../../index.html">Game Design Musings</a>.</p>
+  </div>
+</footer>
+
+<script>
+'use strict';
+/* ══════════════════════════════════════════════════════════════════════════
+   SPACE CARGO CANNON — SOUNDBOARD ENGINE
+   Everything audible on this page is generated here. No samples, no assets.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ───────────────────────── 1 · seeded PRNG ───────────────────────── */
+function hashSeed(s){
+  var h = 2166136261 >>> 0;
+  s = String(s);
+  for(var i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return h >>> 0;
+}
+function mulberry32(a){
+  return function(){
+    a = (a + 0x6D2B79F5) >>> 0;
+    var t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function RNG(seed){
+  var u = mulberry32(hashSeed(seed));
+  return {
+    u: u,
+    r: function(a,b){ return a + (b-a)*u(); },
+    i: function(a,b){ return Math.floor(a + (b-a+1)*u()); },
+    pick: function(arr){ return arr[Math.floor(u()*arr.length)]; },
+    /* exponential inter-arrival — Poisson events without a per-note timer */
+    exp: function(mean){ return -Math.log(1 - u()*0.999999) * mean; },
+    /* two-sided, roughly gaussian */
+    n: function(){ return (u()+u()+u()+u()+u()+u()-3)/1.5; }
+  };
+}
+
+/* ───────────────────── 2 · generated buffers, per sample rate ───────────────────── */
+var NOISE = {};            /* kind@sr -> Float32Array */
+var CTXRES = new WeakMap(); /* ctx -> {white,pink,brown,ir,soft,hard} */
+var NLEN = { white: 3.11, pink: 5.13, brown: 4.27 };
+
+function noiseData(kind, sr){
+  var key = kind + '@' + sr;
+  if(NOISE[key]) return NOISE[key];
+  var n = Math.floor(NLEN[kind] * sr), d = new Float32Array(n);
+  var g = RNG('noise|' + kind), i, w;
+  if(kind === 'white'){
+    for(i=0;i<n;i++) d[i] = g.u()*2 - 1;
+  } else if(kind === 'pink'){
+    /* Kellet's economical pink filter */
+    var b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+    for(i=0;i<n;i++){
+      w = g.u()*2 - 1;
+      b0 = 0.99886*b0 + w*0.0555179; b1 = 0.99332*b1 + w*0.0750759;
+      b2 = 0.96900*b2 + w*0.1538520; b3 = 0.86650*b3 + w*0.3104856;
+      b4 = 0.55000*b4 + w*0.5329522; b5 = -0.7616*b5 - w*0.0168980;
+      d[i] = (b0+b1+b2+b3+b4+b5+b6 + w*0.5362) * 0.115;
+      b6 = w*0.115926;
+    }
+  } else { /* brown — leaky integration, the hull's own register */
+    var last = 0;
+    for(i=0;i<n;i++){
+      w = g.u()*2 - 1;
+      last = (last + 0.017*w) * 0.9985;
+      d[i] = last * 8.5;
+    }
+  }
+  /* normalise so every context hears the same headroom */
+  var pk = 0;
+  for(i=0;i<n;i++){ var a = d[i] < 0 ? -d[i] : d[i]; if(a>pk) pk = a; }
+  if(pk > 0){ for(i=0;i<n;i++) d[i] /= pk; }
+  NOISE[key] = d;
+  return d;
+}
+
+/* the cabin: 2.4 x 3.1 x 2.0 m of hard box. Very short, very boxy. */
+function makeIR(ctx){
+  var sr = ctx.sampleRate, len = Math.floor(0.20*sr), b = ctx.createBuffer(2, len, sr);
+  var g = RNG('cabin-ir');
+  /* discrete early reflections from the three axis pairs, then a noise tail */
+  var taps = [0.0000,0.0041,0.0058,0.0071,0.0093,0.0118,0.0142,0.0163,0.0191,0.0224];
+  for(var ch=0; ch<2; ch++){
+    var d = b.getChannelData(ch), i;
+    for(i=0;i<len;i++){
+      var t = i/sr;
+      d[i] = (g.u()*2-1) * Math.exp(-t/0.026) * 0.32;
+    }
+    for(var k=0;k<taps.length;k++){
+      var idx = Math.floor((taps[k] + (ch?0.0007:0)) * sr);
+      if(idx < len) d[idx] += (k===0?1:(0.62/(1+k*0.7))) * (g.u()>0.5?1:-1);
+    }
+    /* one-pole lowpass: plywood and foam, not tile */
+    var prev = 0;
+    for(i=0;i<len;i++){ prev = prev + 0.42*(d[i]-prev); d[i] = prev; }
+  }
+  return b;
+}
+
+function curve(k){
+  var n = 2048, c = new Float32Array(n), i;
+  for(i=0;i<n;i++){ var x = i*2/(n-1) - 1; c[i] = Math.tanh(k*x)/Math.tanh(k); }
+  return c;
+}
+
+function res(ctx){
+  var r = CTXRES.get(ctx);
+  if(r) return r;
+  var sr = ctx.sampleRate;
+  function buf(kind){
+    var d = noiseData(kind, sr), b = ctx.createBuffer(1, d.length, sr);
+    if(b.copyToChannel) b.copyToChannel(d, 0); else b.getChannelData(0).set(d);
+    return b;
+  }
+  r = { white: buf('white'), pink: buf('pink'), brown: buf('brown'),
+        ir: makeIR(ctx), soft: curve(1.7), hard: curve(6) };
+  CTXRES.set(ctx, r);
+  return r;
+}
+
+/* ───────────────────────── 3 · node helpers ───────────────────────── */
+function G(ctx, v){ var n = ctx.createGain(); n.gain.value = (v===undefined?1:v); return n; }
+function F(ctx, type, f, q){
+  var n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f;
+  if(q !== undefined) n.Q.value = q;
+  return n;
+}
+function OSC(ctx, type, f){ var o = ctx.createOscillator(); o.type = type; o.frequency.value = f; return o; }
+function SHAPE(ctx, which){
+  var w = ctx.createWaveShaper(); w.curve = res(ctx)[which || 'soft']; w.oversample = '2x'; return w;
+}
+function NZ(ctx, kind, rate){
+  var s = ctx.createBufferSource();
+  s.buffer = res(ctx)[kind || 'white'];
+  if(rate) s.playbackRate.value = rate;
+  return s;
+}
+/* a random start offset keeps repeated hits from being the same hit */
+function off(ctx, kind, rng){
+  var d = res(ctx)[kind || 'white'].duration;
+  return (rng ? rng.u() : 0.317) * (d * 0.55);
+}
+/* AD envelope on a gain, exponential both sides (never ramps to a true zero) */
+function ad(param, t0, a, d, peak, floor){
+  var f = floor || 0.0001;
+  param.setValueAtTime(f, t0);
+  param.exponentialRampToValueAtTime(Math.max(peak, f*2), t0 + a);
+  param.exponentialRampToValueAtTime(f, t0 + a + d);
+  return t0 + a + d;
+}
+function num(v, p){ return (Math.round(v * Math.pow(10,p)) / Math.pow(10,p)).toFixed(p); }
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+
+/* ───────────────────────── 4 · the voice library ─────────────────────────
+   Each voice is parameterised so a state change is a spectrum change, not a
+   volume change. All of them take an explicit ctx so the offline self-test
+   renders exactly the same code the live bench runs.                       */
+
+/* filtered noise transient — ticks, clacks, gravel, paper, chalk */
+function vNoise(ctx, dest, t0, p){
+  var s = NZ(ctx, p.kind || 'white', p.rate || 1),
+      f = F(ctx, p.type || 'bandpass', p.f, p.q === undefined ? 4 : p.q),
+      g = G(ctx, 0.0001), out = g;
+  if(p.drive){ var w = SHAPE(ctx, p.drive); g.connect(w); out = w; }
+  s.connect(f); f.connect(g); out.connect(dest);
+  var a = p.a || 0.0015, d = p.d || 0.05;
+  ad(g.gain, t0, a, d, p.amp === undefined ? 0.3 : p.amp);
+  if(p.f2) { f.frequency.setValueAtTime(p.f, t0);
+             f.frequency.exponentialRampToValueAtTime(p.f2, t0 + a + d); }
+  s.start(t0, off(ctx, p.kind || 'white', p.rng), a + d + 0.06);
+  return t0 + a + d;
+}
+
+/* sustained filtered noise — hiss, whistle bed, breath, fan, wind of a seep */
+function vHiss(ctx, dest, t0, p){
+  var s = NZ(ctx, p.kind || 'white', p.rate || 1),
+      f = F(ctx, p.type || 'bandpass', p.f, p.q === undefined ? 8 : p.q),
+      g = G(ctx, 0.0001);
+  s.loop = true;
+  s.connect(f); f.connect(g); g.connect(dest);
+  var a = p.a || 0.05, s2 = p.s || 0.3, d = p.d || 0.2, pk = p.amp === undefined ? 0.15 : p.amp;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(pk, t0 + a);
+  g.gain.setValueAtTime(pk, t0 + a + s2);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + s2 + d);
+  if(p.f2){ f.frequency.setValueAtTime(p.f, t0);
+            f.frequency.linearRampToValueAtTime(p.f2, t0 + a + s2 + d); }
+  if(p.wob){ /* a whistle that is not a test tone: slow bore instability */
+    var l = OSC(ctx, 'sine', p.wob), lg = G(ctx, p.f * (p.wobd || 0.03));
+    l.connect(lg); lg.connect(f.frequency); l.start(t0); l.stop(t0 + a + s2 + d + 0.05);
+  }
+  s.start(t0, off(ctx, p.kind || 'white', p.rng));
+  s.stop(t0 + a + s2 + d + 0.05);
+  return t0 + a + s2 + d;
+}
+
+/* inharmonic struck body — the strike bell, the mug, the split-flap frame */
+function vBody(ctx, dest, t0, p){
+  var parts = p.parts, i, last = t0;
+  for(i=0;i<parts.length;i++){
+    var pr = parts[i], o = OSC(ctx, p.type || 'sine', p.f * pr[0]), g = G(ctx, 0.0001);
+    o.connect(g); g.connect(dest);
+    ad(g.gain, t0, p.a || 0.004, pr[2], (p.amp === undefined ? 0.22 : p.amp) * pr[1]);
+    o.start(t0); o.stop(t0 + (p.a||0.004) + pr[2] + 0.02);
+    last = Math.max(last, t0 + pr[2]);
+  }
+  if(p.hit) vNoise(ctx, dest, t0, { f: p.hit, q: 1.2, d: 0.03, amp: p.amp*0.7 || 0.16, rng: p.rng });
+  return last;
+}
+
+/* low thump with a pitch drop — the room banging, a crate landing, boost */
+function vThump(ctx, dest, t0, p){
+  var o = OSC(ctx, p.type || 'sine', p.f), g = G(ctx, 0.0001), out = g;
+  if(p.drive){ var w = SHAPE(ctx, p.drive); g.connect(w); out = w; }
+  o.connect(g); out.connect(dest);
+  o.frequency.setValueAtTime(p.f, t0);
+  o.frequency.exponentialRampToValueAtTime(p.f2 || p.f*0.4, t0 + (p.d || 0.35));
+  ad(g.gain, t0, p.a || 0.006, p.d || 0.35, p.amp === undefined ? 0.5 : p.amp);
+  o.start(t0); o.stop(t0 + (p.a||0.006) + (p.d||0.35) + 0.05);
+  if(p.crack) vNoise(ctx, dest, t0, { f: p.crack, q: 0.9, d: 0.05, amp: (p.amp||0.5)*0.5,
+                                      kind: 'pink', rng: p.rng });
+  return t0 + (p.d || 0.35);
+}
+
+/* the coil: a saw stack under a lowpass, pitch tracking charge.
+   'sour' detunes the stack inharmonically and drops the upper partials —
+   which is what "flat and sour" has to mean if it is not just quieter. */
+function vCoil(ctx, dest, t0, p){
+  var dur = p.dur || 1.2, det = p.det || 0.004, sour = p.sour || 0,
+      lpf = F(ctx, 'lowpass', p.cut || 2600, p.q || 6),
+      g = G(ctx, 0.0001), out = g, i, o, og;
+  if(p.drive){ var w = SHAPE(ctx, p.drive); lpf.connect(w); w.connect(g); } else { lpf.connect(g); }
+  out.connect(dest);
+  var ratios = sour ? [1, 2.02 + sour*0.5, 2.97 - sour*0.7, 4.13 + sour]
+                    : [1, 2, 3, 4];
+  var gains  = sour ? [1, 0.5, 0.22, 0.06] : [1, 0.34, 0.16, 0.09];
+  for(i=0;i<ratios.length;i++){
+    o = OSC(ctx, i === 0 ? (p.type || 'sawtooth') : 'sine', p.f * ratios[i]);
+    og = G(ctx, gains[i] * 0.5);
+    o.detune.value = (i%2 ? det : -det) * 1200;
+    o.frequency.setValueAtTime(p.f * ratios[i], t0);
+    o.frequency.exponentialRampToValueAtTime((p.f2 || p.f) * ratios[i], t0 + dur*0.86);
+    o.connect(og); og.connect(lpf);
+    o.start(t0); o.stop(t0 + dur + 0.06);
+  }
+  lpf.frequency.setValueAtTime(p.cut || 2600, t0);
+  lpf.frequency.exponentialRampToValueAtTime(p.cut2 || (p.cut || 2600), t0 + dur);
+  var a = p.a || 0.06;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(p.amp === undefined ? 0.14 : p.amp, t0 + a);
+  g.gain.setValueAtTime(p.amp === undefined ? 0.14 : p.amp, t0 + dur*0.9);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.04);
+  return t0 + dur;
+}
+
+/* the shot: coil release, muzzle transient, body, and the hull's answer */
+function vShot(ctx, dest, t0, p){
+  vNoise(ctx, dest, t0, { f: p.brt || 3200, q: 0.7, a: 0.0008, d: p.crack || 0.055,
+                          amp: p.amp || 0.42, drive: 'hard', kind: 'white', rng: p.rng });
+  vThump(ctx, dest, t0 + 0.004, { f: p.low || 120, f2: (p.low||120)*0.33, d: p.body || 0.16,
+                                  amp: (p.amp||0.42)*0.8, rng: p.rng });
+  if(p.spread) /* canister: many small bores leaving at once */
+    for(var i=0;i<7;i++)
+      vNoise(ctx, dest, t0 + 0.002 + i*0.004, { f: 2200 + i*430, q: 3, d: 0.04,
+             amp: (p.amp||0.4)*0.18, rng: p.rng });
+  vNoise(ctx, dest, t0 + 0.03, { f: 380, q: 1.4, d: 0.24, amp: (p.amp||0.42)*0.3,
+                                 kind: 'brown', rng: p.rng });
+  return t0 + 0.3;
+}
+
+/* metal on metal, twice — a round seating, a latch, the tray */
+function vClack(ctx, dest, t0, p){
+  var amp = p.amp === undefined ? 0.34 : p.amp;
+  vNoise(ctx, dest, t0, { f: p.f || 1900, q: p.q || 5, d: p.d || 0.022, amp: amp,
+                          drive: p.dry ? 'hard' : null, rng: p.rng });
+  vBody(ctx, dest, t0, { f: p.ring || 720, amp: amp*(p.dry ? 0.12 : 0.5),
+                         parts: p.dry ? [[1,1,0.03]] : [[1,1,0.10],[2.71,0.4,0.06],[5.1,0.2,0.03]],
+                         rng: p.rng });
+  if(p.second) vNoise(ctx, dest, t0 + p.second, { f: (p.f||1900)*0.8, q: 6, d: 0.018,
+                      amp: amp*0.6, rng: p.rng });
+  return t0 + 0.15;
+}
+
+/* an electrical snap and its crackle tail — the fuse strip, a relay */
+function vSnap(ctx, dest, t0, p){
+  var amp = p.amp === undefined ? 0.55 : p.amp;
+  vNoise(ctx, dest, t0, { f: p.f || 5200, q: 0.5, a: 0.0005, d: 0.012, amp: amp,
+                          drive: 'hard', rng: p.rng });
+  vNoise(ctx, dest, t0 + 0.001, { f: 1400, q: 1.1, d: 0.05, amp: amp*0.5, kind: 'pink', rng: p.rng });
+  var n = p.crackle || 0;
+  for(var i=0;i<n;i++){
+    var jt = t0 + 0.02 + (p.rng ? p.rng.u() : 0.4)*0.22;
+    vNoise(ctx, dest, jt, { f: 3000 + (p.rng?p.rng.u():0.5)*4000, q: 2, d: 0.008,
+                            amp: amp*0.2, rng: p.rng });
+  }
+  return t0 + 0.3;
+}
+
+/* one breath, in and out — the room layer, and the scrubber's own tell */
+function vBreath(ctx, dest, t0, p){
+  var amp = p.amp === undefined ? 0.10 : p.amp, inD = p.in || 1.1, outD = p.out || 1.5;
+  vHiss(ctx, dest, t0, { f: p.f || 620, f2: (p.f||620)*1.5, q: p.q || 1.6, a: inD*0.55,
+                         s: 0.02, d: inD*0.45, amp: amp, kind: 'pink', rng: p.rng });
+  vHiss(ctx, dest, t0 + inD + (p.hold||0.12), { f: (p.f||620)*1.25, f2: (p.f||620)*0.7,
+         q: (p.q||1.6)*0.8, a: outD*0.3, s: 0.05, d: outD*0.65, amp: amp*0.78,
+         kind: 'pink', rng: p.rng });
+  if(p.strain) /* saturation: the throat narrows, a formant appears */
+    vHiss(ctx, dest, t0 + 0.05, { f: 1150, f2: 1450, q: 12, a: inD*0.5, s: 0.05, d: inD*0.5,
+           amp: amp*p.strain, kind: 'white', rng: p.rng });
+  return t0 + inD + outD;
+}
+
+/* structural: brown noise under a low lowpass, plus a creak that walks */
+function vGroan(ctx, dest, t0, p){
+  var dur = p.dur || 2.2, s = NZ(ctx, 'brown', p.rate || 0.7),
+      lp = F(ctx, 'lowpass', p.f || 130, 1.2), g = G(ctx, 0.0001);
+  s.loop = true; s.connect(lp); lp.connect(g); g.connect(dest);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(p.amp === undefined ? 0.3 : p.amp, t0 + dur*0.3);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  lp.frequency.setValueAtTime(p.f || 130, t0);
+  lp.frequency.linearRampToValueAtTime(p.f2 || (p.f||130)*1.6, t0 + dur);
+  s.start(t0, off(ctx, 'brown', p.rng)); s.stop(t0 + dur + 0.05);
+  if(p.creak){
+    var n = p.creak, i;
+    for(i=0;i<n;i++){
+      var ct = t0 + dur*0.15 + (p.rng ? p.rng.u() : (i/n))*dur*0.7;
+      var cf = 300 + (p.rng ? p.rng.u() : 0.5)*900;
+      vHiss(ctx, dest, ct, { f: cf, f2: cf*(1.4 + (p.rng?p.rng.u():0.4)), q: 22,
+             a: 0.03, s: 0.04, d: 0.16, amp: (p.amp||0.3)*0.5, rng: p.rng });
+    }
+  }
+  return t0 + dur;
+}
+
+/* a burst of many small impacts with decaying density — the fragment cone */
+function vPatter(ctx, dest, t0, p){
+  var n = p.n || 26, dur = p.dur || 0.9, i, r = p.rng || RNG('patter');
+  for(i=0;i<n;i++){
+    var u = r.u(), when = t0 + Math.pow(u, p.skew || 0.6) * dur;
+    vNoise(ctx, dest, when, { f: (p.f||2400) * (0.5 + r.u()*1.5), q: 5 + r.u()*6,
+           d: 0.012 + r.u()*0.02, amp: (p.amp||0.2) * (0.35 + r.u()*0.9), rng: r });
+  }
+  if(p.wash) vNoise(ctx, dest, t0, { f: 700, q: 0.8, d: dur*0.7, amp: (p.amp||0.2)*0.4,
+                    kind: 'pink', rng: r });
+  return t0 + dur;
+}
+
+/* a stepper printing — the closure tape, the fault strip */
+function vPrint(ctx, dest, t0, p){
+  var n = p.n || 6, i, r = p.rng || RNG('print'), last = t0;
+  for(i=0;i<n;i++){
+    last = t0 + i * (p.step || 0.028);
+    vNoise(ctx, dest, last, { f: (p.f||2600) * (0.92 + r.u()*0.16), q: 9, d: 0.009,
+           amp: (p.amp||0.16) * (p.worn ? (0.5 + r.u()*0.9) : 1), rng: r });
+  }
+  if(p.servo) vHiss(ctx, dest, t0, { f: 480, q: 3, a: 0.01, s: n*(p.step||0.028), d: 0.05,
+                    amp: (p.amp||0.16)*0.45, rng: r });
+  /* paper advancing */
+  vNoise(ctx, dest, last + 0.01, { f: 4200, f2: 2400, q: 1.1, d: 0.05,
+         amp: (p.amp||0.16)*0.5, kind: 'white', rng: r });
+  return last + 0.1;
+}
+
+/* a split-flap card falling */
+function vFlap(ctx, dest, t0, p){
+  vNoise(ctx, dest, t0, { f: 1500, f2: 700, q: 1.6, d: 0.035, amp: p.amp || 0.3, rng: p.rng });
+  vBody(ctx, dest, t0 + 0.006, { f: 240, amp: (p.amp||0.3)*0.35,
+         parts: [[1,1,0.05],[3.3,0.5,0.03]], rng: p.rng });
+  return t0 + 0.08;
+}
+
+/* liquid in a manifold — cooling flow, a vapour lock */
+function vLiquid(ctx, dest, t0, p){
+  var n = p.n || 8, i, r = p.rng || RNG('liq');
+  for(i=0;i<n;i++){
+    var when = t0 + r.u()*(p.dur || 0.8), f = (p.f || 340) * (0.6 + r.u()*1.8);
+    var o = OSC(ctx, 'sine', f), g = G(ctx, 0.0001);
+    o.connect(g); g.connect(dest);
+    o.frequency.setValueAtTime(f, when);
+    o.frequency.exponentialRampToValueAtTime(f * (p.up ? 2.2 : 0.5), when + 0.06);
+    ad(g.gain, when, 0.004, 0.055, (p.amp || 0.12) * (0.4 + r.u()));
+    o.start(when); o.stop(when + 0.12);
+  }
+  if(p.flow) vHiss(ctx, dest, t0, { f: p.flow, q: 1.4, a: 0.08, s: (p.dur||0.8), d: 0.12,
+                   amp: (p.amp||0.12)*0.6, kind: 'pink', rng: r });
+  return t0 + (p.dur || 0.8) + 0.1;
+}
+
+/* something rotating against resistance — a tap, a tool roll, chalk */
+function vScrape(ctx, dest, t0, p){
+  var dur = p.dur || 0.6, s = NZ(ctx, 'white', p.rate || 0.8),
+      bp = F(ctx, 'bandpass', p.f || 1400, p.q || 6), g = G(ctx, 0.0001);
+  s.loop = true; s.connect(bp); bp.connect(g); g.connect(dest);
+  g.gain.setValueAtTime(0.0001, t0);
+  var steps = p.steps || 5, i, amp = p.amp === undefined ? 0.16 : p.amp;
+  for(i=0;i<steps;i++){
+    var a = t0 + dur*(i/steps), b = t0 + dur*((i+0.62)/steps);
+    g.gain.exponentialRampToValueAtTime(amp*(0.5 + (p.rng?p.rng.u():0.5)*0.7), a + dur/steps*0.3);
+    g.gain.exponentialRampToValueAtTime(amp*0.06, b);
+  }
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.04);
+  bp.frequency.setValueAtTime(p.f || 1400, t0);
+  bp.frequency.linearRampToValueAtTime(p.f2 || (p.f||1400)*0.8, t0 + dur);
+  s.start(t0, off(ctx, 'white', p.rng)); s.stop(t0 + dur + 0.06);
+  return t0 + dur;
+}
+
+/* a hum group — the bus under load, a lamp ballast, the pump's own note */
+function vHum(ctx, dest, t0, p){
+  var dur = p.dur || 1.0, g = G(ctx, 0.0001), out = g, i;
+  if(p.drive){ var w = SHAPE(ctx, p.drive); g.connect(w); out = w; }
+  out.connect(dest);
+  var parts = p.parts || [[1,1],[2,0.45],[3,0.22],[4,0.1]];
+  for(i=0;i<parts.length;i++){
+    var o = OSC(ctx, p.type || 'triangle', p.f * parts[i][0]), og = G(ctx, parts[i][1]*0.5);
+    o.connect(og); og.connect(g);
+    if(p.f2){ o.frequency.setValueAtTime(p.f*parts[i][0], t0);
+              o.frequency.linearRampToValueAtTime(p.f2*parts[i][0], t0 + dur); }
+    o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  var a = p.a || 0.05, amp = p.amp === undefined ? 0.12 : p.amp;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(amp, t0 + a);
+  g.gain.setValueAtTime(amp, t0 + dur - (p.rel||0.1));
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.02);
+  return t0 + dur;
+}
+/* ───────────────────────── 5 · the catalogue ─────────────────────────
+   One entry per sound the document names, each with its states. Levels are
+   distinct synthesis: n = nominal, c = caution, f = fault.                  */
+var GROUPS = [
+  { id:'hull',   name:'Hull and structure',
+    blurb:'§ 9 gives the hull layer three named voices — the ticks, the bell, the zip. The chair '+
+          'and the fragment cone are added by inference; both are marked.' },
+  { id:'drive',  name:'Drivers and ammunition',
+    blurb:'§ 4 is the only section with a firing mechanism in it. The coil whine’s pitch '+
+          'tracks charge, so a trained player knows a tube is ready without looking.' },
+  { id:'power',  name:'Coil, cooling and power',
+    blurb:'The amp needle is the only warning before a fuse strip pops, so the bus has to be '+
+          'audible for that to be fair.' },
+  { id:'hands',  name:'Loading and handling',
+    blurb:'Everything here is priced in seconds of hands by § 5. The bench renders the sound of '+
+          'the work, at the document’s own durations.' },
+  { id:'inst',   name:'Instruments',
+    blurb:'Cluster B and Cluster D make noise of their own — the emitter, the tape, the drum, the '+
+          'dust counter, the split-flap and the fault strip.' },
+  { id:'pre',    name:'Failure modes and their pre-echoes',
+    blurb:'Table 4’s eight founding modes, plus the automation’s own taxonomy from '+
+          'SCC.21. Every one is rendered as pre-echo, fault, and settled state.' },
+  { id:'phase',  name:'Phase and berth events',
+    blurb:'The transit’s own punctuation: the boost, the arrest, the hatch, and the two '+
+          'pieces of paper the run is scored on.' }
+];
+
+var CATALOG = [
+
+/* ══ hull and structure ══════════════════════════════════════════════ */
+{ n:1, g:'hull', name:'Micrometeoroid tick', src:'§ 9 · the hull layer', href:'gdd-v3.html#craft',
+  note:'The rate is the dust density — the earliest warning in the game, and free.', dur:2.6,
+  levels:[
+    {k:'n', label:'light dust', note:'~1.5/s, small and dry'},
+    {k:'c', label:'field edge',  note:'~6/s, bigger grains ring the skin'},
+    {k:'f', label:'dense field', note:'~18/s, gravel; the skin starts to sing'}],
+  render:function(ctx,dest,t0,li,rng){
+    var rate = [1.5,6,18][li], f = [3100,2200,1500][li], q = [7,5,3][li],
+        amp = [0.20,0.26,0.30][li], t = t0, end = t0 + 2.4;
+    while(t < end){
+      vNoise(ctx,dest,t,{ f:f*(0.7+rng.u()*0.7), q:q, d:0.012+rng.u()*0.02,
+        amp:amp*(0.4+rng.u()*0.9), rng:rng });
+      if(li===2 && rng.u()<0.35) vBody(ctx,dest,t,{ f:820+rng.u()*600, amp:amp*0.18,
+        parts:[[1,1,0.05],[2.4,0.4,0.03]], rng:rng });
+      t += rng.exp(1/rate);
+    }
+    if(li>0) vHiss(ctx,dest,t0,{ f:[0,900,650][li], q:1.1, a:0.4, s:1.4, d:0.6,
+      amp:amp*[0,0.10,0.22][li], kind:'pink', rng:rng });
+    return end;
+  }},
+
+{ n:2, g:'hull', name:'The bell of a Class-III strike', src:'§ 9 · the hull layer; Table 1',
+  href:'gdd-v3.html#tbl-1',
+  note:'A strike scores nothing and costs a fault: the pip vanishes and the room bangs.', dur:3.2,
+  levels:[
+    {k:'n', label:'glancing Class-I', note:'a knuckle on the wall, no ring'},
+    {k:'c', label:'Class-III bell',   note:'the hull rings inharmonically for two seconds'},
+    {k:'f', label:'Class-V bang',     note:'the ring is buried under a low structural bang'}],
+  render:function(ctx,dest,t0,li,rng){
+    var amp = [0.30,0.5,0.62][li];
+    vThump(ctx,dest,t0,{ f:[150,96,58][li], f2:[60,34,20][li], d:[0.16,0.5,1.1][li],
+      amp:amp, crack:[2600,1800,1200][li], drive:li===2?'soft':null, rng:rng });
+    if(li>0) vBody(ctx,dest,t0+0.004,{ f:[0,268,186][li], amp:amp*[0,0.30,0.24][li],
+      parts:[[1,1,[0,1.9,2.6][li]],[2.37,0.55,1.2],[3.71,0.32,0.8],[5.44,0.2,0.5],[7.9,0.1,0.3]],
+      rng:rng });
+    if(li===2) vGroan(ctx,dest,t0+0.05,{ dur:2.4, f:70, f2:150, amp:0.2, creak:3, rng:rng });
+    return t0+3.0;
+  }},
+
+{ n:3, g:'hull', name:'The tearing zip of a breach', src:'§ 9 · the hull layer; Table 4',
+  href:'gdd-v3.html#tbl-4',
+  note:'A hole announces itself before the pressure column moves — SCC.8’s whole case.',
+  dur:3.4,
+  levels:[
+    {k:'n', label:'a seep',            note:'narrow, almost pitched, barely there'},
+    {k:'c', label:'an open breach',    note:'the bandwidth tears open and stays open'},
+    {k:'f', label:'breach under arrest', note:'the same tear with the arrestor loading it'}],
+  render:function(ctx,dest,t0,li,rng){
+    var amp = [0.13,0.32,0.38][li];
+    vHiss(ctx,dest,t0,{ f:[2600,1500,1200][li], f2:[2900,3600,4200][li], q:[16,2.2,1.4][li],
+      a:[0.5,0.05,0.03][li], s:[1.6,1.9,1.8][li], d:[0.8,0.6,0.5][li], amp:amp,
+      kind:'white', wob:li===0?5.5:1.7, wobd:li===0?0.02:0.06, rng:rng });
+    if(li>0) vNoise(ctx,dest,t0,{ f:900, f2:5000, q:0.6, a:0.004, d:0.28, amp:amp*0.9,
+      drive:'hard', kind:'white', rng:rng });
+    if(li===2){ vGroan(ctx,dest,t0,{ dur:3.0, f:90, f2:210, amp:0.26, creak:5, rng:rng });
+      vLiquid(ctx,dest,t0+0.4,{ n:5, f:260, dur:1.6, amp:0.06, rng:rng }); }
+    return t0+3.2;
+  }},
+
+{ n:4, g:'hull', name:'Hull skin flex', src:'§ 2 · arrestor', href:'gdd-v3.html#loop',
+  note:'Structural load as the catcher bleeds off velocity. Anything patched badly says so now.',
+  dur:3.6,
+  levels:[
+    {k:'n', label:'coast',                 note:'sun-angle flex, two creaks a minute'},
+    {k:'c', label:'arrestor load',         note:'the whole shell under compression, creaking often'},
+    {k:'f', label:'a bad patch complains', note:'one creak becomes a repeating tick at a seam'}],
+  render:function(ctx,dest,t0,li,rng){
+    vGroan(ctx,dest,t0,{ dur:3.2, f:[110,70,86][li], f2:[150,260,190][li],
+      amp:[0.16,0.36,0.28][li], creak:[2,7,4][li], rate:[0.5,0.85,0.7][li], rng:rng });
+    if(li===2){ var t=t0+0.6; while(t<t0+3.0){
+        vNoise(ctx,dest,t,{ f:1750, q:16, d:0.03, amp:0.15, rng:rng });
+        t += 0.31 + rng.n()*0.02; } }
+    return t0+3.4;
+  }},
+
+{ n:5, g:'hull', name:'The chair', src:'§ 3 · Cluster B, the chair', href:'gdd-v3.html#console',
+  note:'Not an instrument. Hits are felt before they are read; several faults are legible from '+
+       'how the room shakes.', dur:2.4,
+  levels:[
+    {k:'n', label:'a near contact', note:'a single soft kick through the frame'},
+    {k:'c', label:'a solid hit',    note:'kick plus a frame rattle that outlasts it'},
+    {k:'f', label:'a compound',     note:'two kicks, out of step, and the frame does not settle'}],
+  render:function(ctx,dest,t0,li,rng){
+    var amp=[0.34,0.5,0.55][li];
+    vThump(ctx,dest,t0,{ f:[62,48,44][li], f2:[26,20,17][li], d:[0.22,0.4,0.5][li],
+      amp:amp, drive:'soft', rng:rng });
+    if(li>0){ var n=[0,7,13][li], i;
+      for(i=0;i<n;i++) vNoise(ctx,dest,t0+0.03+i*(0.045+rng.u()*0.03),
+        { f:520+rng.u()*700, q:12, d:0.02, amp:amp*0.22, rng:rng }); }
+    if(li===2) vThump(ctx,dest,t0+0.31,{ f:52, f2:19, d:0.45, amp:amp*0.8, drive:'soft', rng:rng });
+    return t0+2.2;
+  }},
+
+{ n:6, g:'hull', name:'Fragment cone patter', src:'§ 6 · inferred', href:'gdd-v3.html#rank',
+  inferred:'§ 6 states that a close break "dumps its cone inside the hull’s own volume". '+
+    'The document never names the sound of that arriving; the bench infers gravel on the skin, '+
+    'which is the hull layer it already has.', dur:2.6,
+  levels:[
+    {k:'n', label:'a long break',   note:'a handful of grains, spread over a second'},
+    {k:'c', label:'a close break',  note:'dense patter with a wash under it'},
+    {k:'f', label:'inside the hull’s own volume', note:'the cone arrives all at once, with body'}],
+  render:function(ctx,dest,t0,li,rng){
+    vPatter(ctx,dest,t0,{ n:[9,40,90][li], dur:[1.4,1.0,0.5][li], f:[3000,2400,1800][li],
+      amp:[0.13,0.19,0.22][li], skew:[1,0.6,0.35][li], wash:li>0, rng:rng });
+    if(li===2){ vThump(ctx,dest,t0+0.02,{ f:110, f2:40, d:0.4, amp:0.38, crack:1600, rng:rng });
+      vGroan(ctx,dest,t0+0.05,{ dur:1.8, f:96, f2:180, amp:0.18, creak:2, rng:rng }); }
+    return t0+2.4;
+  }},
+
+/* ══ drivers and ammunition ══════════════════════════════════════════ */
+{ n:7, g:'drive', name:'Coil charge whine', src:'§ 9 · the machine layer; § 4 · heat',
+  href:'gdd-v3.html#craft',
+  note:'Pitch tracks charge, so a trained player knows a driver is ready without looking. '+
+       'Above 75 °C the coil sags and muzzle velocity drops up to 6 %.', dur:2.4,
+  levels:[
+    {k:'n', label:'a cold coil',      note:'clean saw stack, rises to a stable top'},
+    {k:'c', label:'hot, above 75 °C', note:'the top is 6 % low and the stack begins to detune'},
+    {k:'f', label:'flat and sour',    note:'inharmonic partials, upper octaves gone, no top note'}],
+  render:function(ctx,dest,t0,li,rng){
+    vCoil(ctx,dest,t0,{ f:[210,205,198][li], f2:[900,846,470][li], dur:1.9,
+      cut:[1400,1200,900][li], cut2:[5200,3600,1200][li], q:[6,7,9][li],
+      det:[0.003,0.012,0.03][li], sour:[0,0.15,0.7][li], amp:[0.15,0.16,0.17][li],
+      drive:li===2?'soft':null });
+    if(li>0) vHiss(ctx,dest,t0+0.2,{ f:[0,2400,1100][li], q:[0,4,2.5][li], a:0.5, s:0.8, d:0.5,
+      amp:[0,0.03,0.07][li], kind:'pink', rng:rng });
+    return t0+2.2;
+  }},
+
+{ n:8, g:'drive', name:'Driver discharge', src:'Table 2 · ammunition', href:'gdd-v3.html#tbl-2',
+  note:'Three rounds in drums of forty, priced on effect. Slug and sabot are one-rock rounds; '+
+       'canister is a one-contact round. The tube is the same every time — what changes is what '+
+       'leaves it.', dur:1.6,
+  levels:[
+    {k:'n', label:'SLUG',     note:'dense and slow: low body, hard crack'},
+    {k:'c', label:'SABOT',    note:'fast and flat: brighter, shorter, less body'},
+    {k:'f', label:'CANISTER', note:'a spread: seven bores leaving inside 30 ms'}],
+  render:function(ctx,dest,t0,li,rng){
+    vNoise(ctx,dest,t0-0.0,{ f:[900,1200,1000][li], q:8, d:0.02, amp:0.12, rng:rng });
+    vShot(ctx,dest,t0+0.02,{ brt:[2600,4200,3000][li], low:[104,150,124][li],
+      body:[0.22,0.11,0.16][li], crack:[0.07,0.04,0.05][li], amp:[0.46,0.4,0.42][li],
+      spread:li===2, rng:rng });
+    vClack(ctx,dest,t0+0.16,{ f:2100, ring:640, amp:0.12, second:0.05, rng:rng });
+    return t0+1.4;
+  }},
+
+{ n:9, g:'drive', name:'The one-two', src:'§ 4 · the one-two; SCC.21', href:'gdd-v3.html#drivers',
+  note:'PD-2 fires 0.3–0.5 s after PD-1 at the same bearing, so the second shot arrives inside '+
+       'the first’s fragmentation cone.', dur:2.2,
+  levels:[
+    {k:'n', label:'0.30 s, well timed', note:'two shots that read as one event'},
+    {k:'c', label:'0.50 s, late',       note:'audibly two events; the cone has already spread'},
+    {k:'f', label:'desynced pair',      note:'feed desync: the second tube coughs before it fires'}],
+  render:function(ctx,dest,t0,li,rng){
+    var gap=[0.30,0.50,0.62][li];
+    vShot(ctx,dest,t0,{ brt:2800, low:110, amp:0.42, rng:rng });
+    if(li===2) vClack(ctx,dest,t0+gap-0.12,{ f:1500, ring:400, amp:0.24, dry:true, rng:rng });
+    vShot(ctx,dest,t0+gap,{ brt:li===2?2100:2900, low:li===2?96:112,
+      amp:li===2?0.3:0.42, rng:rng });
+    if(li===2) vNoise(ctx,dest,t0+gap+0.05,{ f:700, q:2, d:0.3, amp:0.1, kind:'pink', rng:rng });
+    return t0+2.0;
+  }},
+
+{ n:10, g:'drive', name:'Feed cycle — a round seats', src:'Table 4 · feed jam',
+  href:'gdd-v3.html#tbl-4',
+  note:'One round consumes one feed cycle. The jam is defined against this sound: '+
+       '"a dry clack instead of a seat".', dur:1.4,
+  levels:[
+    {k:'n', label:'a clean seat', note:'tray, lift, and a ringing seat'},
+    {k:'c', label:'a worn tray',  note:'below condition 30: late, soft, and it rings short'},
+    {k:'f', label:'a dry clack',  note:'no ring at all — the tell that nothing seated'}],
+  render:function(ctx,dest,t0,li,rng){
+    vScrape(ctx,dest,t0,{ dur:[0.16,0.24,0.14][li], f:[1100,850,1300][li], q:5, steps:2,
+      amp:[0.10,0.13,0.08][li], rng:rng });
+    var st = t0 + [0.18,0.28,0.16][li];
+    vClack(ctx,dest,st,{ f:[1900,1500,2400][li], ring:[700,560,0][li],
+      amp:[0.34,0.3,0.4][li], dry:li===2, second:li===1?0.09:0.035, rng:rng });
+    if(li<2) vBody(ctx,dest,st+0.01,{ f:[430,390][li], amp:[0.12,0.06][li],
+      parts:[[1,1,[0.22,0.09][li]],[2.4,0.4,0.08]], rng:rng });
+    return t0+1.2;
+  }},
+
+/* ══ coil, cooling and power ═════════════════════════════════════════ */
+{ n:11, g:'power', name:'Cooling loop at the valve manifold', src:'§ 4 · cooling; SCC.21',
+  href:'gdd-v3.html#drivers',
+  note:'A physical valve manifold on the wall: six turns of a tap, eight seconds of hands, '+
+       '+0.40 °C/s routed to one named tube.', dur:3.0,
+  levels:[
+    {k:'n', label:'a free tap',      note:'six even turns, then flow'},
+    {k:'c', label:'a stiff tap',     note:'the turns catch; flow arrives late and uneven'},
+    {k:'f', label:'vapour-locked',   note:'the tap turns and nothing comes: gurgle, then nothing'}],
+  render:function(ctx,dest,t0,li,rng){
+    vScrape(ctx,dest,t0,{ dur:[1.5,2.0,1.6][li], f:[900,760,820][li], q:[7,11,9][li], steps:6,
+      amp:[0.15,0.2,0.17][li], rng:rng });
+    var ft = t0 + [1.55,2.1,1.7][li];
+    if(li<2) vLiquid(ctx,dest,ft,{ n:[6,11][li], f:[300,240][li], dur:[1.0,0.8][li],
+      amp:[0.1,0.14][li], flow:[520,420][li], rng:rng });
+    else { vLiquid(ctx,dest,ft,{ n:16, f:180, dur:0.7, amp:0.17, up:true, rng:rng });
+      vHiss(ctx,dest,ft+0.7,{ f:300, f2:180, q:9, a:0.1, s:0.1, d:0.4, amp:0.05, rng:rng }); }
+    return t0+2.8;
+  }},
+
+{ n:12, g:'power', name:'Cell stack swap', src:'§ 3 · cell stack', href:'gdd-v3.html#console',
+  note:'Four physical cells in a rack you can reach. A dead cell costs eighteen seconds of hands.',
+  dur:2.6,
+  levels:[
+    {k:'n', label:'a clean swap',   note:'latch, slide, and the contacts take'},
+    {k:'c', label:'a cold core',    note:'a cold core makes repairs slower: everything drags'},
+    {k:'f', label:'a dead cell out', note:'the contacts arc on the way out'}],
+  render:function(ctx,dest,t0,li,rng){
+    var sc=[1,1.5,1.15][li];
+    vClack(ctx,dest,t0,{ f:2000, ring:520, amp:0.24, rng:rng });
+    vScrape(ctx,dest,t0+0.1*sc,{ dur:0.5*sc, f:640, f2:480, q:4, steps:3, amp:0.14, rng:rng });
+    if(li===2) vSnap(ctx,dest,t0+0.6,{ f:4600, amp:0.3, crackle:5, rng:rng });
+    vClack(ctx,dest,t0+0.75*sc,{ f:1700, ring:430, amp:0.3, second:0.06, rng:rng });
+    vHum(ctx,dest,t0+0.82*sc,{ f:74, dur:0.9, amp:li===2?0.05:0.1,
+      parts:[[1,1],[2,0.4],[3,0.15]], rng:rng });
+    return t0+2.4;
+  }},
+
+{ n:13, g:'power', name:'Fuse strip change', src:'Table 4 · fuse pop', href:'gdd-v3.html#tbl-4',
+  note:'Six seconds of hands. Cheap on purpose — most of Table 4 is.', dur:2.4,
+  levels:[
+    {k:'n', label:'routine',              note:'two clips and a seat'},
+    {k:'c', label:'a hot strip',          note:'it ticks as it cools while you hold it'},
+    {k:'f', label:'after a bus reset',    note:'re-fuse into a dead board: the bus comes back'}],
+  render:function(ctx,dest,t0,li,rng){
+    vClack(ctx,dest,t0,{ f:2600, ring:900, amp:0.22, second:0.07, rng:rng });
+    if(li===1){ var i; for(i=0;i<9;i++) vNoise(ctx,dest,t0+0.2+i*(0.11+rng.u()*0.06),
+      { f:3400+rng.u()*1800, q:14, d:0.01, amp:0.1, rng:rng }); }
+    vClack(ctx,dest,t0+[0.5,1.3,0.6][li],{ f:2200, ring:760, amp:0.28, rng:rng });
+    if(li===2){ vSnap(ctx,dest,t0+0.75,{ f:3800, amp:0.32, crackle:3, rng:rng });
+      vHum(ctx,dest,t0+0.78,{ f:50, dur:1.4, a:0.25, amp:0.13,
+        parts:[[1,1],[2,0.5],[3,0.3],[5,0.12]], rng:rng }); }
+    return t0+2.2;
+  }},
+
+{ n:14, g:'power', name:'Bus hum under amp draw', src:'§ 3 · amp draw — inferred',
+  href:'gdd-v3.html#console',
+  inferred:'The document makes the amp needle "the only warning before a fuse strip pops" but '+
+    'never says the bus is audible. If the warning is a needle only, SCC.8 does not hold for '+
+    'fuse pop, so the bench gives the bus a voice and says so here.', dur:3.0,
+  levels:[
+    {k:'n', label:'low draw',                note:'a quiet fundamental, two harmonics'},
+    {k:'c', label:'twelve tubes',            note:'harmonics stack up and the note gets edgy'},
+    {k:'f', label:'over the strip’s rating', note:'the note breaks up and starts to buzz'}],
+  render:function(ctx,dest,t0,li,rng){
+    vHum(ctx,dest,t0,{ f:50, dur:2.7, a:0.4, rel:0.5, amp:[0.10,0.14,0.16][li],
+      parts:[[[1,1],[2,0.3],[3,0.1]],
+             [[1,1],[2,0.55],[3,0.34],[4,0.2],[5,0.12]],
+             [[1,1],[2,0.7],[3,0.6],[4,0.45],[5,0.4],[7,0.3],[9,0.2]]][li],
+      drive:li===2?'hard':(li===1?'soft':null), rng:rng });
+    if(li===2) vHiss(ctx,dest,t0+0.6,{ f:2200, q:1.6, a:0.5, s:1.0, d:0.6, amp:0.045,
+      kind:'pink', rng:rng });
+    return t0+2.8;
+  }},
+
+/* ══ loading and handling ════════════════════════════════════════════ */
+{ n:15, g:'hands', name:'A crate stowed by hand', src:'§ 2 · berth', href:'gdd-v3.html#loop',
+  note:'Buying makes a crate appear on the floor to be stowed by hand. Space is finite in two '+
+       'currencies (SCC.9).', dur:2.6,
+  levels:[
+    {k:'n', label:'a light crate',     note:'lift, carry, set down'},
+    {k:'c', label:'a full crate',      note:'it lands rather than sets down'},
+    {k:'f', label:'into a full hold',  note:'it does not fit first time: two tries and a shove'}],
+  render:function(ctx,dest,t0,li,rng){
+    vNoise(ctx,dest,t0,{ f:1700, f2:900, q:2, d:0.09, amp:[0.14,0.2,0.18][li],
+      kind:'pink', rng:rng });
+    var lt = t0 + [0.5,0.6,0.45][li];
+    vThump(ctx,dest,lt,{ f:[92,66,80][li], f2:[38,24,32][li], d:[0.2,0.36,0.24][li],
+      amp:[0.3,0.46,0.34][li], crack:[1400,1000,1200][li], rng:rng });
+    if(li===2){ vScrape(ctx,dest,lt+0.3,{ dur:0.6, f:520, f2:380, q:3, steps:3, amp:0.16, rng:rng });
+      vThump(ctx,dest,lt+1.1,{ f:74, f2:30, d:0.3, amp:0.36, crack:1200, rng:rng }); }
+    return t0+2.4;
+  }},
+
+{ n:16, g:'hands', name:'Patch mat over the segment', src:'Table 4 · micro-breach',
+  href:'gdd-v3.html#tbl-4',
+  note:'Twelve seconds of hands. A breach that holds through arrest counts as sealed.', dur:3.2,
+  levels:[
+    {k:'n', label:'a good patch',            note:'the whistle is smothered, then gone'},
+    {k:'c', label:'a hasty patch',           note:'the whistle drops but never quite stops'},
+    {k:'f', label:'over an unrepaired seep', note:'sealed on top of a hiss that is still there'}],
+  render:function(ctx,dest,t0,li,rng){
+    vHiss(ctx,dest,t0,{ f:2500, f2:[1200,1700,1900][li], q:11, a:0.05,
+      s:[0.5,0.7,0.7][li], d:[0.5,1.4,1.4][li], amp:[0.14,0.14,0.14][li], wob:4, rng:rng });
+    vNoise(ctx,dest,t0+0.35,{ f:1200, f2:600, q:1.4, d:0.4, amp:0.12, kind:'pink', rng:rng });
+    vScrape(ctx,dest,t0+0.7,{ dur:1.1, f:1500, f2:1100, q:3, steps:5, amp:0.18, rng:rng });
+    if(li>0) vHiss(ctx,dest,t0+1.9,{ f:[0,2200,2900][li], q:[0,14,20][li], a:0.2, s:0.7, d:0.4,
+      amp:[0,0.035,0.055][li], rng:rng });
+    return t0+3.0;
+  }},
+
+{ n:17, g:'hands', name:'The locker and the tool roll', src:'§ 5 · repair is locomotion',
+  href:'gdd-v3.html#upkeep',
+  note:'No repair button: you move your hands to the locker, take the part, go to the fault, '+
+       'hold to work.', dur:2.8,
+  levels:[
+    {k:'n', label:'the latch',   note:'one catch, one door'},
+    {k:'c', label:'roll open',   note:'canvas unrolling on a steel shelf'},
+    {k:'f', label:'part taken',  note:'the last one in the row: bare shelf under it'}],
+  render:function(ctx,dest,t0,li,rng){
+    vClack(ctx,dest,t0,{ f:2400, ring:1100, amp:0.24, second:0.05, rng:rng });
+    if(li>0) vScrape(ctx,dest,t0+0.25,{ dur:[0,0.9,0.5][li], f:[0,1800,2100][li], q:2.5,
+      steps:[0,4,2][li], amp:0.15, rng:rng });
+    if(li===2){ vClack(ctx,dest,t0+0.9,{ f:3000, ring:1600, amp:0.2, rng:rng });
+      vBody(ctx,dest,t0+0.92,{ f:1240, amp:0.1, parts:[[1,1,0.5],[2.7,0.4,0.3]], rng:rng }); }
+    return t0+2.6;
+  }},
+
+{ n:18, g:'hands', name:'The kettle', src:'§ 5 · the kettle', href:'gdd-v3.html#upkeep',
+  note:'A thirty-second steadiness bonus that is mostly there because putting it on during clean '+
+       'coast is the most camper-cozy act available.', dur:4.0,
+  levels:[
+    {k:'n', label:'filled and on', note:'water, then the element takes'},
+    {k:'c', label:'coming to boil', note:'the roar rises and the pitch climbs'},
+    {k:'f', label:'boiled',        note:'the whistle — the one pleasant alarm on the wall'}],
+  render:function(ctx,dest,t0,li,rng){
+    if(li===0){ vLiquid(ctx,dest,t0,{ n:14, f:420, dur:1.6, amp:0.1, up:true, flow:900, rng:rng });
+      vHum(ctx,dest,t0+1.7,{ f:100, dur:1.8, a:0.6, amp:0.07, parts:[[1,1],[2,0.3]], rng:rng }); }
+    if(li===1){ vHiss(ctx,dest,t0,{ f:700, f2:1500, q:1.1, a:1.6, s:1.0, d:0.9, amp:0.16,
+        kind:'pink', rng:rng });
+      vLiquid(ctx,dest,t0+0.8,{ n:22, f:300, dur:2.6, amp:0.08, up:true, rng:rng }); }
+    if(li===2){ vHiss(ctx,dest,t0,{ f:1200, f2:2100, q:2.2, a:0.5, s:2.4, d:0.7, amp:0.1,
+        kind:'pink', rng:rng });
+      vHiss(ctx,dest,t0+0.3,{ f:2050, f2:2150, q:26, a:0.7, s:2.0, d:0.8, amp:0.13,
+        wob:6.5, wobd:0.012, rng:rng });
+      vHiss(ctx,dest,t0+0.34,{ f:4100, q:20, a:0.9, s:1.8, d:0.8, amp:0.05, rng:rng }); }
+    return t0+3.8;
+  }},
+
+{ n:19, g:'hands', name:'The mug on its hook', src:'§ 9 · the room layer',
+  href:'gdd-v3.html#craft',
+  note:'The mug knocking under boost. Detail budget goes into things the player owns.', dur:2.6,
+  levels:[
+    {k:'n', label:'a knock',            note:'one contact with the bulkhead'},
+    {k:'c', label:'rattling under boost', note:'ten g: it chatters against the hook'},
+    {k:'f', label:'set down on the counter', note:'ceramic on the dent you put there'}],
+  render:function(ctx,dest,t0,li,rng){
+    if(li===1){ var t=t0, i=0;
+      while(t<t0+1.6){ vBody(ctx,dest,t,{ f:1180+rng.n()*40, amp:0.12+rng.u()*0.06,
+          parts:[[1,1,0.09],[2.41,0.45,0.05],[4.2,0.2,0.03]], hit:3200, rng:rng });
+        t += 0.055 + rng.u()*0.05; i++; }
+      return t0+2.4; }
+    vBody(ctx,dest,t0,{ f:li===2?1050:1210, amp:li===2?0.2:0.24,
+      parts:[[1,1,li===2?0.5:0.8],[2.41,0.5,0.4],[4.2,0.25,0.2],[6.9,0.12,0.1]],
+      hit:li===2?2200:3400, rng:rng });
+    if(li===2) vThump(ctx,dest,t0,{ f:150, f2:70, d:0.1, amp:0.16, rng:rng });
+    return t0+2.4;
+  }},
+/* ══ instruments ═════════════════════════════════════════════════════ */
+{ n:20, g:'inst', name:'Nose emitter ping', src:'§ 3 · Bearing Strip; SCC.3',
+  href:'gdd-v3.html#console',
+  note:'A nose emitter pings; returns light each pip in proportion to return strength. '+
+       'Resolution is a purchasable instrument.', dur:2.4,
+  levels:[
+    {k:'n', label:'24 pips',  note:'one broad ping, low and slow'},
+    {k:'c', label:'48 pips',  note:'a shorter, higher ping — twice the resolution'},
+    {k:'f', label:'96 pips',  note:'a fast chirp: bandwidth is what buys pips'}],
+  render:function(ctx,dest,t0,li,rng){
+    var f=[820,1240,1700][li], f2=[560,1600,3400][li], d=[0.3,0.18,0.09][li];
+    var o=OSC(ctx,'sine',f), g=G(ctx,0.0001), bp=F(ctx,'bandpass',f*1.2,1.4);
+    o.connect(g); g.connect(bp); bp.connect(dest);
+    o.frequency.setValueAtTime(f,t0);
+    o.frequency.exponentialRampToValueAtTime(f2,t0+d);
+    ad(g.gain,t0,0.004,d,0.26);
+    o.start(t0); o.stop(t0+d+0.05);
+    vNoise(ctx,dest,t0,{ f:f*1.5, q:3, d:0.02, amp:0.1, rng:rng });
+    /* returns: the pips lighting, quieter and later */
+    var i, n=[2,4,7][li];
+    for(i=0;i<n;i++) vNoise(ctx,dest,t0+d+0.08+i*[0.10,0.06,0.03][li],
+      { f:f*(0.9+rng.u()*0.7), q:10, d:0.03, amp:0.055*(1-i/(n+1)), rng:rng });
+    return t0+2.2;
+  }},
+
+{ n:21, g:'inst', name:'Closure tape row', src:'§ 3 · Closure Tape; § 0', href:'gdd-v3.html#console',
+  note:'Thermal paper, one row a second. The player learns the tape’s idle appearance before '+
+       'ever having to read a slope out of it.', dur:3.2,
+  levels:[
+    {k:'n', label:'blank rows',      note:'the empty coast: paper advance only'},
+    {k:'c', label:'marked rows',     note:'marks under the bearings that got louder'},
+    {k:'f', label:'a worn print head', note:'below condition 30 the marks come out uneven'}],
+  render:function(ctx,dest,t0,li,rng){
+    var i;
+    for(i=0;i<3;i++) vPrint(ctx,dest,t0+i*1.0,{ n:[1,6,6][li], step:0.026,
+      f:[2400,2700,2200][li], amp:[0.10,0.15,0.15][li], servo:true, worn:li===2, rng:rng });
+    return t0+3.0;
+  }},
+
+{ n:22, g:'inst', name:'Way drum', src:'§ 3 · Way Drum', href:'gdd-v3.html#console',
+  note:'Distance to the catcher, always visible. No hidden timer — anxiety is mostly uncertainty '+
+       'about duration, and the drum gives it away for free.', dur:3.2,
+  levels:[
+    {k:'n', label:'Class-2 pace',  note:'a soft mechanical index every second and a half'},
+    {k:'c', label:'Class-5 pace',  note:'faster, and the drum train is louder'},
+    {k:'f', label:'the last Mm',   note:'the digits carry: a run of indexes at once'}],
+  render:function(ctx,dest,t0,li,rng){
+    var gap=[1.5,0.62,0.11][li], t=t0, n=0;
+    while(t<t0+3.0 && n<40){
+      vNoise(ctx,dest,t,{ f:[1300,1500,1600][li], q:9, d:0.014,
+        amp:[0.14,0.17,0.13][li], rng:rng });
+      vBody(ctx,dest,t,{ f:[300,330,360][li], amp:0.05,
+        parts:[[1,1,0.05],[2.9,0.3,0.03]], rng:rng });
+      t += gap*(1+rng.n()*0.02); n++;
+    }
+    return t0+3.0;
+  }},
+
+{ n:23, g:'inst', name:'Dust counter', src:'§ 3 · Dust Counter', href:'gdd-v3.html#console',
+  note:'Passive, audible, and leads the strip by twenty to forty seconds: the earliest warning '+
+       'in the game, and free.', dur:3.0,
+  levels:[
+    {k:'n', label:'baseline',                  note:'an occasional count'},
+    {k:'c', label:'rising, 20–40 s of lead',   note:'the count accelerates before the strip moves'},
+    {k:'f', label:'field peak',                note:'a continuous chatter you stop hearing as counts'}],
+  render:function(ctx,dest,t0,li,rng){
+    var t=t0, end=t0+2.8, rate0=[0.8,2,14][li], rate1=[0.9,9,20][li];
+    while(t<end){
+      var u=(t-t0)/(end-t0), r=rate0+(rate1-rate0)*u;
+      vNoise(ctx,dest,t,{ f:4200, q:16, d:0.006, amp:0.12, rng:rng });
+      vNoise(ctx,dest,t+0.004,{ f:2100, q:22, d:0.01, amp:0.05, rng:rng });
+      t += rng.exp(1/r);
+    }
+    return end;
+  }},
+
+{ n:24, g:'inst', name:'Score counter split-flap', src:'§ 3 · Score Counter',
+  href:'gdd-v3.html#console',
+  note:'Mechanical, satisfying, and deliberately the least informative readout on the wall.',
+  dur:2.6,
+  levels:[
+    {k:'n', label:'one flap',      note:'a single card'},
+    {k:'c', label:'a rank carries', note:'a run of cards on one wheel'},
+    {k:'f', label:'a full carry',   note:'four wheels going at once — the sound of a good field'}],
+  render:function(ctx,dest,t0,li,rng){
+    if(li===0){ vFlap(ctx,dest,t0,{ amp:0.3, rng:rng }); return t0+2.4; }
+    var wheels=[0,1,4][li], w,i;
+    for(w=0;w<wheels;w++){
+      var n=li===2?(4+Math.floor(rng.u()*7)):9, base=t0+w*0.035;
+      for(i=0;i<n;i++) vFlap(ctx,dest,base+i*(0.052+rng.u()*0.012),
+        { amp:0.24-w*0.03, rng:rng });
+    }
+    return t0+2.4;
+  }},
+
+{ n:25, g:'inst', name:'Fault strip', src:'§ 3 · Fault Strip; SCC.8', href:'gdd-v3.html#console',
+  note:'Spells every diegetic warning sound in words at the moment the sound plays — a channel '+
+       'at audio latency, not a caption in the periphery.', dur:2.8,
+  levels:[
+    {k:'n', label:'one line',            note:'a short burst of stepper and the paper moves'},
+    {k:'c', label:'three lines, compound', note:'a third of Chief faults are compound'},
+    {k:'f', label:'the strip is busy',    note:'the room is on fire and the strip keeps up'}],
+  render:function(ctx,dest,t0,li,rng){
+    var lines=[1,3,7][li], i;
+    for(i=0;i<lines;i++) vPrint(ctx,dest,t0+i*[0,0.55,0.31][li],
+      { n:9+Math.floor(rng.u()*6), step:0.019, f:3100, amp:0.13, servo:true, rng:rng });
+    return t0+2.6;
+  }},
+
+{ n:26, g:'inst', name:'Fault lamp annunciator', src:'§ 9 · alerts; SCC.16',
+  href:'gdd-v3.html#craft',
+  inferred:'§ 9 gives fault lamps a "fault-specific flash rhythm" and SCC.16 forbids hue-only '+
+    'alerts, but the document names no alert tone. Rather than invent a beep — which would be '+
+    'the one non-diegetic sound in the game — the bench sounds the lamp’s own ballast relay at '+
+    'the flash rhythm, so the rhythm is the identity.', dur:3.2,
+  levels:[
+    {k:'n', label:'caution rhythm',  note:'slow even relay, 1.1 Hz'},
+    {k:'c', label:'fault rhythm',    note:'a limping two-and-one — identity, not just alarm'},
+    {k:'f', label:'compound rhythm', note:'two rhythms at once, deliberately hard to hear as one'}],
+  render:function(ctx,dest,t0,li,rng){
+    function relay(t,amp,f){
+      vNoise(ctx,dest,t,{ f:f, q:11, d:0.012, amp:amp, drive:'hard', rng:rng });
+      vHum(ctx,dest,t,{ f:100, dur:0.09, a:0.01, amp:amp*0.3, parts:[[1,1],[2,0.4]], rng:rng });
+    }
+    var t=t0, pat=[[0.90],[0.26,0.26,0.62],[0.33,0.33,0.5]][li], i=0;
+    while(t<t0+3.0){ relay(t,0.2,2400); t += pat[i%pat.length]; i++; }
+    if(li===2){ t=t0+0.13; i=0;
+      while(t<t0+3.0){ relay(t,0.13,1650); t += [0.47,0.47,0.72][i%3]; i++; } }
+    return t0+3.0;
+  }},
+
+/* ══ failure modes and their pre-echoes ══════════════════════════════ */
+{ n:27, g:'pre', name:'Micro-breach — a thin whistle', src:'Table 4; SCC.8',
+  href:'gdd-v3.html#tbl-4', cls:'pre',
+  note:'"A thin whistle, then the column sags." 12 s of hands, a patch mat over the segment.',
+  dur:3.4,
+  levels:[
+    {k:'n', label:'pre-echo, 1–3 s ahead', note:'a narrow band lifts out of the room tone'},
+    {k:'c', label:'the whistle',           note:'pitched, unstable, unmistakable'},
+    {k:'f', label:'the column sags',       note:'the whistle broadens and the pump works harder'}],
+  render:function(ctx,dest,t0,li,rng){
+    if(li===0) return vHiss(ctx,dest,t0,{ f:2750, f2:2600, q:30, a:1.2, s:0.6, d:1.0,
+      amp:0.045, wob:0.7, wobd:0.01, kind:'white', rng:rng }), t0+3.2;
+    vHiss(ctx,dest,t0,{ f:[0,2650,2300][li], f2:[0,2500,1900][li], q:[0,22,9][li],
+      a:0.25, s:1.8, d:0.9, amp:[0,0.13,0.16][li], wob:[0,4.2,2.6][li], wobd:0.02, rng:rng });
+    if(li===2){ vHum(ctx,dest,t0+0.4,{ f:78, f2:88, dur:2.4, a:0.5, amp:0.1,
+        parts:[[1,1],[2,0.5],[3,0.2]], rng:rng });
+      vLiquid(ctx,dest,t0+1.0,{ n:6, f:200, dur:1.4, amp:0.05, rng:rng }); }
+    return t0+3.2;
+  }},
+
+{ n:28, g:'pre', name:'Coil burn — flat and sour', src:'Table 4; § 4 · heat',
+  href:'gdd-v3.html#tbl-4', cls:'pre',
+  note:'"The charge whine goes flat and sour." Swap the coil, or wait 20 s. 25 s of hands.',
+  dur:3.0,
+  levels:[
+    {k:'n', label:'pre-echo, 1–3 s ahead', note:'the top of the whine loses its upper partials'},
+    {k:'c', label:'flat and sour',         note:'inharmonic, undershooting, and it will not top out'},
+    {k:'f', label:'burned out',            note:'no whine: the charge dies into a buzz'}],
+  render:function(ctx,dest,t0,li,rng){
+    if(li===0){ vCoil(ctx,dest,t0,{ f:208, f2:880, dur:2.4, cut:1300, cut2:2600, q:8,
+        det:0.008, sour:0.08, amp:0.14 }); return t0+2.8; }
+    if(li===1){ vCoil(ctx,dest,t0,{ f:196, f2:520, dur:2.4, cut:900, cut2:1100, q:11,
+        det:0.035, sour:0.85, amp:0.16, drive:'soft' });
+      vHiss(ctx,dest,t0+0.6,{ f:1000, q:2.2, a:0.6, s:0.8, d:0.6, amp:0.06, kind:'pink', rng:rng });
+      return t0+2.8; }
+    vCoil(ctx,dest,t0,{ f:190, f2:260, dur:0.9, cut:800, cut2:520, q:12, det:0.05,
+      sour:1.2, amp:0.15, drive:'hard' });
+    vSnap(ctx,dest,t0+0.95,{ f:2600, amp:0.26, crackle:6, rng:rng });
+    vHiss(ctx,dest,t0+1.0,{ f:340, f2:220, q:3, a:0.2, s:0.9, d:0.7, amp:0.09,
+      kind:'pink', rng:rng });
+    return t0+2.8;
+  }},
+
+{ n:29, g:'pre', name:'Feed jam — a dry clack', src:'Table 4', href:'gdd-v3.html#tbl-4', cls:'pre',
+  note:'"A dry clack instead of a seat." Clear the tray by hand, 8 s.', dur:2.8,
+  levels:[
+    {k:'n', label:'pre-echo, 1–3 s ahead', note:'the tray hesitates: the lift is a half-beat late'},
+    {k:'c', label:'the clack',             note:'the transient with the ring taken out of it'},
+    {k:'f', label:'a hard jam',            note:'the tray stalls against the round and buzzes'}],
+  render:function(ctx,dest,t0,li,rng){
+    if(li===0){ vScrape(ctx,dest,t0,{ dur:0.5, f:900, q:7, steps:3, amp:0.12, rng:rng });
+      vClack(ctx,dest,t0+0.62,{ f:1900, ring:700, amp:0.3, second:0.12, rng:rng });
+      return t0+2.6; }
+    vScrape(ctx,dest,t0,{ dur:0.22, f:1300, q:6, steps:2, amp:0.1, rng:rng });
+    vClack(ctx,dest,t0+0.26,{ f:2500, ring:0, amp:0.4, dry:true, rng:rng });
+    if(li===2){ vClack(ctx,dest,t0+0.34,{ f:2200, ring:0, amp:0.3, dry:true, rng:rng });
+      var t=t0+0.42, i=0;
+      while(t<t0+1.3){ vNoise(ctx,dest,t,{ f:1500, q:14, d:0.01, amp:0.13, rng:rng });
+        t += 0.036; i++; }
+      vHiss(ctx,dest,t0+0.42,{ f:600, q:3, a:0.05, s:0.8, d:0.3, amp:0.06, kind:'pink', rng:rng }); }
+    return t0+2.6;
+  }},
+
+{ n:30, g:'pre', name:'Fuse pop — a snap', src:'Table 4; § 3 · amp draw',
+  href:'gdd-v3.html#tbl-4', cls:'pre',
+  note:'"A snap, then a cluster of lamps dies." New fuse strip, 6 s.', dur:3.0,
+  levels:[
+    {k:'n', label:'pre-echo, 1–3 s ahead', note:'the bus sizzles under load before it goes'},
+    {k:'c', label:'the snap',              note:'one bright transient and a crackle tail'},
+    {k:'f', label:'the lamp cluster dies', note:'snap, then a bank of ballasts falling silent'}],
+  render:function(ctx,dest,t0,li,rng){
+    if(li===0){ vHum(ctx,dest,t0,{ f:50, dur:2.6, a:0.3, amp:0.12,
+        parts:[[1,1],[2,0.6],[3,0.45],[5,0.25]], drive:'soft', rng:rng });
+      var i; for(i=0;i<16;i++) vNoise(ctx,dest,t0+0.3+rng.u()*2.0,
+        { f:3000+rng.u()*3500, q:6, d:0.006, amp:0.05, rng:rng });
+      return t0+2.8; }
+    vHum(ctx,dest,t0,{ f:50, dur:0.5, a:0.05, amp:0.10, parts:[[1,1],[2,0.6],[3,0.4]], rng:rng });
+    vSnap(ctx,dest,t0+0.5,{ f:6000, amp:0.4, crackle:li===2?9:5, rng:rng });
+    if(li===2){ var k;
+      for(k=0;k<5;k++) vHum(ctx,dest,t0+0.52,{ f:100+k*0.7, dur:0.35+k*0.12, a:0.005,
+        rel:0.3, amp:0.045, parts:[[1,1],[2,0.3]], rng:rng });
+      vNoise(ctx,dest,t0+0.56,{ f:900, f2:300, q:1.2, d:0.5, amp:0.07, kind:'pink', rng:rng }); }
+    return t0+2.8;
+  }},
+
+{ n:31, g:'pre', name:'Cell death — the pump drops a semitone', src:'Table 4; § 9 · the machine',
+  href:'gdd-v3.html#tbl-4', cls:'pre',
+  note:'"The pump note drops a semitone." Swap a cell from the rack, 18 s. The most purely '+
+       'musical tell in the game.', dur:4.0,
+  levels:[
+    {k:'n', label:'pre-echo, 1–3 s ahead', note:'the note wavers — the pitch is not steady'},
+    {k:'c', label:'the drop',              note:'74 Hz to 69.9 Hz, and it stays there'},
+    {k:'f', label:'cell dead',             note:'a whole tone down, thin, and the third harmonic goes'}],
+  render:function(ctx,dest,t0,li,rng){
+    var f0=74, f1=[74,69.85,65.9][li];
+    if(li===0){ /* pitch instability, no net move */
+      var o=OSC(ctx,'triangle',f0), g=G(ctx,0.0001), lfo=OSC(ctx,'sine',1.7),
+          lg=G(ctx,0.9), o2=OSC(ctx,'sine',f0*2), g2=G(ctx,0.05);
+      lfo.connect(lg); lg.connect(o.frequency);
+      o.connect(g); g.connect(dest); o2.connect(g2); g2.connect(dest);
+      g.gain.setValueAtTime(0.0001,t0);
+      g.gain.exponentialRampToValueAtTime(0.16,t0+0.5);
+      g.gain.setValueAtTime(0.16,t0+3.0);
+      g.gain.exponentialRampToValueAtTime(0.0001,t0+3.6);
+      o.start(t0); o.stop(t0+3.7); o2.start(t0); o2.stop(t0+3.7);
+      lfo.start(t0); lfo.stop(t0+3.7);
+      return t0+3.8; }
+    vHum(ctx,dest,t0,{ f:f0, f2:f0, dur:1.6, a:0.4, rel:0.05, amp:0.16,
+      parts:[[1,1],[2,0.45],[3,0.22],[4,0.08]], rng:rng });
+    vHum(ctx,dest,t0+1.6,{ f:f1, f2:f1, dur:2.0, a:0.06, amp:0.16,
+      parts:li===2?[[1,1],[2,0.5]]:[[1,1],[2,0.45],[3,0.2],[4,0.06]], rng:rng });
+    if(li===2) vNoise(ctx,dest,t0+1.6,{ f:420, q:2, d:0.3, amp:0.06, kind:'pink', rng:rng });
+    return t0+3.8;
+  }},
+
+{ n:32, g:'pre', name:'Scrubber saturation — your own breathing', src:'Table 4; § 9 · the room',
+  href:'gdd-v3.html#tbl-4', cls:'pre',
+  note:'"Your own breathing gets louder." New cartridge, 15 s. The tell is inside the player, '+
+       'not on the wall.', dur:5.2,
+  levels:[
+    {k:'n', label:'nominal',            note:'14 breaths a minute, barely present'},
+    {k:'c', label:'saturating',         note:'faster, and a throat formant appears'},
+    {k:'f', label:'fifty seconds left', note:'loud, short, and the fan behind it has given up'}],
+  render:function(ctx,dest,t0,li,rng){
+    var per=[4.3,3.1,2.2][li], t=t0, i=0;
+    while(t < t0+5.0){
+      vBreath(ctx,dest,t,{ f:[600,660,720][li], q:[1.6,2.4,3.2][li],
+        in:per*0.42, out:per*0.5, amp:[0.055,0.10,0.16][li],
+        strain:[0,0.35,0.8][li], rng:rng });
+      t += per*(1+rng.n()*0.04); i++;
+    }
+    /* the fan itself, losing the argument */
+    vHiss(ctx,dest,t0,{ f:[900,760,520][li], q:[1.2,1.5,2.4][li], a:0.6, s:3.4, d:0.9,
+      amp:[0.06,0.05,0.03][li], kind:'pink', rng:rng });
+    vHum(ctx,dest,t0,{ f:[168,161,150][li], dur:4.8, a:0.7, amp:[0.045,0.04,0.028][li],
+      parts:[[1,1],[2,0.3],[3,0.12]], rng:rng });
+    return t0+5.0;
+  }},
+
+{ n:33, g:'pre', name:'Bus fault — total silence', src:'Table 4; § 9 · silence is a state',
+  href:'gdd-v3.html#tbl-4', cls:'pre',
+  note:'Reset the board, then re-fuse: 30 s of hands. Once or twice a campaign. The only '+
+       'silence the game allows itself.', dur:4.4,
+  silentLevel:1,
+  levels:[
+    {k:'n', label:'pre-echo, 1–3 s ahead', note:'the bus sags: everything flattens by a tone'},
+    {k:'c', label:'the collapse',          note:'measured as SILENT on purpose — see § 4'},
+    {k:'f', label:'reset and re-fuse',     note:'the machine layers come back one at a time'}],
+  render:function(ctx,dest,t0,li,rng){
+    if(li===0){ vHum(ctx,dest,t0,{ f:50, f2:46, dur:3.0, a:0.4, amp:0.13,
+        parts:[[1,1],[2,0.5],[3,0.3]], rng:rng });
+      vHum(ctx,dest,t0,{ f:74, f2:69, dur:3.0, a:0.5, amp:0.12,
+        parts:[[1,1],[2,0.4]], rng:rng });
+      vHiss(ctx,dest,t0,{ f:900, f2:700, q:1.2, a:0.5, s:1.8, d:0.7, amp:0.05,
+        kind:'pink', rng:rng });
+      return t0+3.4; }
+    if(li===1){ /* the collapse: nothing is scheduled. This is the sound. */
+      return t0+4.2; }
+    vSnap(ctx,dest,t0+0.1,{ f:3400, amp:0.3, crackle:4, rng:rng });
+    vHum(ctx,dest,t0+0.4,{ f:50, dur:3.6, a:0.9, amp:0.12, parts:[[1,1],[2,0.5],[3,0.25]],
+      rng:rng });
+    vHum(ctx,dest,t0+1.2,{ f:74, dur:2.8, a:0.7, amp:0.13, parts:[[1,1],[2,0.45],[3,0.2]],
+      rng:rng });
+    vHiss(ctx,dest,t0+2.0,{ f:900, q:1.3, a:0.8, s:1.0, d:0.4, amp:0.06, kind:'pink', rng:rng });
+    vClack(ctx,dest,t0+2.6,{ f:2600, ring:900, amp:0.2, second:0.06, rng:rng });
+    return t0+4.2;
+  }},
+
+{ n:34, g:'pre', name:'Sensor death — no sound at all', src:'Table 4; SCC.8 · the boundary case',
+  href:'gdd-v3.html#scc-8', cls:'pre',
+  note:'"A tile goes dark — no sound at all." None in flight. Draft Three makes this the boundary '+
+       'case of the misreport family rather than an exception: a discrete event that is silent '+
+       'because what died is the reporting. The fair second-order tell is that the dead segment’s '+
+       'neighbours stop agreeing.', dur:2.0,
+  silent:true,
+  levels:[
+    {k:'n', label:'silent by design', note:'nothing is scheduled. The self-test asserts it.'}],
+  render:function(){ /* deliberately empty — SCC.8’s category rule */ return 0; }},
+
+{ n:35, g:'pre', name:'Lay-board drift and the board’s dying sound',
+  src:'§ 6 · the lay board; SCC.21', href:'gdd-v3.html#rank', cls:'pre',
+  note:'"Automation is a dependent — the board draws current, runs hot, wears, drifts and has a '+
+       'distinctive dying sound." Drift itself is <b>silent</b>: it is gradual misreporting, so '+
+       'under Draft Three’s category rule it gets no audio at all, and its fair tell is that the '+
+       'board’s solutions and your own hand-band reads diverge. The dying is discrete, so it sounds.',
+  dur:4.0, silentLevel:1,
+  levels:[
+    {k:'n', label:'a healthy board',   note:'an even solve tick, one per contact, on the grid'},
+    {k:'c', label:'drift — silent',    note:'measured as SILENT on purpose: gradual misreporting'},
+    {k:'f', label:'the dying board',   note:'the tick falls out of time and the fan bearing goes'}],
+  render:function(ctx,dest,t0,li,rng){
+    if(li === 1) return t0 + 3.8;   /* gradual misreporting never sounds — SCC.8 */
+    var t=t0, i=0;
+    while(t < t0+3.6){
+      var late = li === 0 ? 0 : (i*0.03 + (rng.u()<0.2 ? 0.08 : 0));
+      vNoise(ctx,dest,t+late,{ f:[3200,3200,2600][li], q:18, d:0.008,
+        amp:[0.12,0.12,0.11][li], rng:rng });
+      vNoise(ctx,dest,t+late+0.006,{ f:1500, q:20, d:0.012, amp:0.05, rng:rng });
+      t += 0.30; i++;
+    }
+    vHum(ctx,dest,t0,{ f:[240,240,236][li], dur:3.8, a:0.5, amp:[0.035,0.04,0.05][li],
+      parts:li===2?[[1,1],[2.13,0.6],[3.4,0.4],[5.1,0.25]]:[[1,1],[2,0.3],[3,0.1]],
+      drive:li===2?'soft':null, rng:rng });
+    if(li===2){ vHiss(ctx,dest,t0+0.5,{ f:1800, q:8, a:0.8, s:1.6, d:0.8, amp:0.05, rng:rng });
+      var k; for(k=0;k<7;k++) vNoise(ctx,dest,t0+1.0+k*0.31+rng.n()*0.05,
+        { f:2900, q:24, d:0.02, amp:0.07, rng:rng }); }
+    return t0+3.8;
+  }},
+
+/* ══ phase and berth events ══════════════════════════════════════════ */
+{ n:36, g:'phase', name:'Boost', src:'§ 2 · boost; § 0', href:'gdd-v3.html#loop',
+  note:'Ten-plus g for twelve seconds, hands unusable. You watch the gauges settle and learn from '+
+       'how they settle whether the chandler sold you a good cell.', dur:4.6,
+  levels:[
+    {k:'n', label:'a good cell',   note:'one smooth surge, and the room rings once'},
+    {k:'c', label:'a sour cell',   note:'the surge steps: you can hear the stages disagree'},
+    {k:'f', label:'a Class-5 boost', note:'longer, lower, and the whole shell complains'}],
+  render:function(ctx,dest,t0,li,rng){
+    var dur=[3.0,3.2,4.0][li];
+    vGroan(ctx,dest,t0,{ dur:dur, f:[46,42,34][li], f2:[110,120,86][li],
+      amp:[0.4,0.42,0.5][li], creak:[3,5,9][li], rate:[0.6,0.7,0.5][li], rng:rng });
+    vThump(ctx,dest,t0,{ f:[70,64,52][li], f2:[26,22,17][li], d:[0.5,0.4,0.8][li],
+      amp:0.5, crack:1400, drive:'soft', rng:rng });
+    if(li===1){ var i; for(i=0;i<4;i++) vThump(ctx,dest,t0+0.5+i*0.55,
+      { f:60, f2:24, d:0.3, amp:0.3, crack:1100, rng:rng }); }
+    /* the mug, under boost */
+    var t=t0+0.2; while(t<t0+dur*0.7){
+      vBody(ctx,dest,t,{ f:1180+rng.n()*40, amp:0.07, parts:[[1,1,0.07],[2.41,0.4,0.04]],
+        hit:3000, rng:rng });
+      t += 0.06+rng.u()*0.06; }
+    return t0+4.4;
+  }},
+
+{ n:37, g:'phase', name:'The gauges settling', src:'§ 0 · boost; SCC.7', href:'gdd-v3.html#first',
+  note:'Four needles settling teaches that gauges have resting states — and it is the only thing '+
+       'available to do, so everyone learns it.', dur:3.0,
+  levels:[
+    {k:'n', label:'a good cell',           note:'four needles, each damping cleanly'},
+    {k:'c', label:'a bad cell',            note:'one needle hunts and will not settle'},
+    {k:'f', label:'a worn pressure column', note:'it settles two seconds late — SCC.7’s lie'}],
+  render:function(ctx,dest,t0,li,rng){
+    var i, n=4;
+    for(i=0;i<n;i++){
+      var base = t0 + i*0.12, hunts = (li===1 && i===2), late = (li===2 && i===3);
+      var swings = hunts ? 11 : (late ? 4 : 5), j;
+      for(j=0;j<swings;j++){
+        var when = base + (late ? 0.9 : 0) + j*(hunts?0.19:0.13)*(1+j*0.25);
+        vNoise(ctx,dest,when,{ f:2400+i*500, q:20, d:0.014,
+          amp:0.09*(hunts?0.9:Math.pow(0.68,j)), rng:rng });
+      }
+    }
+    vHiss(ctx,dest,t0,{ f:260, q:1.1, a:0.3, s:1.6, d:0.8, amp:0.035, kind:'brown', rng:rng });
+    return t0+2.8;
+  }},
+
+{ n:38, g:'phase', name:'Arrest — the catcher bleeding off velocity', src:'§ 2 · arrestor',
+  href:'gdd-v3.html#loop',
+  note:'92–100 % of the transit. Anything patched badly says so now; a breach that holds through '+
+       'arrest counts as sealed.', dur:5.2,
+  levels:[
+    {k:'n', label:'a nominal arrest',  note:'a long rising structural load, then release'},
+    {k:'c', label:'a heavy arrest',    note:'more of it, and the frame rings under the load'},
+    {k:'f', label:'a bad patch says so', note:'a seam ticks all the way through the deceleration'}],
+  render:function(ctx,dest,t0,li,rng){
+    vGroan(ctx,dest,t0,{ dur:4.4, f:[40,34,38][li], f2:[130,170,150][li],
+      amp:[0.34,0.44,0.36][li], creak:[6,11,8][li], rate:[0.55,0.62,0.58][li], rng:rng });
+    vHum(ctx,dest,t0+0.2,{ f:[31,28,30][li], f2:[52,58,54][li], dur:4.0, a:1.6, rel:1.2,
+      amp:[0.14,0.2,0.15][li], parts:[[1,1],[2,0.5],[3,0.22]], drive:'soft', rng:rng });
+    if(li>0){ var i, n=[0,9,4][li];
+      for(i=0;i<n;i++) vBody(ctx,dest,t0+0.8+i*(0.35+rng.u()*0.2),
+        { f:190+rng.u()*160, amp:0.09, parts:[[1,1,0.5],[2.7,0.4,0.3],[4.9,0.2,0.15]], rng:rng }); }
+    if(li===2){ var t=t0+0.4; while(t<t0+4.2){
+      vNoise(ctx,dest,t,{ f:1900, q:18, d:0.02, amp:0.13, rng:rng }); t += 0.27+rng.n()*0.01; } }
+    vThump(ctx,dest,t0+4.4,{ f:64, f2:26, d:0.5, amp:0.3, crack:1200, rng:rng });
+    return t0+5.0;
+  }},
+
+{ n:39, g:'phase', name:'Hatch and berth', src:'§ 0 · arrest and the slate; § 10',
+  href:'gdd-v3.html#first',
+  note:'The hatch opens onto the same room. Same camera — you never leave the can. The credits '+
+       'beat is this sound and the camera still not cutting.', dur:4.6,
+  levels:[
+    {k:'n', label:'the seal breaks', note:'pressure equalising through a gasket'},
+    {k:'c', label:'the hatch opens', note:'four dogs, a hinge, and a stop'},
+    {k:'f', label:'berth room tone', note:'the machine layers off; the station’s own air instead'}],
+  render:function(ctx,dest,t0,li,rng){
+    if(li===0){ vHiss(ctx,dest,t0,{ f:520, f2:2000, q:1.6, a:0.12, s:0.9, d:1.6, amp:0.2,
+        kind:'white', rng:rng });
+      vHum(ctx,dest,t0,{ f:58, f2:40, dur:1.6, a:0.1, amp:0.1, parts:[[1,1],[2,0.3]], rng:rng });
+      return t0+4.4; }
+    if(li===1){ var i;
+      for(i=0;i<4;i++) vClack(ctx,dest,t0+i*0.28,{ f:1500, ring:380, amp:0.3,
+        second:0.07, rng:rng });
+      vScrape(ctx,dest,t0+1.2,{ dur:1.3, f:420, f2:300, q:2.5, steps:4, amp:0.2, rng:rng });
+      vThump(ctx,dest,t0+2.6,{ f:88, f2:34, d:0.4, amp:0.4, crack:1600, rng:rng });
+      vBody(ctx,dest,t0+2.6,{ f:210, amp:0.12, parts:[[1,1,0.9],[2.6,0.4,0.5]], rng:rng });
+      return t0+4.4; }
+    vHiss(ctx,dest,t0,{ f:420, q:0.9, a:1.2, s:2.0, d:1.2, amp:0.075, kind:'pink', rng:rng });
+    vHum(ctx,dest,t0,{ f:41, dur:4.2, a:1.4, rel:1.2, amp:0.07, parts:[[1,1],[2,0.25]], rng:rng });
+    var t=t0+0.6; while(t<t0+3.8){
+      vNoise(ctx,dest,t,{ f:900+rng.u()*1500, q:8, d:0.02, amp:0.05, rng:rng });
+      t += rng.exp(0.9); }
+    return t0+4.4;
+  }},
+
+{ n:40, g:'phase', name:'The manifest clip and the slate', src:'§ 3 · Cluster D; SCC.17',
+  href:'gdd-v3.html#console',
+  note:'The rider’s signature on the condition report is the product. The slate is the player’s '+
+       'own notes, never parsed by the game; filling it is the campaign’s stated terminus.',
+  dur:3.4,
+  levels:[
+    {k:'n', label:'the sign-off',       note:'nib on paper against a steel clip'},
+    {k:'c', label:'a page turn',        note:'paper, and the clip snapping back'},
+    {k:'f', label:'chalk on the slate', note:'the only mark in the game the game cannot read'}],
+  render:function(ctx,dest,t0,li,rng){
+    if(li===0){ var i;
+      for(i=0;i<5;i++) vScrape(ctx,dest,t0+i*0.28,{ dur:0.16, f:3000+rng.u()*900,
+        f2:2200, q:5, steps:2, amp:0.1, rng:rng });
+      return t0+3.2; }
+    if(li===1){ vScrape(ctx,dest,t0,{ dur:0.5, f:2600, f2:4200, q:1.6, steps:3, amp:0.16,
+        rng:rng });
+      vClack(ctx,dest,t0+0.7,{ f:3200, ring:1500, amp:0.24, rng:rng });
+      return t0+3.2; }
+    var k;
+    for(k=0;k<4;k++) vScrape(ctx,dest,t0+k*0.5,{ dur:0.3, f:1500+rng.u()*500, f2:1100,
+      q:3.5, steps:4, amp:0.14, rate:1.4, rng:rng });
+    for(k=0;k<3;k++) vNoise(ctx,dest,t0+0.05+k*0.5,{ f:2600, q:9, d:0.01, amp:0.09, rng:rng });
+    return t0+3.2;
+  }},
+
+/* ══ added in Draft Three ════════════════════════════════════════════ */
+{ n:41, g:'hands', name:'The descending rattle of a drum', src:'§ 9 · the machine layer (v3)',
+  href:'gdd-v3.html#craft',
+  note:'New in Draft Three: ammunition ships in drums of forty rounds and "the descending rattle of '+
+       'a drum on its last four rounds" is a named machine-layer voice. It is the loading warning, '+
+       'and it is free.', dur:3.2,
+  levels:[
+    {k:'n', label:'a full drum',        note:'packed tight: a dull knock, no rattle'},
+    {k:'c', label:'running down',       note:'air in the drum, and the rattle acquires a pitch'},
+    {k:'f', label:'four rounds left',   note:'loose, high and descending — the tell the plate calls DRUM 04'}],
+  render:function(ctx,dest,t0,li,rng){
+    var t=t0, i=0, f0=[300,520,860][li];
+    while(t < t0+3.0){
+      var fall = 1 - (t-t0)/3.0*[0.05,0.2,0.42][li];
+      vNoise(ctx,dest,t,{ f:f0*fall*(0.85+rng.u()*0.3), q:[3,7,12][li],
+        d:[0.05,0.03,0.02][li], amp:[0.16,0.2,0.22][li], rng:rng });
+      if(li>0) vBody(ctx,dest,t,{ f:f0*fall*1.6, amp:[0,0.06,0.1][li],
+        parts:[[1,1,[0,0.05,0.09][li]],[2.7,0.4,0.04]], rng:rng });
+      t += [0.28,0.16,0.085][li]*(1+rng.n()*0.08); i++;
+    }
+    return t0+3.0;
+  }},
+
+{ n:42, g:'hands', name:'Seating a drum', src:'§ 6 · the autoloaders do not load themselves (v3)',
+  href:'gdd-v3.html#rank',
+  note:'Twelve seconds, forty-one times in a Class-5 transit — 20.9 % of a Chief’s hands, and the '+
+       'largest single thing the automation inversion leaves the player. Cross the room, take the '+
+       'right drum, unseat the empty, seat the full, latch it.', dur:4.0,
+  levels:[
+    {k:'n', label:'a clean seating',   note:'unseat, seat, latch: three events and a settle'},
+    {k:'c', label:'hurried, mid-field', note:'the same three, overlapping, with the drum ringing'},
+    {k:'f', label:'the latch fights',   note:'it will not take: two attempts and a shove'}],
+  render:function(ctx,dest,t0,li,rng){
+    var sc = [1, 0.62, 1.15][li];
+    vClack(ctx,dest,t0,{ f:1500, ring:340, amp:0.3, second:0.08, rng:rng });
+    vScrape(ctx,dest,t0+0.25*sc,{ dur:0.55*sc, f:560, f2:420, q:3, steps:3, amp:0.17, rng:rng });
+    if(li===1) vBody(ctx,dest,t0+0.3,{ f:300, amp:0.1,
+      parts:[[1,1,0.6],[2.4,0.5,0.3],[4.7,0.2,0.15]], rng:rng });
+    var st2 = t0 + 1.0*sc;
+    vThump(ctx,dest,st2,{ f:96, f2:38, d:0.22, amp:0.34, crack:1300, rng:rng });
+    if(li===2){ vClack(ctx,dest,st2+0.25,{ f:2000, ring:0, amp:0.3, dry:true, rng:rng });
+      vClack(ctx,dest,st2+0.7,{ f:1800, ring:0, amp:0.32, dry:true, rng:rng });
+      vThump(ctx,dest,st2+1.15,{ f:88, f2:34, d:0.26, amp:0.38, crack:1500, rng:rng }); }
+    vClack(ctx,dest,st2+[0.35,0.28,1.35][li],{ f:2600, ring:820, amp:0.26, second:0.05, rng:rng });
+    return t0+3.8;
+  }},
+
+{ n:43, g:'hands', name:'Footsteps between rack and fault', src:'§ 9 · the room layer (v3)',
+  href:'gdd-v3.html#craft',
+  note:'New in Draft Three, and load-bearing: repair is locomotion, travel is two or three seconds, '+
+       'and § 6 wants the player crossing the room with a drum under one arm and a patch mat in the '+
+       'other. If the work is walking, the walking has to be audible.', dur:3.4,
+  levels:[
+    {k:'n', label:'one step across',        note:'sock on a steel deck plate'},
+    {k:'c', label:'crossing under load',    note:'heavier, and the plate answers each footfall'},
+    {k:'f', label:'hurrying, hands full',   note:'four quick steps and a hand on the rack to stop'}],
+  render:function(ctx,dest,t0,li,rng){
+    var n=[1,3,4][li], gap=[0,0.52,0.31][li], i;
+    for(i=0;i<n;i++){
+      var t = t0 + 0.2 + i*gap*(1+rng.n()*0.06);
+      vNoise(ctx,dest,t,{ f:[1400,1000,1200][li], f2:[700,480,600][li], q:1.3,
+        d:[0.05,0.07,0.05][li], amp:[0.18,0.26,0.24][li], kind:'pink', rng:rng });
+      vThump(ctx,dest,t,{ f:[112,86,96][li], f2:[44,32,38][li], d:[0.12,0.2,0.14][li],
+        amp:[0.2,0.32,0.26][li], rng:rng });
+      if(li>0) vBody(ctx,dest,t+0.004,{ f:196+rng.u()*90, amp:0.06,
+        parts:[[1,1,0.22],[2.9,0.35,0.1]], rng:rng });
+    }
+    if(li===2) vClack(ctx,dest,t0+0.2+n*gap,{ f:1900, ring:600, amp:0.24, rng:rng });
+    return t0+3.2;
+  }},
+
+{ n:44, g:'pre', name:'The gradual misreport family', src:'SCC.8 · the category rule (v3); SCC.7',
+  href:'gdd-v3.html#scc-8', cls:'pre',
+  note:'Draft Three’s rewrite of SCC.8 makes a whole family silent: a component below condition 30 '+
+       'reads late, low or optimistically and <b>never sounds at all</b> — the worn column two '+
+       'seconds behind, the coil undershooting its charge while still saying 100, the tile showing '+
+       'green when it is amber. The only tell is disagreement between instruments, which is why the '+
+       'bench renders this as nothing and the self-test asserts the nothing.', dur:2.4,
+  silent:true,
+  levels:[
+    {k:'n', label:'silent by design', note:'the console lies quietly. Cross-check a second gauge.'}],
+  render:function(){ /* deliberately empty — SCC.8’s category rule */ return 0; }}
+];
+CATALOG.forEach(function(e){ e.id = 'SND.' + e.n; });
+/* ───────────────────── 6 · phases and the ambient bed ───────────────────── */
+var PHASES = [
+  { id:'boost',    name:'BOOST',       span:'0–2 %',           clock:'0:00–0:12',  a:0,    b:0.02 },
+  { id:'coast',    name:'CLEAN COAST', span:'2–20 %',          clock:'0:12–2:12',  a:0.02, b:0.20 },
+  { id:'fields',   name:'FIELDS',      span:'20–92 %',         clock:'2:12–10:07', a:0.20, b:0.92 },
+  { id:'arrestor', name:'ARRESTOR',    span:'92–100 %',        clock:'10:07–11:00',a:0.92, b:1.00 },
+  { id:'berth',    name:'BERTH',       span:'between transits',clock:'—',          a:1.00, b:1.00 }
+];
+var RUNLEN = 660;   /* a Class-2 lane, eleven minutes — § 2 */
+
+/* an LFO that never quite repeats against its neighbours */
+function drift(ctx, target, hz, depth, t){
+  var o = OSC(ctx,'sine',hz), g = G(ctx,depth);
+  o.connect(g); g.connect(target); o.start(t || 0);
+  return { o:o, g:g };
+}
+
+var BED = [
+
+{ n:1, name:'HULL SKIN', ref:'§ 9 · the hull layer', href:'gdd-v3.html#craft',
+  desc:'Brown noise under a moving lowpass, plus creaks. The shell answering sun angle, '+
+       'thrust and the catcher.',
+  lvl:{ boost:78, coast:26, fields:38, arrestor:92, berth:12 },
+  build:function(ctx,dest){
+    var s = NZ(ctx,'brown',0.62), lp = F(ctx,'lowpass',120,1.1), g = G(ctx,0.0001);
+    s.loop = true; s.connect(lp); lp.connect(g); g.connect(dest); s.start(0);
+    drift(ctx, lp.frequency, 0.041, 46, 0);
+    drift(ctx, s.playbackRate, 0.0173, 0.06, 0);
+    var h = { g:g, ph:1, nextT:0,
+      setPhase:function(pi,t,r){ h.ph = pi;
+        var v = [0.30,0.11,0.15,0.36,0.05][pi];
+        g.gain.linearRampToValueAtTime(v, t + r);
+        lp.frequency.linearRampToValueAtTime([64,124,112,52,150][pi], t + r); },
+      pump:function(from,until,rng,st){
+        var rate = [1/3.5, 1/26, 1/16, 1/2.2, 1/40][h.ph];
+        if(h.nextT < from) h.nextT = from + 0.02;
+        while(h.nextT < until){
+          var f = 300 + rng.u()*900;
+          vHiss(ctx,g,h.nextT,{ f:f, f2:f*(1.3+rng.u()*0.9), q:20+rng.u()*14,
+            a:0.03+rng.u()*0.05, s:0.03, d:0.12+rng.u()*0.2, amp:0.35+rng.u()*0.4, rng:rng });
+          h.nextT += rng.exp(1/rate);
+        } },
+      stop:function(t){ try{ s.stop(t); }catch(e){} } };
+    return h; }},
+
+{ n:2, name:'DUST', ref:'§ 9 · the hull layer; § 3 · Dust Counter', href:'gdd-v3.html#craft',
+  desc:'Micrometeoroid ticks whose rate is the dust density. In FIELDS the rate follows the '+
+       'seeded field layout, so the debris you hear is the debris the run has.',
+  lvl:{ boost:14, coast:22, fields:100, arrestor:44, berth:0 },
+  build:function(ctx,dest){
+    var g = G(ctx,0.0001); g.connect(dest);
+    var h = { g:g, ph:1, nextT:0,
+      setPhase:function(pi,t,r){ h.ph = pi;
+        g.gain.linearRampToValueAtTime([0.10,0.16,0.5,0.28,0.0001][pi], t + r); },
+      pump:function(from,until,rng,st){
+        if(h.nextT < from) h.nextT = from + 0.02;
+        while(h.nextT < until){
+          var d = st.field, rate = [0.7,1.1,1.4 + d*17, 3.0, 0.0][h.ph];
+          if(rate <= 0){ h.nextT = until + 1; break; }
+          var big = rng.u() < (0.06 + d*0.16);
+          vNoise(ctx,g,h.nextT,{ f:(big?1500:3000)*(0.7+rng.u()*0.7), q:big?4:8,
+            d:0.010+rng.u()*0.022, amp:(big?0.55:0.30)*(0.4+rng.u()*0.9), rng:rng });
+          if(big) vBody(ctx,g,h.nextT,{ f:760+rng.u()*700, amp:0.10,
+            parts:[[1,1,0.06],[2.4,0.4,0.03]], rng:rng });
+          h.nextT += rng.exp(1/rate);
+        } },
+      stop:function(){} };
+    return h; }},
+
+{ n:3, name:'PUMP', ref:'§ 9 · the machine layer', href:'gdd-v3.html#craft',
+  desc:'The pump’s note — 74 Hz and four harmonics, pulsing at 1.05 Hz. This is the note that '+
+       'drops a semitone when a cell dies (Table 4).',
+  lvl:{ boost:60, coast:100, fields:88, arrestor:70, berth:34 },
+  build:function(ctx,dest){
+    var g = G(ctx,0.0001), pulse = G(ctx,1), i,
+        parts = [[1,1],[2,0.42],[3,0.2],[4,0.07]], oscs = [];
+    for(i=0;i<parts.length;i++){
+      var o = OSC(ctx,'triangle',74*parts[i][0]), og = G(ctx,parts[i][1]*0.42);
+      o.connect(og); og.connect(pulse); o.start(0); oscs.push(o);
+    }
+    pulse.connect(g); g.connect(dest);
+    drift(ctx, pulse.gain, 1.05, 0.16, 0);
+    drift(ctx, oscs[0].detune, 0.0231, 5, 0);
+    var h = { g:g, ph:1,
+      setPhase:function(pi,t,r){ h.ph = pi;
+        g.gain.linearRampToValueAtTime([0.075,0.125,0.11,0.088,0.042][pi], t + r); },
+      pump:function(){}, stop:function(t){ oscs.forEach(function(o){ try{o.stop(t);}catch(e){} }); } };
+    return h; }},
+
+{ n:4, name:'SCRUBBER FAN', ref:'§ 9 · the machine layer; Table 4', href:'gdd-v3.html#craft',
+  desc:'Bandpassed pink noise plus a 168 Hz blade tone. When the cartridge saturates, the fan '+
+       'darkens and the room’s breathing takes over.',
+  lvl:{ boost:70, coast:100, fields:96, arrestor:80, berth:52 },
+  build:function(ctx,dest){
+    var s = NZ(ctx,'pink',1), bp = F(ctx,'bandpass',820,1.3), g = G(ctx,0.0001);
+    s.loop = true; s.connect(bp); bp.connect(g); g.connect(dest); s.start(0);
+    var blade = OSC(ctx,'triangle',168), bg = G(ctx,0.03);
+    blade.connect(bg); bg.connect(g); blade.start(0);
+    drift(ctx, bp.frequency, 0.0117, 120, 0);
+    drift(ctx, blade.detune, 0.037, 14, 0);
+    var h = { g:g, ph:1,
+      setPhase:function(pi,t,r){ h.ph = pi;
+        g.gain.linearRampToValueAtTime([0.10,0.145,0.14,0.115,0.075][pi], t + r);
+        bp.frequency.linearRampToValueAtTime([700,860,840,780,660][pi], t + r); },
+      pump:function(){}, stop:function(t){ try{s.stop(t); blade.stop(t);}catch(e){} } };
+    return h; }},
+
+{ n:5, name:'COIL', ref:'§ 9 · the machine layer; § 4', href:'gdd-v3.html#drivers',
+  desc:'An idle bus note, and in FIELDS the charge-and-fire cycle itself: the whine rising to '+
+       'its top note, then the tube. The rate follows the field layout.',
+  lvl:{ boost:0, coast:34, fields:100, arrestor:10, berth:0 },
+  build:function(ctx,dest){
+    var g = G(ctx,0.0001); g.connect(dest);
+    var idle = OSC(ctx,'sine',236), ig = G(ctx,0.03);
+    idle.connect(ig); ig.connect(g); idle.start(0);
+    drift(ctx, idle.detune, 0.0193, 22, 0);
+    var h = { g:g, ph:1, nextT:0,
+      setPhase:function(pi,t,r){ h.ph = pi;
+        g.gain.linearRampToValueAtTime([0.0001,0.06,0.13,0.02,0.0001][pi], t + r);
+        ig.gain.linearRampToValueAtTime(pi===2?0.018:0.03, t + r); },
+      pump:function(from,until,rng,st){
+        if(h.ph !== 2) return;
+        if(h.nextT < from) h.nextT = from + 0.02;
+        while(h.nextT < until){
+          var hot = rng.u() < 0.25, chg = 0.9 + rng.u()*0.7;
+          vCoil(ctx,g,h.nextT,{ f:hot?204:210, f2:hot?846:900, dur:chg,
+            cut:hot?1200:1400, cut2:hot?3600:5000, q:hot?7:6, det:hot?0.012:0.003,
+            sour:hot?0.15:0, amp:0.11 });
+          vShot(ctx,g,h.nextT+chg,{ brt:2800, low:112, amp:0.34, rng:rng });
+          vClack(ctx,g,h.nextT+chg+0.42,{ f:1900, ring:700, amp:0.14, second:0.04, rng:rng });
+          h.nextT += chg + 0.6 + rng.exp(1.6 + (1-st.field)*5.5);
+        } },
+      stop:function(t){ try{ idle.stop(t); }catch(e){} } };
+    return h; }},
+
+{ n:6, name:'THE ROOM — BREATH', ref:'§ 9 · the room layer', href:'gdd-v3.html#craft',
+  desc:'Your own breathing, 14 a minute at rest. It rises under boost, under load, and as the '+
+       'scrubber saturates — the tell that lives inside the player.',
+  lvl:{ boost:100, coast:40, fields:62, arrestor:88, berth:30 },
+  build:function(ctx,dest){
+    var g = G(ctx,0.0001); g.connect(dest);
+    var h = { g:g, ph:1, nextT:0,
+      setPhase:function(pi,t,r){ h.ph = pi;
+        g.gain.linearRampToValueAtTime([0.5,0.24,0.34,0.44,0.2][pi], t + r); },
+      pump:function(from,until,rng,st){
+        if(h.nextT < from) h.nextT = from + 0.02;
+        var per = [2.4,4.3,3.4,2.7,4.6][h.ph];
+        while(h.nextT < until){
+          vBreath(ctx,g,h.nextT,{ f:600+rng.n()*40, q:1.6, in:per*0.42, out:per*0.5,
+            amp:0.22, strain:h.ph===0?0.3:0, rng:rng });
+          h.nextT += per*(1 + rng.n()*0.05);
+        } },
+      stop:function(){} };
+    return h; }},
+
+{ n:7, name:'CLOSURE TAPE', ref:'§ 3 · Closure Tape — rate stated, sound inferred',
+  href:'gdd-v3.html#console', inferred:true,
+  desc:'One row a second, on thermal paper. § 3 gives the rate and the mechanism but never '+
+       'says the tape is audible; a print head that quiet would be a strange machine.',
+  lvl:{ boost:40, coast:100, fields:100, arrestor:100, berth:0 },
+  build:function(ctx,dest){
+    var g = G(ctx,0.0001); g.connect(dest);
+    var h = { g:g, ph:1, nextT:0,
+      setPhase:function(pi,t,r){ h.ph = pi;
+        g.gain.linearRampToValueAtTime([0.05,0.115,0.115,0.115,0.0001][pi], t + r); },
+      pump:function(from,until,rng,st){
+        if(h.ph === 4) return;
+        if(h.nextT < from) h.nextT = from + 0.02;
+        while(h.nextT < until){
+          var marks = h.ph === 2 ? (2 + Math.floor(st.field*7 + rng.u()*2)) : 1;
+          vPrint(ctx,g,h.nextT,{ n:marks, step:0.026, f:2500, amp:0.9, servo:true, rng:rng });
+          h.nextT += 1.0 + rng.n()*0.03;
+        } },
+      stop:function(){} };
+    return h; }},
+
+{ n:8, name:'BUS AND CABIN AIR', ref:'§ 3 · Amp Draw — inferred', href:'gdd-v3.html#console',
+  inferred:true,
+  desc:'A 50 Hz bus note and the cabin’s own broadband floor. Invented: Draft Three names a 26 A '+
+       'base load — pump, scrubber, cabin lamp, four instruments — and makes the needle the only '+
+       'warning before a fuse strip pops, but never says the bus is audible. Without a bus sound, '+
+       'fuse pop has no pre-echo and SCC.8’s discrete-failure half fails.',
+  lvl:{ boost:100, coast:100, fields:100, arrestor:100, berth:60 },
+  build:function(ctx,dest){
+    var g = G(ctx,0.0001), i, oscs = [], parts = [[1,1],[2,0.33],[3,0.12]];
+    for(i=0;i<parts.length;i++){
+      var o = OSC(ctx,'triangle',50*parts[i][0]), og = G(ctx,parts[i][1]*0.3);
+      o.connect(og); og.connect(g); o.start(0); oscs.push(o);
+    }
+    var air = NZ(ctx,'white',0.9), lp = F(ctx,'lowpass',420,0.8), ag = G(ctx,0.05);
+    air.loop = true; air.connect(lp); lp.connect(ag); ag.connect(g); air.start(0);
+    g.connect(dest);
+    drift(ctx, lp.frequency, 0.0071, 90, 0);
+    var h = { g:g, ph:1,
+      setPhase:function(pi,t,r){ h.ph = pi;
+        g.gain.linearRampToValueAtTime([0.085,0.085,0.09,0.085,0.05][pi], t + r); },
+      pump:function(){}, stop:function(t){
+        oscs.forEach(function(o){ try{o.stop(t);}catch(e){} }); try{air.stop(t);}catch(e){} } };
+    return h; }},
+
+{ n:9, name:'EMITTER PING', ref:'§ 3 · Bearing Strip — rate inferred',
+  href:'gdd-v3.html#console', inferred:true,
+  desc:'The nose emitter is stated; its repetition rate is not. The bench pings every ~1.4 s, '+
+       'which is the slowest rate that still lets a 30-second dwell be read as a trend.',
+  lvl:{ boost:0, coast:100, fields:100, arrestor:30, berth:0 },
+  build:function(ctx,dest){
+    var g = G(ctx,0.0001); g.connect(dest);
+    var h = { g:g, ph:1, nextT:0,
+      setPhase:function(pi,t,r){ h.ph = pi;
+        g.gain.linearRampToValueAtTime([0.0001,0.075,0.075,0.03,0.0001][pi], t + r); },
+      pump:function(from,until,rng,st){
+        if(h.ph === 0 || h.ph === 4) return;
+        if(h.nextT < from) h.nextT = from + 0.02;
+        while(h.nextT < until){
+          var f = 1200 + rng.n()*30;
+          var o = OSC(ctx,'sine',f), og = G(ctx,0.0001), bp = F(ctx,'bandpass',f*1.2,1.4);
+          o.connect(og); og.connect(bp); bp.connect(g);
+          o.frequency.setValueAtTime(f,h.nextT);
+          o.frequency.exponentialRampToValueAtTime(f*1.3,h.nextT+0.18);
+          ad(og.gain,h.nextT,0.004,0.18,0.5);
+          o.start(h.nextT); o.stop(h.nextT+0.24);
+          var i, n = h.ph===2 ? (1 + Math.floor(st.field*6)) : 1;
+          for(i=0;i<n;i++) vNoise(ctx,g,h.nextT+0.26+i*0.05,
+            { f:f*(0.9+rng.u()*0.7), q:10, d:0.03, amp:0.22*(1-i/(n+1)), rng:rng });
+          h.nextT += 1.4*(1 + rng.n()*0.04);
+        } },
+      stop:function(){} };
+    return h; }},
+
+{ n:10, name:'ROOM OBJECTS', ref:'§ 9 · the room layer', href:'gdd-v3.html#craft',
+  desc:'The mug on its hook, the chair frame, the roll of spent tape on the floor. Loudest under '+
+       'boost and arrest, because that is when the room moves.',
+  lvl:{ boost:100, coast:18, fields:34, arrestor:86, berth:26 },
+  build:function(ctx,dest){
+    var g = G(ctx,0.0001); g.connect(dest);
+    var h = { g:g, ph:1, nextT:0,
+      setPhase:function(pi,t,r){ h.ph = pi;
+        g.gain.linearRampToValueAtTime([0.30,0.06,0.10,0.26,0.08][pi], t + r); },
+      pump:function(from,until,rng,st){
+        if(h.nextT < from) h.nextT = from + 0.02;
+        var rate = [6,1/9,1/4.5,3.2,1/6][h.ph];
+        while(h.nextT < until){
+          var pick = rng.u();
+          if(pick < 0.5) vBody(ctx,g,h.nextT,{ f:1150+rng.n()*80, amp:0.28,
+            parts:[[1,1,0.09],[2.41,0.45,0.05],[4.2,0.2,0.03]], hit:3200, rng:rng });
+          else if(pick < 0.8) vNoise(ctx,g,h.nextT,{ f:600+rng.u()*900, q:12,
+            d:0.02+rng.u()*0.03, amp:0.3, rng:rng });
+          else vThump(ctx,g,h.nextT,{ f:58+rng.u()*30, f2:24, d:0.18, amp:0.28, rng:rng });
+          h.nextT += rng.exp(1/rate);
+        } },
+      stop:function(){} };
+    return h; }},
+
+{ n:11, name:'DRUM RATTLE', ref:'§ 9 · the machine layer (v3)', href:'gdd-v3.html#craft',
+  desc:'Added in Draft Three: the descending rattle of a drum on its last four rounds. The pitch '+
+       'climbs and the rate loosens as the drum empties, so the loading warning is in the bed '+
+       'itself — and it only happens where rounds are being spent.',
+  lvl:{ boost:0, coast:0, fields:100, arrestor:0, berth:0 },
+  build:function(ctx,dest){
+    var g = G(ctx,0.0001); g.connect(dest);
+    var h = { g:g, ph:1, nextT:0, fill:1,
+      setPhase:function(pi,t,r){ h.ph = pi;
+        g.gain.linearRampToValueAtTime(pi===2 ? 0.075 : 0.0001, t + r); },
+      pump:function(from,until,rng,st){
+        if(h.ph !== 2) return;
+        if(h.nextT < from) h.nextT = from + 0.02;
+        while(h.nextT < until){
+          /* the drum empties while the field is being answered, then gets swapped */
+          h.fill -= 0.018 + st.field*0.055;
+          if(h.fill < 0.06){ h.fill = 1;          /* the empty comes out, the full goes in */
+            vClack(ctx,g,h.nextT,{ f:1500, ring:340, amp:0.5, second:0.09, rng:rng });
+            vThump(ctx,g,h.nextT+0.28,{ f:96, f2:38, d:0.2, amp:0.45, crack:1300, rng:rng }); }
+          var loose = 1 - h.fill, f0 = 300 + loose*620;
+          vNoise(ctx,g,h.nextT,{ f:f0*(0.85+rng.u()*0.3), q:3 + loose*10,
+            d:0.05 - loose*0.03, amp:0.22 + loose*0.7, rng:rng });
+          if(loose > 0.5) vBody(ctx,g,h.nextT,{ f:f0*1.6, amp:loose*0.18,
+            parts:[[1,1,0.07],[2.7,0.4,0.04]], rng:rng });
+          h.nextT += (0.3 - loose*0.19)*(1 + rng.n()*0.1);
+        } },
+      stop:function(){} };
+    return h; }}
+];
+BED.forEach(function(b){ b.id = 'BED.' + b.n; });
+
+/* one to five debris fields, laid out from the seed at the start of the run */
+function layFields(rng){
+  var n = 1 + Math.floor(rng.u()*5), i, out = [];
+  for(i=0;i<n;i++){
+    var c = 0.24 + (i + 0.15 + rng.u()*0.7) * (0.66/n);
+    out.push({ c:c, w:0.035 + rng.u()*0.075, i:0.45 + rng.u()*0.55 });
+  }
+  return out;
+}
+function fieldAt(fields, pct){
+  var d = 0, i;
+  for(i=0;i<fields.length;i++){
+    var f = fields[i], x = (pct - f.c)/f.w;
+    if(x > -2.2 && x < 2.2) d += f.i * Math.exp(-x*x*1.1);
+  }
+  return clamp(d, 0, 1);
+}
+function fieldIndex(fields, pct){
+  var i;
+  for(i=0;i<fields.length;i++) if(Math.abs(pct - fields[i].c) < fields[i].w*1.6) return i+1;
+  return 0;
+}
+/* ───────────────────────── 7 · the bench ───────────────────────── */
+var AC = window.AudioContext || window.webkitAudioContext;
+var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+var SUPPORTED = !!(AC && OAC);
+
+var ctx = null, roomIn = null, master = null, analyser = null, aBuf = null;
+var bed = null, sched = null, running = false, speed = 8, phase = 1;
+var runT = 0, lastClock = 0, fields = [], bedRng = null, st = { field:0 };
+var seedStr = '1138';
+
+function armAudio(){
+  if(ctx) return ctx;
+  ctx = new AC();
+  roomIn = G(ctx, 1);
+  var dry = G(ctx, 0.82), wet = G(ctx, 0.30), conv = ctx.createConvolver();
+  conv.buffer = res(ctx).ir;
+  master = G(ctx, 0.5);
+  var lim = ctx.createDynamicsCompressor();
+  lim.threshold.value = -8; lim.knee.value = 6; lim.ratio.value = 12;
+  lim.attack.value = 0.003; lim.release.value = 0.18;
+  analyser = ctx.createAnalyser(); analyser.fftSize = 1024;
+  aBuf = new Float32Array(analyser.fftSize);
+  roomIn.connect(dry); dry.connect(master);
+  roomIn.connect(conv); conv.connect(wet); wet.connect(master);
+  master.connect(lim); lim.connect(analyser); analyser.connect(ctx.destination);
+  setMaster(document.getElementById('master').value);
+  if(ctx.state === 'suspended' && ctx.resume) ctx.resume();
+  return ctx;
+}
+function setMaster(v){
+  var g = Math.pow(v/100, 2);
+  if(master) master.gain.value = g;
+  var db = g <= 0.0001 ? '−∞' : (20*Math.log10(g)).toFixed(0).replace('-','−');
+  document.getElementById('masterRd').textContent = db + ' dB';
+}
+
+/* ── the bed ── */
+function buildBed(){
+  if(bed) return bed;
+  bed = { layers:[], faders:[] };
+  BED.forEach(function(spec, i){
+    var fader = G(ctx, parseFloat(document.getElementById('f'+spec.n).value)/100);
+    fader.connect(roomIn);
+    var h = spec.build(ctx, fader);
+    h.setPhase(phase, ctx.currentTime, 0.05);
+    bed.layers.push(h); bed.faders.push(fader);
+  });
+  return bed;
+}
+function reseed(){
+  seedStr = document.getElementById('seed').value || '0';
+  bedRng = RNG('run|' + seedStr);
+  fields = layFields(RNG('fields|' + seedStr));
+  if(bed) bed.layers.forEach(function(h){ h.nextT = -1; });   /* -1 = catch up to now */
+}
+function bedOn(){
+  armAudio(); buildBed(); if(!bedRng) reseed();
+  bed.layers.forEach(function(h){ h.setPhase(phase, ctx.currentTime, 1.2); });
+  startScheduler();
+  document.getElementById('bedBtn').textContent = 'Stop the bed';
+  document.getElementById('bedBtn').classList.add('on');
+}
+function bedOff(){
+  if(bed && ctx) bed.layers.forEach(function(h){
+    h.g.gain.cancelScheduledValues(ctx.currentTime);
+    h.g.gain.setValueAtTime(h.g.gain.value, ctx.currentTime);
+    h.g.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + 0.35);
+  });
+  stopScheduler(); running = false;
+  var b = document.getElementById('bedBtn');
+  b.textContent = 'Start the bed'; b.classList.remove('on');
+  document.getElementById('runBtn').classList.remove('on');
+  document.getElementById('runBtn').textContent = 'Run the transit';
+}
+function bedLive(){ return sched !== null; }
+
+/* the lookahead scheduler: 25 ms tick, 250 ms of audio-clock horizon */
+function startScheduler(){
+  if(sched) return;
+  lastClock = ctx.currentTime;
+  sched = setInterval(tick, 25);
+  tick();
+}
+function stopScheduler(){ if(sched){ clearInterval(sched); sched = null; } }
+
+var uiThrottle = 0;
+function tick(){
+  if(!ctx) return;
+  var now = ctx.currentTime, until = now + 0.25, dt = now - lastClock;
+  lastClock = now;
+  if(running){
+    runT += dt * speed;
+    if(runT >= RUNLEN){ runT = RUNLEN; running = false;
+      document.getElementById('runBtn').classList.remove('on');
+      document.getElementById('runBtn').textContent = 'Run the transit'; }
+    var pct = runT / RUNLEN, want = 4, i;
+    for(i=0;i<4;i++) if(pct >= PHASES[i].a && pct < PHASES[i].b){ want = i; break; }
+    if(runT >= RUNLEN) want = 4;
+    if(want !== phase) setPhase(want, false);
+  }
+  st.field = (phase === 2)
+    ? (running ? fieldAt(fields, runT/RUNLEN) : 0.62)
+    : 0;
+  if(bed) bed.layers.forEach(function(h){ h.pump(now, until, bedRng, st); });
+  if(++uiThrottle % 5 === 0) paintReadouts();
+}
+
+function setPhase(pi, manual){
+  phase = pi;
+  if(manual){ running = false;
+    runT = clamp((PHASES[pi].a + PHASES[pi].b)/2, 0, 1) * RUNLEN;
+    document.getElementById('runBtn').classList.remove('on');
+    document.getElementById('runBtn').textContent = 'Run the transit'; }
+  var btns = document.querySelectorAll('#phaseRow button'), i;
+  for(i=0;i<btns.length;i++) btns[i].classList.toggle('on', i === pi);
+  if(bed && ctx && bedLive())
+    bed.layers.forEach(function(h){ h.setPhase(pi, ctx.currentTime, pi === 0 ? 0.35 : 1.4); });
+  paintReadouts();
+}
+
+function mmss(s){
+  var m = Math.floor(s/60), r = Math.floor(s%60);
+  return m + ':' + (r<10?'0':'') + r;
+}
+function paintReadouts(){
+  var pct = runT / RUNLEN;
+  document.getElementById('runRd').innerHTML =
+    'phase <b>' + PHASES[phase].name + '</b> · ' + num(pct*100,1) + ' % of transit · ' +
+    mmss(runT) + ' / 11:00 · dust density <b>' + num(st.field,2) + '</b> · field <b>' +
+    (fields.length ? (fieldIndex(fields, pct) || '—') + ' of ' + fields.length : '—') + '</b>';
+  if(ctx) document.getElementById('ctxRd').textContent =
+    'context: ' + ctx.state + ' · ' + Math.round(ctx.sampleRate/1000*10)/10 + ' kHz · clock ' +
+    num(ctx.currentTime,1) + ' s';
+  if(analyser){
+    analyser.getFloatTimeDomainData(aBuf);
+    var i, s2 = 0;
+    for(i=0;i<aBuf.length;i++) s2 += aBuf[i]*aBuf[i];
+    var rms = Math.sqrt(s2/aBuf.length);
+    document.getElementById('meter').style.width =
+      clamp(Math.round((20*Math.log10(rms+1e-6) + 60) / 60 * 100), 0, 100) + '%';
+  }
+}
+
+/* ── one-shots from the catalogue ── */
+function playEntry(e, li, btn){
+  armAudio();
+  if(!bedLive()){ startScheduler(); }  /* keeps the clock and meter alive */
+  var rng = RNG('play|' + e.id + '|' + li + '|' + Math.floor(Math.random()*1e9));
+  var g = G(ctx, 1); g.connect(roomIn);
+  e.render(ctx, g, ctx.currentTime + 0.06, li, rng);
+  var say = document.getElementById('say-' + e.n);
+  say.innerHTML = e.silent
+    ? '<b>nothing. The tile just goes dark.</b>'
+    : '<b>' + e.levels[li].label + '</b> — ' + e.levels[li].note;
+  if(btn){ btn.classList.add('on');
+    setTimeout(function(){ btn.classList.remove('on'); }, Math.min(e.dur*1000, 2200)); }
+}
+
+/* ───────────────────────── 8 · the offline self-test ───────────────────────── */
+function measure(buf){
+  var d = buf.getChannelData(0), i, pk = 0, s2 = 0;
+  for(i=0;i<d.length;i++){ var v = d[i], a = v<0?-v:v; if(a>pk) pk = a; s2 += v*v; }
+  return { peak:pk, rms:Math.sqrt(s2/d.length) };
+}
+function renderOffline(dur, fn){
+  var oc = new OAC(1, Math.ceil(44100*(dur+0.4)), 44100);
+  var out = G(oc, 1); out.connect(oc.destination);
+  fn(oc, out);
+  var p = oc.startRendering();
+  return p && p.then ? p : new Promise(function(rs){ oc.oncomplete = function(ev){ rs(ev.renderedBuffer); }; });
+}
+function testCases(){
+  var cases = [];
+  CATALOG.forEach(function(e){
+    e.levels.forEach(function(lv, li){
+      var wantSilent = !!e.silent || e.silentLevel === li;
+      cases.push({ k:e.id, name:e.name, state:lv.label, dur:e.dur, silent:wantSilent,
+        run:function(oc,out){ e.render(oc, out, 0.02, li, RNG('test|'+e.id+'|'+li)); } });
+    });
+  });
+  BED.forEach(function(spec){
+    cases.push({ k:spec.id, name:spec.name, state:'bed layer, FIELDS', dur:5, silent:false,
+      run:function(oc,out){
+        var h = spec.build(oc, out);
+        h.setPhase(2, 0, 0.02);
+        h.pump(0, 5, RNG('test|'+spec.id), { field:0.7 });
+      } });
+  });
+  PHASES.forEach(function(ph, pi){
+    cases.push({ k:'BED.all', name:'The whole bed', state:ph.name, dur:5, silent:false,
+      run:function(oc,out){
+        var r = RNG('test|bed|'+ph.id);
+        BED.forEach(function(spec){
+          var h = spec.build(oc, out);
+          h.setPhase(pi, 0, 0.02);
+          h.pump(0, 5, r, { field: pi===2 ? 0.7 : 0 });
+        });
+      } });
+  });
+  return cases;
+}
+function runSelfTest(){
+  var cases = testCases(), rows = [], pass = 0, fail = 0, i = 0;
+  var tb = document.getElementById('testTable');
+  tb.innerHTML = '<thead><tr><th scope="col">Handle</th><th scope="col">Sound</th>' +
+    '<th scope="col">State</th><th scope="col" class="num">s</th>' +
+    '<th scope="col" class="num">peak</th><th scope="col" class="num">RMS</th>' +
+    '<th scope="col" class="num">dBFS</th><th scope="col">Verdict</th></tr></thead><tbody></tbody>';
+  var body = tb.querySelector('tbody');
+  var rd = document.getElementById('testRd');
+  function step(){
+    if(i >= cases.length){
+      rd.innerHTML = '<b>' + pass + '</b> pass · <b>' + fail + '</b> fail · ' +
+        cases.length + ' renders at 44.1 kHz';
+      window.SCC_SELFTEST_RESULT = { total:cases.length, pass:pass, fail:fail, rows:rows };
+      return Promise.resolve(window.SCC_SELFTEST_RESULT);
+    }
+    var c = cases[i++];
+    rd.textContent = 'rendering ' + i + ' / ' + cases.length + '  ' + c.k;
+    return renderOffline(c.dur, c.run).then(function(buf){
+      var m = measure(buf), ok;
+      if(c.silent) ok = m.peak < 0.0015;
+      else ok = m.peak >= 0.0015 && m.peak < 0.999;
+      if(ok) pass++; else fail++;
+      var verdict = ok ? (c.silent ? 'PASS · silent by design' : 'PASS')
+                       : (m.peak < 0.0015 ? 'FAIL · silent' :
+                          (m.peak >= 0.999 ? 'FAIL · clipped' : 'FAIL · audible, expected silence'));
+      rows.push({ handle:c.k, name:c.name, state:c.state, peak:m.peak, rms:m.rms, pass:ok });
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td>' + c.k + '</td><td>' + c.name + '</td><td>' + c.state +
+        '</td><td class="num">' + num(c.dur,1) + '</td><td class="num">' + num(m.peak,4) +
+        '</td><td class="num">' + num(m.rms,5) + '</td><td class="num">' +
+        (m.rms > 0 ? num(20*Math.log10(m.rms),1).replace('-','−') : '−∞') +
+        '</td><td class="' + (ok?'ok':'bad') + '">' + verdict + '</td>';
+      body.appendChild(tr);
+      return step();
+    });
+  }
+  return step();
+}
+/* ───────────────────────── 9 · build the page ───────────────────────── */
+function el(tag, cls, html){
+  var n = document.createElement(tag);
+  if(cls) n.className = cls;
+  if(html !== undefined) n.innerHTML = html;
+  return n;
+}
+
+function buildPhases(){
+  var row = document.getElementById('phaseRow');
+  PHASES.forEach(function(p, i){
+    var b = el('button', i === phase ? 'on' : '',
+      p.name + '<em>' + p.span + ' · ' + p.clock + '</em>');
+    b.addEventListener('click', function(){
+      armAudio(); buildBed();
+      if(!bedLive()) bedOn();
+      setPhase(i, true);
+    });
+    row.appendChild(b);
+  });
+}
+
+function buildLayers(){
+  var host = document.getElementById('layerList');
+  BED.forEach(function(spec){
+    var d = el('div', 'layer' + (spec.inferred ? ' inv' : ''));
+    d.appendChild(el('div', 'nm', spec.id + ' · ' + spec.name +
+      '<span>' + spec.desc + ' <a href="' + spec.href + '">' + spec.ref + '</a></span>'));
+    var f = document.createElement('input');
+    f.type = 'range'; f.min = 0; f.max = 100; f.value = 80; f.id = 'f' + spec.n;
+    f.setAttribute('aria-label', spec.name + ' level');
+    f.addEventListener('input', function(){
+      if(bed) bed.faders[BED.indexOf(spec)].gain.value = parseFloat(f.value)/100;
+    });
+    d.appendChild(f);
+    var m = el('button', '', 'Solo');
+    m.addEventListener('click', function(){
+      armAudio(); buildBed(); if(!bedLive()) bedOn();
+      var on = !m.classList.contains('on');
+      BED.forEach(function(s2, j){
+        var mine = (s2 === spec);
+        var fj = document.getElementById('f' + s2.n);
+        var v = on ? (mine ? 100 : 0) : 80;
+        fj.value = v;
+        bed.faders[j].gain.value = v/100;
+        document.querySelectorAll('#layerList .layer button')[j]
+          .classList.toggle('on', on && mine);
+      });
+    });
+    d.appendChild(m);
+    host.appendChild(d);
+  });
+}
+
+function buildPhaseTable(){
+  var t = document.getElementById('phaseTable');
+  var head = '<thead><tr><th scope="col">Layer</th>';
+  PHASES.forEach(function(p){ head += '<th scope="col" class="num">' + p.name + '</th>'; });
+  head += '</tr></thead><tbody>';
+  var body = '';
+  BED.forEach(function(spec){
+    body += '<tr><td>' + spec.id + ' · ' + spec.name + (spec.inferred ? ' *' : '') + '</td>';
+    PHASES.forEach(function(p){
+      var v = spec.lvl[p.id];
+      body += '<td class="num">' + (v === 0 ? '—' : v) + '</td>';
+    });
+    body += '</tr>';
+  });
+  t.innerHTML = head + body + '</tbody>';
+}
+
+function buildCatalogue(){
+  var host = document.getElementById('catalogue');
+  GROUPS.forEach(function(grp){
+    var wrapG = el('div', 'grp');
+    wrapG.appendChild(el('h3', null, grp.name));
+    wrapG.appendChild(el('p', 'prose', '<span style="color:var(--ink3);font-size:14.5px">' +
+      grp.blurb + '</span>'));
+    var cards = el('div', 'cards');
+    CATALOG.filter(function(e){ return e.g === grp.id; }).forEach(function(e){
+      var c = el('div', 'card' + (e.cls ? ' ' + e.cls : '') + (e.g === 'inst' ? ' inst' : ''));
+      c.id = 'snd-' + e.n;
+      c.innerHTML =
+        '<a class="hid" href="#snd-' + e.n + '">' + e.id + '</a>' +
+        '<span class="nm">' + e.name + '</span>' +
+        '<span class="src"><a href="' + e.href + '">' + e.src + '</a>' +
+        (e.inferred ? ' · <span style="color:var(--lamp)">inferred</span>' : '') + '</span>' +
+        '<p>' + (e.note || e.inferred) + '</p>';
+      var lv = el('div', 'lv');
+      e.levels.forEach(function(l, li){
+        var b = el('button', l.k, l.label);
+        b.setAttribute('aria-label', e.id + ' ' + e.name + ' — ' + l.label);
+        b.addEventListener('click', function(){ playEntry(e, li, b); });
+        lv.appendChild(b);
+      });
+      c.appendChild(lv);
+      var say = el('p', 'say'); say.id = 'say-' + e.n;
+      c.appendChild(say);
+      cards.appendChild(c);
+    });
+    wrapG.appendChild(cards);
+    host.appendChild(wrapG);
+  });
+}
+
+function buildInventions(){
+  var host = document.getElementById('inventions');
+  var items = [];
+  CATALOG.forEach(function(e){ if(e.inferred)
+    items.push({ h:e.id, n:e.name, why:e.inferred, src:e.src, href:e.href }); });
+  BED.forEach(function(b){ if(b.inferred)
+    items.push({ h:b.id, n:b.name, why:b.desc, src:b.ref, href:b.href }); });
+  var html = '<div class="prose"><p>The sound section of Draft Three is two paragraphs — three ' +
+    'layers with nine named voices between them, and one category rule — against a table of eight ' +
+    'founding tells. That is enough to build most of a bench and not all of one. ' +
+    'Everything below is the bench going past the document — flagged rather than smoothed over, ' +
+    'because a reader should be able to tell the design’s commitments from this page’s guesses.</p></div>' +
+    '<figure class="tbl" id="tbl-3"><figcaption id="tbl-3-cap">Table 3 · every place the bench ' +
+    'invented</figcaption><div class="scrollx" role="group" aria-labelledby="tbl-3-cap" ' +
+    'tabindex="0"><table><thead><tr><th scope="col">Handle</th><th scope="col">Sound</th>' +
+    '<th scope="col">Nearest thing the document does say</th><th scope="col">What was ' +
+    'invented, and why</th></tr></thead><tbody>';
+  items.forEach(function(it){
+    html += '<tr><td>' + it.h + '</td><td>' + it.n + '</td><td><a href="' + it.href + '">' +
+      it.src + '</a></td><td>' + it.why + '</td></tr>';
+  });
+  html += '</tbody></table></div></figure>';
+  host.innerHTML = html;
+}
+
+/* ───────────────────────── 10 · wiring ───────────────────────── */
+function wire(){
+  var arm = document.getElementById('arm');
+  arm.addEventListener('click', function(){
+    armAudio(); startScheduler();
+    arm.textContent = 'Audio armed';
+    arm.classList.add('on');
+    ['bedBtn','reseed','runBtn','testBtn'].forEach(function(id){
+      document.getElementById(id).disabled = false; });
+    var s = document.querySelectorAll('.spd'), i;
+    for(i=0;i<s.length;i++) s[i].disabled = false;
+    paintReadouts();
+  });
+  document.getElementById('master').addEventListener('input', function(){
+    setMaster(this.value); });
+  document.getElementById('bedBtn').addEventListener('click', function(){
+    if(bedLive() && bed) bedOff(); else bedOn(); });
+  document.getElementById('reseed').addEventListener('click', function(){
+    reseed(); paintReadouts(); });
+  document.getElementById('seed').addEventListener('change', function(){
+    reseed(); paintReadouts(); });
+  document.getElementById('runBtn').addEventListener('click', function(){
+    armAudio(); buildBed();
+    if(!bedLive()) bedOn();
+    if(!bedRng) reseed();
+    running = !running;
+    if(running){ runT = 0; setPhase(0, false); this.classList.add('on');
+      this.textContent = 'Stop the transit'; }
+    else { this.classList.remove('on'); this.textContent = 'Run the transit'; }
+  });
+  var spd = document.querySelectorAll('.spd'), i;
+  for(i=0;i<spd.length;i++) spd[i].addEventListener('click', function(){
+    speed = parseFloat(this.getAttribute('data-spd'));
+    var s = document.querySelectorAll('.spd'), j;
+    for(j=0;j<s.length;j++) s[j].classList.toggle('on', s[j] === this);
+  });
+  document.getElementById('testBtn').addEventListener('click', function(){
+    var b = this; b.disabled = true;
+    runSelfTest().then(function(){ b.disabled = false; },
+      function(err){ document.getElementById('testRd').textContent =
+        'self-test error: ' + (err && err.message ? err.message : err); b.disabled = false; });
+  });
+}
+
+buildPhases(); buildLayers(); buildPhaseTable(); buildCatalogue(); buildInventions();
+if(!SUPPORTED){
+  document.getElementById('unsupported').hidden = false;
+  ['arm','bedBtn','reseed','runBtn','testBtn'].forEach(function(id){
+    document.getElementById(id).disabled = true; });
+  document.getElementById('ctxRd').textContent = 'context: unavailable';
+} else {
+  wire();
+  seedStr = document.getElementById('seed').value;
+  fields = layFields(RNG('fields|' + seedStr));
+  paintReadouts();
+}
+
+/* headless hooks — what a browser automation harness drives */
+window.SCC = {
+  arm: armAudio, bedOn: bedOn, bedOff: bedOff, setPhase: setPhase,
+  play: function(handle, li){
+    var e = CATALOG.filter(function(x){ return x.id === handle; })[0];
+    if(e) playEntry(e, li || 0, null);
+    return !!e;
+  },
+  selfTest: runSelfTest,
+  catalog: CATALOG.map(function(e){
+    return { id:e.id, name:e.name, src:e.src, levels:e.levels.map(function(l){ return l.label; }) };
+  }),
+  bed: BED.map(function(b){ return { id:b.id, name:b.name, inferred:!!b.inferred }; }),
+  state: function(){
+    return { ctx: ctx ? ctx.state : null, running: running, phase: PHASES[phase].name,
+             runT: runT, seed: seedStr, fields: fields.length, bedLive: bedLive() };
+  }
+};
+</script>
+
+</body>
+</html>

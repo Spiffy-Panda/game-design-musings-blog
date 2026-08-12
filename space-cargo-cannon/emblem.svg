@@ -1,0 +1,75 @@
+<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <!-- Space Cargo Cannon: the tin can cut open at the top of its own ballistic arc.
+       A dashed trajectory runs station ring to station ring and passes BEHIND the pod
+       (the hull is filled with the row background, so the arc is occluded through the
+       middle exactly as a solid body would occlude it). Inside: a seated figure, an
+       amber instrument face, a phosphor readout strip, and a sealed plate where a
+       window is not. Colors come from the landing row's m custom properties
+       (fallbacks = light palette). Note: an XML comment may not contain a double
+       hyphen, so token names are written here without their leading dashes. -->
+
+  <!-- the shot: station ring to station ring, apex hidden behind the pod -->
+  <path d="M 22,168 Q 100,16 178,168" fill="none"
+        stroke="var(--m-accent2, #1f7a63)" stroke-width="1.8" stroke-dasharray="6 6" stroke-linecap="round"/>
+
+  <!-- the two stations -->
+  <g fill="none" stroke="var(--m-muted, #66716d)" stroke-width="1.8">
+    <circle cx="22" cy="168" r="12"/>
+    <circle cx="22" cy="168" r="5.5"/>
+    <circle cx="178" cy="168" r="12"/>
+    <circle cx="178" cy="168" r="5.5"/>
+  </g>
+  <g stroke="var(--m-line, #ccd3d0)" stroke-width="1.4">
+    <line x1="10" y1="168" x2="16.5" y2="168"/><line x1="27.5" y1="168" x2="34" y2="168"/>
+    <line x1="166" y1="168" x2="172.5" y2="168"/><line x1="183.5" y1="168" x2="190" y2="168"/>
+  </g>
+
+  <!-- point defence mass driver, stubbed on the hull spine -->
+  <g stroke="var(--m-ink, #1e2422)" stroke-width="2.4" stroke-linecap="round" fill="none">
+    <line x1="114" y1="72" x2="131" y2="55"/>
+  </g>
+  <line x1="126" y1="50" x2="136" y2="60" stroke="var(--m-accent, #c05f22)" stroke-width="1.6" stroke-linecap="round"/>
+
+  <!-- the can, cross sectioned -->
+  <rect x="44" y="70" width="112" height="60" rx="20"
+        fill="var(--m-bg, #e9edeb)" stroke="var(--m-ink, #1e2422)" stroke-width="2.6"/>
+  <g stroke="var(--m-line, #ccd3d0)" stroke-width="1.4" fill="none">
+    <line x1="63" y1="75" x2="63" y2="125"/>
+    <line x1="137" y1="75" x2="137" y2="125"/>
+    <line x1="64" y1="121" x2="136" y2="121"/>
+  </g>
+
+  <!-- sealed plate where a window is not -->
+  <g fill="none" stroke="var(--m-muted, #66716d)" stroke-width="1.6">
+    <circle cx="53" cy="100" r="7"/>
+    <line x1="47.5" y1="95.5" x2="58.5" y2="104.5"/>
+  </g>
+
+  <!-- the one occupant, strapped in, watching instruments -->
+  <line x1="71" y1="88" x2="71" y2="119" stroke="var(--m-line, #ccd3d0)" stroke-width="1.6" stroke-linecap="round"/>
+  <g fill="none" stroke="var(--m-ink, #1e2422)" stroke-width="2" stroke-linecap="round">
+    <circle cx="82" cy="88" r="6.5"/>
+    <path d="M 82,95 L 80,112"/>
+    <path d="M 81,101 L 94,105"/>
+    <path d="M 80,112 L 92,118"/>
+  </g>
+
+  <!-- the instrument face: needle riding the launch parabola -->
+  <circle cx="118" cy="97" r="15" fill="none" stroke="var(--m-accent, #c05f22)" stroke-width="1.8"/>
+  <g stroke="var(--m-muted, #66716d)" stroke-width="1.2" stroke-linecap="round">
+    <line x1="107.4" y1="86.4" x2="109.5" y2="88.5"/>
+    <line x1="118" y1="82" x2="118" y2="85"/>
+    <line x1="128.6" y1="86.4" x2="126.5" y2="88.5"/>
+  </g>
+  <line x1="118" y1="97" x2="127.5" y2="88" stroke="var(--m-accent, #c05f22)" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="118" cy="97" r="2.2" fill="var(--m-accent, #c05f22)"/>
+
+  <!-- phosphor readout strip -->
+  <rect x="103" y="113" width="31" height="8" rx="1.5"
+        fill="none" stroke="var(--m-accent2, #1f7a63)" stroke-width="1.4"/>
+  <g fill="var(--m-accent2, #1f7a63)">
+    <rect x="105.5" y="115" width="7" height="4"/>
+    <rect x="114.5" y="115" width="4" height="4"/>
+    <rect x="120.5" y="115" width="2" height="4"/>
+  </g>
+</svg>

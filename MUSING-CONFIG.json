@@ -126,6 +126,26 @@
         "dark":  { "bg": "#14100b", "ink": "#ece2d2", "muted": "#9b8b74", "line": "#2e261c", "accent": "#e8894a", "accent2": "#6fb2c4" }
       },
       "hidden": false
+    },
+    {
+      "folder": "space-cargo-cannon",
+      "slug": "space-cargo-cannon",
+      "name": "Space Cargo Cannon",
+      "description": "A relaxing incremental played entirely inside a windowless cargo pod as it is fired station to station — cozy in the camper sense, tight and personal and every surface doing two jobs, not the pastel-farm sense. The musing is really about the document: one game design document written three times, an honest first attempt then two rewrites under a form critic and a function critic, with all three drafts and all four critiques kept side by side so the drift is readable.",
+      "links": [
+        { "label": "Draft One", "href": "gdd-v1.html" },
+        { "label": "Draft Two", "href": "gdd-v2.html" },
+        { "label": "Draft Three", "href": "gdd-v3.html" },
+        { "label": "The Critiques", "href": "critiques.html" },
+        { "label": "The Soundboard", "href": "soundboard.html" }
+      ],
+      "emblem": "emblem.svg",
+      "theme": {
+        "font": "sans",
+        "light": { "bg": "#e9edeb", "ink": "#1e2422", "muted": "#5f6a67", "line": "#ccd3d0", "accent": "#a94f15", "accent2": "#1d7460" },
+        "dark":  { "bg": "#0b0f0e", "ink": "#dfe7e3", "muted": "#808d88", "line": "#232c2a", "accent": "#ff9a4d", "accent2": "#55c99f" }
+      },
+      "hidden": false
     }
   ]
 }

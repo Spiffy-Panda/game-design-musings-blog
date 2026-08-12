@@ -6,6 +6,75 @@ records *what changed*. Write an entry before every commit (Rule 5).
 
 ---
 
+## 2026-08-12 — Space Cargo Cannon: a GDD written three times, and two things that only came out because the reviewers were pointed at the author rather than the game
+
+Panda asked for a musing containing three versions of one game design document: an honest first
+attempt, then two rewrites, each informed by two critics — one on **form** (layout, readability,
+information architecture), one on **function** (the game design). All drafts kept. Six agents ran
+the chain; the orchestrator held the contract. Everything shipped: hub, `gdd-v1/v2/v3.html`,
+`critiques.html`, and a from-scratch Web Audio `soundboard.html`.
+
+**The first decision that mattered was telling Draft One's author to be sincere.** It was
+explicitly instructed *not* to plant flaws for the critics. A strawman opening draft would have
+made the chain look productive while proving nothing — every subsequent round would have been
+theatre. What we wanted was the weaknesses a competent designer actually leaves after one pass
+with no feedback, and that is what we got: round 1 found that the pitch's signature idea (the
+player is promoted *off* the trigger onto loading and repair) was arithmetically a **demotion** —
+the player's hands falling from 9% of throughput to 1.5%, on a readout the document put on the
+cabin wall. `SCC.5`, the flat 18% hand-feeding bonus meant to hold that idea up, was falsified by
+the draft's own tables and retired.
+
+**The two findings worth remembering both came from asking a critic to audit the author, not the
+artefact.** Round 2's brief told both critics to verify Draft Two's *disposition table* — whether
+its claimed fixes were real — as well as reviewing it fresh. That produced:
+
+- Draft Two had replaced the fatal 9%→1.5% figure with a friendlier "judgement share" of
+  65%→45%, which turned out to be **an input typed in and presented as a derivation**, measured
+  against a different denominator than the number it was compared to. A reviewer looking only at
+  the design would have seen a plausible metric and moved on; a reviewer holding round 1's number
+  saw a change of yardstick. Draft Three withdrew the comparison and derived the figure from six
+  named channels that sum.
+- Three rows marked "Accepted" where the goalpost had quietly moved — most clearly `FUN.7`, where
+  "≤12% of net" became "~50% of gross", a ~4× loosening — plus a false word count the document was
+  using to defend its own length (§11 claimed ~3,700 body words against a measured 5,152). Draft
+  Three re-dispositioned all three as **Partial** and named the moved yardstick in each.
+
+Draft Two also **repeated its own retired mistake under a new name**: the "closure register" was an
+uncosted chore, exactly the defect that killed `SCC.5`. Draft Three's retired `SCC.5` entry now
+records that re-reading it is what caught the repeat — which is the argument for keeping retired
+numbers legible instead of deleting them.
+
+**And it drifted off the brief while fixing the demotion.** Draft Two kept the player important by
+giving them a *judgement* job instead of the hands job Panda's brief actually named; loading and
+repair measured 0% and ~3% of late-game activity. Round 2 caught it, Draft Three made them 21% and
+19%, and — the part worth imitating — stated the one substitution it owns out loud rather than
+smoothing it: loading means provisioning (40-round drums from a rack), not per-round feeding,
+because per-round feeding is the rate contest `SCC.5` died of.
+
+**Implementation found what review missed.** Two full critique rounds passed over a sound section
+that never names an alert tone, while a claim forbids alerts carried by hue alone. Building the
+sounds surfaced it in an afternoon. `soundboard.html` sounds the annunciator's own ballast relay at
+the specified flash rhythm rather than inventing the game's one non-diegetic beep, and the gap is
+recorded as an open item (`SCC.O1`) instead of quietly patched. Its `OfflineAudioContext` self-test
+(144/144) also caught a lookahead scheduler that worked live and scheduled *nothing* in an offline
+render — five layers at a flat 0.0000 peak. Generalised into `musing-tech-notes.md`: audio can fail
+silently, so a synthesis page needs a headless test that asserts its silences too.
+
+**Two costs worth recording honestly.** First, the authoring contract's palette failed WCAG AA
+**twice** — `--ink3` at 4.29:1, then `--lamp`/`--phos` at 3.63:1 and 4.42:1 — and both failures
+were the *contract's*, not any author's, so they propagated until a critic measured them. Amended
+twice; earlier drafts keep the failing values as a record. Second, a word-count band the
+orchestrator invented (~2,500–4,000) cost two authors multiple whole-document compression passes
+before it was released as advisory: Draft One burned four passes and still missed it, and Draft Two
+had to be told to *restore* content it had cut only to chase the number. The lesson is in the
+contract now — judge a section by whether a reader would skip it, never against a budget — and the
+general form is in the orchestrator's memory: suspect any constraint the orchestrator invented
+rather than the task requiring.
+
+Draft Three stands at 10,009 body words, twice Draft Two's, with §6 named as the split point for a
+hypothetical fourth draft rather than trimmed under pressure. Round 2 filed no length finding and
+round 1's length rejection was upheld, so that is a stated structural choice.
+
 ## 2026-08-10 — Crokinole: four chosen boards, a polygon zone kind, and two "defining traits" that turned out to be geometrically impossible
 
 The picket board's four placeholder layouts (`lane-24x40`, `arena-30x30`, `sidewinder-36x22`,

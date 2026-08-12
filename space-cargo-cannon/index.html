@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space Cargo Cannon — one GDD, three times over</title>
+<meta name="description" content="A relaxing incremental played inside a windowless cargo pod
+— and an experiment in review: one game design document written three times, an honest first
+attempt then two rewrites under a form critic and a function critic, with all three drafts and
+all four critique reports kept side by side.">
+<style>
+  /* Tokens: the SCC identity palette, with both round-2 amendments applied
+     (light --lamp #a94f15 = 4.66:1, --phos #1d7460 = 4.78:1 against --ground). */
+  :root{
+    --ground:#e9edeb; --surface:#f5f7f5; --line:#ccd3d0; --line2:#adb8b4;
+    --ink:#1e2422; --ink2:#3f4a47; --ink3:#5f6a67;
+    --lamp:#a94f15; --phos:#1d7460; --warn:#a8452f;
+    --lamp-wash:rgba(169,79,21,.07); --phos-wash:rgba(29,116,96,.07);
+    --warn-wash:rgba(168,69,47,.07);
+    --sans:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
+    --mono:'Cascadia Code',Consolas,'SF Mono',ui-monospace,monospace;
+    --serif:'Iowan Old Style','Palatino Linotype',Georgia,serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ground:#0b0f0e; --surface:#121817; --line:#232c2a; --line2:#3a4644;
+      --ink:#dfe7e3; --ink2:#aab5b1; --ink3:#808d88;
+      --lamp:#ff9a4d; --phos:#55c99f; --warn:#ff8a70;
+      --lamp-wash:rgba(255,154,77,.06); --phos-wash:rgba(85,201,159,.06);
+      --warn-wash:rgba(255,138,112,.06);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto} }
+  body{
+    margin:0; min-height:100vh; background:var(--ground); color:var(--ink);
+    font:16.5px/1.68 var(--sans);
+    background-image:
+      radial-gradient(44% 36% at 96% 0%, var(--lamp-wash), transparent 70%),
+      radial-gradient(46% 40% at 2% 92%, var(--phos-wash), transparent 70%);
+  }
+  .wrap{max-width:900px; margin-inline:auto;
+    padding:clamp(30px,7vh,72px) clamp(18px,5vw,46px) 24px}
+  a{color:var(--lamp)}
+  a:hover{color:var(--ink)}
+  a:focus-visible{outline:2px solid var(--lamp); outline-offset:2px; border-radius:2px}
+  code{font-family:var(--mono); font-size:.9em; color:var(--ink2)}
+  .m{font-family:var(--mono); font-size:.9em; color:var(--phos); font-weight:600;
+    white-space:nowrap}
+  b{color:var(--ink)}
+
+  .eyebrow{font:700 11.5px/1.5 var(--sans); letter-spacing:.2em; text-transform:uppercase;
+    color:var(--ink3); margin:0 0 14px}
+  .eyebrow b{color:var(--lamp)}
+  h1{font:700 clamp(32px,6vw,56px)/1.04 var(--sans); letter-spacing:-.028em; margin:0 0 10px}
+  h1 .dim{color:var(--ink3); font-weight:400}
+  .sub{font-size:clamp(16px,2.2vw,19.5px); color:var(--ink2); max-width:62ch; margin:14px 0 0}
+  h2{font:700 clamp(20px,2.7vw,25px)/1.2 var(--sans); letter-spacing:-.018em;
+    margin:44px 0 6px}
+  h2 .num{display:block; font:700 11px/1.6 var(--sans); letter-spacing:.2em;
+    text-transform:uppercase; color:var(--ink3); margin-bottom:4px}
+  .lede{margin:8px 0 0; color:var(--ink2); max-width:70ch; font-size:15.5px}
+
+  /* start-here bar */
+  .start{margin:26px 0 6px; background:var(--surface); border:1px solid var(--line2);
+    border-left:4px solid var(--lamp); border-radius:0 4px 4px 0; padding:15px 19px 13px;
+    max-width:74ch}
+  .start p{margin:0; font-size:15.5px; color:var(--ink2)}
+  .start .lbl{margin:0 0 6px; font:700 10.5px/1.5 var(--sans); letter-spacing:.18em;
+    text-transform:uppercase; color:var(--ink3)}
+
+  /* the chain */
+  .chain{display:grid; gap:8px; margin:20px 0 4px}
+  .turn{display:grid; grid-template-columns:132px 1fr; gap:16px; align-items:start;
+    background:var(--surface); border:1px solid var(--line); border-radius:4px;
+    padding:12px 16px}
+  @media (max-width:600px){ .turn{grid-template-columns:1fr; gap:4px} }
+  .turn .ph{font:700 12px/1.45 var(--mono); color:var(--lamp); letter-spacing:.03em}
+  .turn .ph em{display:block; font:600 10.5px/1.6 var(--mono); font-style:normal;
+    letter-spacing:.04em; color:var(--ink3)}
+  .turn p{margin:0; font-size:15px; color:var(--ink2)}
+  .turn.crit .ph{color:var(--phos)}
+
+  /* cards */
+  .cards{display:grid; gap:14px; margin:22px 0 4px}
+  a.card{display:block; text-decoration:none; color:inherit; background:var(--surface);
+    border:1px solid var(--line); border-radius:4px; border-top:3px solid var(--line2);
+    padding:18px 21px 16px; transition:border-color .15s ease, transform .15s ease}
+  a.card:hover{border-color:var(--line2); transform:translateY(-1px)}
+  a.card:focus-visible{outline:2px solid var(--lamp); outline-offset:3px}
+  a.card.standing{border-top-color:var(--lamp)}
+  a.card.crit{border-top-color:var(--warn)}
+  a.card.snd{border-top-color:var(--phos)}
+  .no{font:700 10.5px/1.6 var(--mono); letter-spacing:.15em; text-transform:uppercase;
+    color:var(--ink3)}
+  a.card h3{font:700 clamp(19px,2.5vw,22.5px)/1.24 var(--sans); margin:6px 0 6px;
+    letter-spacing:-.015em}
+  a.card h3 .arrow{color:var(--ink3); font-weight:400}
+  a.card .why{display:block; margin:0 0 8px; font:italic 15px/1.6 var(--serif);
+    color:var(--ink3)}
+  a.card p{margin:0; font-size:15px; color:var(--ink2); max-width:66ch}
+  a.card .facts{display:block; margin-top:10px; font:600 12px/1.8 var(--mono);
+    color:var(--ink3)}
+  .flag{display:inline-block; margin-left:9px; font:700 9.5px/1.6 var(--mono);
+    letter-spacing:.1em; text-transform:uppercase; color:var(--lamp);
+    border:1px solid var(--lamp); border-radius:3px; padding:1px 6px; vertical-align:3px}
+
+  /* findings-of-the-exercise list */
+  .found{margin:18px 0 0; padding:0; list-style:none; display:grid; gap:11px}
+  .found li{border-left:2px solid var(--line2); padding:2px 0 2px 15px; max-width:74ch;
+    font-size:15.5px; color:var(--ink2)}
+  .found li b{color:var(--ink)}
+  .found li.warn{border-left-color:var(--warn)}
+  .found li.lamp{border-left-color:var(--lamp)}
+  .found li.phos{border-left-color:var(--phos)}
+
+  .foot{margin-top:46px; border-top:1px solid var(--line); padding-top:18px;
+    font:13px/1.9 var(--sans); color:var(--ink3); max-width:76ch}
+  .foot p{margin:0 0 10px}
+  .foot a{color:var(--ink2)}
+
+  /* ————————————————— breadcrumb ————————————————— */
+  .crumbs{margin:0 0 1.6rem; font:500 .92rem/1.5 var(--sans)}
+  .crumbs ol{list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap;
+    align-items:center}
+  .crumbs li{display:flex; align-items:center; min-height:34px}
+  .crumbs li + li::before{content:"\203A"; margin:0 .1rem; color:var(--line2);
+    user-select:none}
+  .crumbs a{color:var(--lamp); text-decoration:none; padding:.4rem .3rem; border-radius:3px}
+  .crumbs a:hover{text-decoration:underline}
+  .crumbs a:focus-visible{outline:2px solid var(--lamp); outline-offset:2px}
+  .crumbs [aria-current="page"]{color:var(--ink3); padding:.4rem .3rem}
+  @media (max-width:420px){ .crumbs{font-size:.86rem} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <ol>
+      <li><a href="https://spiffy-panda.github.io/">Panda's Portfolio</a></li>
+      <li><a href="../../index.html">Game Design Musings</a></li>
+      <li><span aria-current="page">Space Cargo Cannon (SCC)</span></li>
+    </ol>
+  </nav>
+
+  <p class="eyebrow"><b>SCC</b> · one document, three times over · five pages, no build</p>
+  <h1>Space Cargo <span class="dim">Cannon</span></h1>
+  <p class="sub">A relaxing incremental about riding a windowless cargo can between stations,
+  breaking rocks you will never see, and keeping a very small room in very good order. And,
+  more than that: an experiment in what two rounds of honest review actually do to a game
+  design document.</p>
+
+  <div class="start">
+    <p class="lbl">If you read one page</p>
+    <p>Read <a href="gdd-v3.html"><b>Draft Three</b></a>. It is the version that stands, and
+    it is the only one that is right. Read <a href="gdd-v1.html">Draft One</a> next if you
+    want to see what a sincere first attempt leaves behind — its author was told explicitly
+    not to plant flaws, so its weaknesses are the real ones — and
+    <a href="critiques.html">the critiques</a> if you want to see the arithmetic that took it
+    apart.</p>
+  </div>
+
+  <h2><span class="num">The exercise</span>The same document, written three times</h2>
+  <p class="lede">One author wrote a game design document as if it were final. Two critics
+  read it — one on <b>form</b> (layout, readability, information architecture), one on
+  <b>function</b> (the game design itself). The author rewrote it. The same two critics read
+  the rewrite, and also audited every disposition the author claimed to have made. The author
+  rewrote it once more. Author → 2 critics → author → 2 critics → author. Nothing was
+  superseded, nothing was patched after the fact: all three drafts are on this page unedited,
+  because the drift between them is the artifact.</p>
+
+  <div class="chain">
+    <div class="turn">
+      <span class="ph">DRAFT ONE<em>3,478-word body</em></span>
+      <p>An honest attempt at a final GDD: the console, the epistemic loop, the repair
+      economy, fourteen numbered claims, seventeen references. Its central promise —
+      that being promoted out of the trigger is a promotion — rests on
+      <span class="m">SCC.5</span>, a flat 18% hand-feeding bonus.</p>
+    </div>
+    <div class="turn crit">
+      <span class="ph">ROUND ONE<em>FRM.1–17 · FUN.1–18</em></span>
+      <p>The function critic recomputes <span class="m">SCC.5</span> from the document's own
+      two tables: the player's hands are worth 9% of throughput at the first rank and
+      <b>1.5%</b> at the last — and the document puts that number on a readout on the cabin
+      wall. The form critic finds the page numbers thirty-seven things and makes none of them
+      linkable, in a document whose whole purpose is to be cited by handle.</p>
+    </div>
+    <div class="turn">
+      <span class="ph">DRAFT TWO<em>5,152-word body</em></span>
+      <p><span class="m">SCC.5</span> is <b>retired</b> outright — the number permanently
+      spent, never reused — and the arithmetic that killed it is reproduced in the dead
+      claim's own body. Everything becomes addressable. A new mechanism gives the player one
+      belief that feeds every tube, so influence multiplies with tube count instead of
+      dividing by it.</p>
+    </div>
+    <div class="turn crit">
+      <span class="ph">ROUND TWO<em>FRM.18–30 · FUN.19–33</em></span>
+      <p>The repair is rhetorical in two places and the critics find both. The flattering new
+      figure (a judgement share falling 65% → 45%) is an <b>input typed in and presented as a
+      derivation</b>. And the mechanism's residual human job is an uncosted freshness chore —
+      the same defect that killed <span class="m">SCC.5</span>, under a new name. The form
+      critic also audits the author's honesty and finds three dispositions marked "Accepted"
+      where the yardstick had quietly moved.</p>
+    </div>
+    <div class="turn">
+      <span class="ph">DRAFT THREE<em>10,009-word body</em></span>
+      <p>The invalid comparison is <b>withdrawn</b> rather than restated, and the figure is
+      derived from six named channels that actually sum. The chore becomes an accuracy
+      judgement with a stated hands cost. Loading and repair — the two verbs the original
+      brief asked for — go from 0% and ~3% of late-game activity to <b>21%</b> and
+      <b>19%</b>. Twenty-five live claims, twenty-two references, and every printed figure
+      measured rather than asserted.</p>
+    </div>
+  </div>
+
+  <h2><span class="num">The pages</span>Five things to open</h2>
+
+  <div class="cards">
+    <a class="card" href="gdd-v1.html">
+      <span class="no">I · the honest attempt</span>
+      <h3>Draft One <span class="arrow">→</span></h3>
+      <span class="why">what a good first pass actually leaves behind</span>
+      <p>Written as if final, by an author told not to plant flaws. It is a genuinely strong
+      document for two thirds of its length — and then it hands the shooting to a machine and
+      offers the player an 18% rate bonus as compensation. Kept exactly as filed, including
+      the palette values that were later found to fail WCAG AA.</p>
+      <span class="facts">14 claims · 17 references · SCC.1–SCC.14</span>
+    </a>
+
+    <a class="card" href="gdd-v2.html">
+      <span class="no">II · the rewrite under round one</span>
+      <h3>Draft Two <span class="arrow">→</span></h3>
+      <span class="why">the right call made cleanly, then oversold</span>
+      <p>The same document rebuilt under thirty-five findings. It retires its own central
+      claim instead of quietly renumbering it, which is the most credible thing in the whole
+      chain; it also measures itself with instruments it chose, which is the failure mode of
+      every second draft. Both halves are legible side by side.</p>
+      <span class="facts">21 claim numbers, 1 retired · 20 references · 35 dispositions</span>
+    </a>
+
+    <a class="card standing" href="gdd-v3.html">
+      <span class="no">III · the standing version</span>
+      <h3>Draft Three <span class="flag">standing</span> <span class="arrow">→</span></h3>
+      <span class="why">start here — the only one that is right</span>
+      <p>The version that answers round two: the unimplementable mechanism deleted rather
+      than restated, the laundered figure withdrawn, three round-1 dispositions re-graded as
+      partial with the moved goalpost named out loud, and the player's hands doing the two
+      jobs the brief actually asked for. It also states what it still owes.</p>
+      <span class="facts">25 live claims · 22 references · every figure measured</span>
+    </a>
+
+    <a class="card crit" href="critiques.html">
+      <span class="no">the review · all four reports</span>
+      <h3>The Critiques <span class="arrow">→</span></h3>
+      <span class="why">the arithmetic, unedited</span>
+      <p>All four reports reproduced word for word — sixty-three findings, every one a
+      permalink, severity on the outside. The most useful pages are round two's audit tables,
+      where each critic grades every earlier finding <i>verified / partial / rejection sound /
+      regressed</i> and checks whether the rewrite did what it claimed. That is where the
+      moved goalposts were caught.</p>
+      <span class="facts">FRM.1–FRM.30 · FUN.1–FUN.33 · 2 rounds × 2 critics</span>
+    </a>
+
+    <a class="card snd" href="soundboard.html">
+      <span class="no">the machine · synthesised</span>
+      <h3>The Soundboard <span class="arrow">→</span></h3>
+      <span class="why">the can, synthesised</span>
+      <p>The document says sound is the second half of the sensor suite and then asks you to
+      take that on trust. This page does not: it is a from-scratch synthesis engine for every
+      sound Draft Three names — 44 of them, each with its states — plus the continuous
+      ambience of one nominal eleven-minute transit, seeded so a given run repeats. No
+      samples, no audio files; just oscillators, generated noise and a room impulse response
+      for a 2.4 × 3.1 × 2.0 m box. It also synthesises the four silences the design commits
+      to, and a headless self-test that asserts them.</p>
+      <span class="facts">44 sounds, 128 states · 11 ambient layers · 144/144 self-test</span>
+    </a>
+  </div>
+
+  <h2><span class="num">What the exercise found</span>Five things worth the trip</h2>
+  <ul class="found">
+    <li class="warn"><b>The pitch's central idea was arithmetically a demotion, and the
+    document proved it itself.</b> Nobody had to import an outside number: two of Draft One's
+    own tables, multiplied together, take the player's hands from 9% of throughput to 1.5%
+    along a ladder the document calls promotion. <span class="m">SCC.5</span> was retired and
+    its number never reused.</li>
+    <li class="lamp"><b>A critic auditing the author's dispositions caught a laundered
+    goalpost.</b> Draft Two answered the fatal 9% → 1.5% with a friendlier 65% → 45% — but
+    the first pair was derived from published tables and the second was a target typed in and
+    presented as a result. Comparing them was comparing a measurement with a wish. Draft
+    Three withdraws the comparison and derives the figure from six named channels that
+    sum.</li>
+    <li class="warn"><b>The retired mistake tried to come back under a new name.</b> Draft
+    Two's "closure register" was an uncosted freshness chore — a flat quantity with no skill
+    ceiling, which is exactly the defect that killed <span class="m">SCC.5</span>. It was
+    caught because a critic re-read the dead claim. Draft Three's
+    <span class="m">SCC.5</span> entry now records that.</li>
+    <li class="lamp"><b>The fix had drifted off the brief, quietly.</b> Draft Two kept the
+    player important by giving them a <i>judgement</i> job where the brief asked for a
+    <i>hands</i> job: loading and repair measured 0% and ~3% of late-game activity. Draft
+    Three makes them 21% and 19%, and states the one substitution it owns out loud.</li>
+    <li class="phos"><b>Implementation found a hole two rounds of review missed.</b> Building
+    the soundboard turned up a design gap neither critic saw: a claim forbids hue-only
+    alerts, and no alert tone is named anywhere in the document. Nothing was retrofitted to
+    hide it — it is an open item, and it is the strongest argument in this musing for
+    building a piece of a design before believing the document.</li>
+  </ul>
+
+  <div class="foot">
+    <p>Every page here opens straight from disk — no server, no dependencies, no build — and
+    carries its own light and dark themes. Handles are append-only across the whole set and
+    nothing ever renumbers: <code>SCC.n</code> design claims
+    (<code>SCC.5</code> retired and permanently spent), <code>FRM.n</code> form findings,
+    <code>FUN.n</code> function findings, <code>REF.n</code> references,
+    <code>SND.n</code> and <code>BED.n</code> for the soundboard's catalogue and ambient
+    layers. Click any handle to get its permalink.</p>
+    <p>The palette below the pages changed twice mid-chain, both times because a critic
+    measured it: light-mode <code>--ink3</code> after round one, then
+    <code>--lamp</code> and <code>--phos</code> after round two. Both failures came from the
+    shared authoring brief rather than from any one author, and the earlier drafts keep the
+    failing values rather than being retouched — an honest record beats a clean one.</p>
+    <p>Neighbouring musings: <a href="../logical-magic/index.html">Logical Magic</a> and
+    <a href="../thaumodynamics/index.html">Thaumodynamics</a>, both invented systems audited
+    to the stroke.</p>
+  </div>
+
+</div>
+</body>
+</html>
