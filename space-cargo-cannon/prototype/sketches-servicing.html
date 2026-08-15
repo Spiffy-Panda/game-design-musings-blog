@@ -1,0 +1,2238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space Cargo Cannon — servicing mechanisms, three sketches</title>
+<meta name="description" content="Draughtsman's sketches for three physical servicing mechanisms inside the 2.4 x 3.1 x 2.0 m cargo pod: the seam welder and hull cracks, the overhead PD breech heads with clip eject, and the clip carousel.">
+<style>
+  /* ── page chrome: follows the reader's colour scheme ───────────────────────
+     The SKETCH PLATES do not. Like the room itself, they are a windowless pod
+     lit by one dimmed amber lamp, so they are dark at noon. ─────────────────*/
+  :root{
+    --ground:#e9edeb; --surface:#f5f7f5; --line:#ccd3d0; --line2:#adb8b4;
+    --ink:#1e2422; --ink2:#3f4a47; --ink3:#5f6a67;
+    --lamp:#a94f15; --phos:#1d7460; --warn:#a8452f;
+    --lamp-wash:rgba(169,79,21,.07); --phos-wash:rgba(29,116,96,.07);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ground:#0b0f0e; --surface:#121817; --line:#232c2a; --line2:#3a4644;
+      --ink:#dfe7e3; --ink2:#aab5b1; --ink3:#808d88;
+      --lamp:#ff9a4d; --phos:#55c99f; --warn:#ff8a70;
+      --lamp-wash:rgba(255,154,77,.06); --phos-wash:rgba(85,201,159,.06);
+    }
+  }
+  /* ── the sketch palette: constant, warm, dark ───────────────────────────── */
+  :root{
+    --s-bg:#15110e; --s-bg2:#1d1815; --s-grid:#2b2320;
+    --s-ink:#e6ddd3; --s-ink2:#a99e92; --s-ink3:#7b7169; --s-ink4:#554d47;
+    --s-lamp:#ff9a4d; --s-phos:#55c99f; --s-warn:#ff8a70;
+    --sans:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
+    --mono:'Cascadia Code',Consolas,'SF Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--ground); color:var(--ink); font:16px/1.6 var(--sans);
+    background-image:
+      radial-gradient(44% 36% at 96% 0%, var(--lamp-wash), transparent 70%),
+      radial-gradient(46% 40% at 2% 92%, var(--phos-wash), transparent 70%);}
+  a{color:var(--lamp)} a:hover{color:var(--ink)}
+  .wrap{max-width:1180px; margin-inline:auto; padding:22px clamp(14px,3vw,28px) 56px}
+  .back{display:inline-block; font:600 .92rem/1.5 var(--sans); padding:6px 2px; color:var(--lamp);
+    text-decoration:none}
+  .eyebrow{font:700 11px/1.5 var(--sans); letter-spacing:.2em; text-transform:uppercase;
+    color:var(--ink3); margin:14px 0 8px}
+  .eyebrow b{color:var(--lamp)}
+  h1{font:700 clamp(25px,4.2vw,40px)/1.08 var(--sans); letter-spacing:-.025em; margin:0 0 8px}
+  h1 .dim{color:var(--ink3); font-weight:400}
+  h2{font:700 clamp(19px,2.6vw,26px)/1.2 var(--sans); letter-spacing:-.015em;
+    margin:52px 0 4px; padding-top:22px; border-top:1px solid var(--line)}
+  h2 .n{color:var(--lamp); font-family:var(--mono); font-size:.72em; margin-right:.5em}
+  h3{font:700 12px/1.5 var(--sans); letter-spacing:.16em; text-transform:uppercase;
+    color:var(--ink3); margin:34px 0 10px}
+  .sub{color:var(--ink2); max-width:80ch; margin:8px 0 0; font-size:15.5px}
+  .sub b{color:var(--ink)}
+  p{max-width:80ch}
+  .m{font-family:var(--mono); font-size:.9em; color:var(--phos); font-weight:600}
+  .k{font-family:var(--mono); font-size:.9em; color:var(--lamp); font-weight:600}
+
+  .flags{margin:18px 0 0; display:grid; gap:9px}
+  .flags div{border-left:3px solid var(--line2); padding:3px 0 3px 13px; max-width:88ch;
+    font-size:14.5px; color:var(--ink2)}
+  .flags div b{color:var(--ink)}
+  .flags div.lamp{border-left-color:var(--lamp)}
+  .flags div.phos{border-left-color:var(--phos)}
+  .flags div.warn{border-left-color:var(--warn)}
+
+  /* ── a sketch plate ─────────────────────────────────────────────────────── */
+  figure.plate{margin:0 0 26px; background:var(--s-bg); border:1px solid #2e2622;
+    border-radius:5px; overflow:hidden;
+    box-shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 10px 24px -18px rgba(0,0,0,.9)}
+  figure.plate > svg{display:block; width:100%; height:auto}
+  figure.plate figcaption{border-top:1px solid #2e2622; padding:11px 15px 13px;
+    font:13.4px/1.62 var(--sans); color:#a99e92; background:#191411}
+  figure.plate figcaption b{color:#e6ddd3; font-weight:600}
+  figure.plate figcaption .tag{display:inline-block; font:700 9.5px/1.5 var(--mono);
+    letter-spacing:.14em; padding:1px 6px; border-radius:2px; margin-right:8px;
+    vertical-align:1px}
+  figure.plate figcaption .tag.dec{color:#0f0c0a; background:#ff9a4d}
+  figure.plate figcaption .tag.opn{color:#0f0c0a; background:#55c99f}
+  figure.plate figcaption p{margin:0 0 7px; max-width:none}
+  figure.plate figcaption p:last-child{margin-bottom:0}
+
+  .grid2{display:grid; gap:26px; grid-template-columns:1fr}
+  @media (min-width:900px){ .grid2{grid-template-columns:1fr 1fr} }
+
+  /* ── SVG drawing conventions ────────────────────────────────────────────── */
+  /* NOTE: the fill:none below is scoped with :not([fill]) on purpose. A class
+     rule beats a presentation attribute, so a bare `.ln{fill:none}` would have
+     silently killed every fill="…" and every section hatch on the page. */
+  svg .ln:not([fill]),    svg .ln2:not([fill]),   svg .ln3:not([fill]),
+  svg .ghost:not([fill]), svg .cl:not([fill]),    svg .hid:not([fill]),
+  svg .dimln:not([fill]), svg .lead:not([fill]),  svg .amb:not([fill]),
+  svg .amb2:not([fill]),  svg .wrn:not([fill])                {fill:none}
+  svg .ln    {stroke:var(--s-ink);  stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round}
+  svg .ln2   {stroke:var(--s-ink2); stroke-width:1.15;stroke-linecap:round; stroke-linejoin:round}
+  svg .ln3   {stroke:var(--s-ink3); stroke-width:.85; stroke-linecap:round; stroke-linejoin:round}
+  svg .ghost {stroke:var(--s-ink4); stroke-width:1;   stroke-dasharray:5 4}
+  svg .cl    {stroke:var(--s-ink4); stroke-width:.8;  stroke-dasharray:14 4 2 4}
+  svg .hid   {stroke:var(--s-ink3); stroke-width:.9;  stroke-dasharray:4 3.5; opacity:.8}
+  svg .dimln {stroke:var(--s-phos); stroke-width:.75; opacity:.85}
+  svg .lead  {stroke:var(--s-ink3); stroke-width:.75}
+  svg .amb   {stroke:var(--s-lamp); stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round}
+  svg .amb2  {stroke:var(--s-lamp); stroke-width:1;   opacity:.75}
+  svg .wrn   {stroke:var(--s-warn); stroke-width:1.4; stroke-linecap:round}
+  svg .fillA {fill:var(--s-bg2)}
+  svg .fillB {fill:#241d19}
+  svg text   {font-family:var(--mono); fill:var(--s-ink2)}
+  svg .t     {font-size:9px; font-weight:600; letter-spacing:.075em; fill:var(--s-ink2)}
+  svg .ts    {font-size:7.6px; font-weight:600; letter-spacing:.07em; fill:var(--s-ink3)}
+  svg .tb    {font-size:10.5px; font-weight:700; letter-spacing:.1em; fill:var(--s-ink)}
+  svg .tn    {font-size:9.5px; font-weight:700; fill:var(--s-lamp)}
+  svg .td    {font-size:8.2px; font-weight:600; letter-spacing:.05em; fill:var(--s-phos)}
+  svg .tw    {font-size:8.6px; font-weight:700; letter-spacing:.07em; fill:var(--s-warn)}
+  svg .ttl   {font-size:11px; font-weight:700; letter-spacing:.19em; fill:var(--s-lamp)}
+  svg .bub   {fill:#15110e; stroke:var(--s-lamp); stroke-width:1}
+
+  .note{margin:26px 0 0; background:var(--surface); border:1px solid var(--line);
+    border-radius:4px; padding:14px 16px; font-size:14.4px; color:var(--ink2); max-width:88ch}
+  .note b{color:var(--ink)}
+  ul.q{margin:10px 0 0; padding-left:0; list-style:none; max-width:88ch}
+  ul.q li{margin:0 0 11px; padding-left:56px; position:relative; font-size:14.6px; color:var(--ink2)}
+  ul.q li b{color:var(--ink)}
+  ul.q li span.h{position:absolute; left:0; top:1px; font:700 10px/1.7 var(--mono);
+    letter-spacing:.08em; color:var(--lamp)}
+  .foot{margin-top:38px; border-top:1px solid var(--line); padding-top:16px;
+    font:13.5px/1.85 var(--sans); color:var(--ink3); max-width:88ch}
+  .foot b{color:var(--ink2)}
+</style>
+</head>
+<body>
+
+<!-- ═══ shared drawing defs: hatches, arrowheads, glows ═══════════════════════
+     One hidden SVG carries every paint server. Pattern and marker references
+     are document-scoped, so every plate below can point at these by id. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse">
+    <path d="M16 0 L0 0 0 16" fill="none" stroke="#2b2320" stroke-width=".6"/>
+  </pattern>
+  <pattern id="gridF" width="80" height="80" patternUnits="userSpaceOnUse">
+    <path d="M80 0 L0 0 0 80" fill="none" stroke="#332a26" stroke-width=".8"/>
+  </pattern>
+  <!-- section hatch, three angles so adjacent cut parts read as separate -->
+  <pattern id="hR" width="6.5" height="6.5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <line x1="0" y1="0" x2="0" y2="6.5" stroke="#8d8177" stroke-width=".85"/></pattern>
+  <pattern id="hL" width="6.5" height="6.5" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+    <line x1="0" y1="0" x2="0" y2="6.5" stroke="#8d8177" stroke-width=".85"/></pattern>
+  <pattern id="hD" width="4.2" height="4.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <rect width="4.2" height="4.2" fill="#241d19"/>
+    <line x1="0" y1="0" x2="0" y2="4.2" stroke="#9c8f83" stroke-width=".9"/></pattern>
+  <pattern id="hV" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(75)">
+    <line x1="0" y1="0" x2="0" y2="9" stroke="#6a615a" stroke-width=".8"/></pattern>
+  <pattern id="hX" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <line x1="0" y1="0" x2="0" y2="6" stroke="#6a615a" stroke-width=".7"/>
+    <line x1="0" y1="0" x2="6" y2="0" stroke="#6a615a" stroke-width=".7"/></pattern>
+  <pattern id="stip" width="7" height="7" patternUnits="userSpaceOnUse">
+    <circle cx="1.6" cy="1.6" r=".85" fill="#6f645c"/>
+    <circle cx="5.1" cy="4.9" r=".85" fill="#6f645c"/></pattern>
+
+  <marker id="ah" viewBox="0 0 8 6" refX="7.2" refY="3" markerWidth="7.5" markerHeight="6"
+          orient="auto-start-reverse"><path d="M0 0 L8 3 L0 6 z" fill="#7b7169"/></marker>
+  <marker id="ahA" viewBox="0 0 8 6" refX="7.2" refY="3" markerWidth="7.5" markerHeight="6"
+          orient="auto-start-reverse"><path d="M0 0 L8 3 L0 6 z" fill="#ff9a4d"/></marker>
+  <marker id="ahP" viewBox="0 0 8 6" refX="7.2" refY="3" markerWidth="6.6" markerHeight="5.4"
+          orient="auto-start-reverse"><path d="M0 0 L8 3 L0 6 z" fill="#55c99f"/></marker>
+  <marker id="ahW" viewBox="0 0 8 6" refX="7.2" refY="3" markerWidth="7.5" markerHeight="6"
+          orient="auto-start-reverse"><path d="M0 0 L8 3 L0 6 z" fill="#ff8a70"/></marker>
+  <marker id="tik" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="6" markerHeight="6"
+          orient="auto"><line x1="1.4" y1="5.4" x2="4.6" y2=".6" stroke="#55c99f" stroke-width="1"/></marker>
+  <marker id="dot" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="5" markerHeight="5">
+    <circle cx="3" cy="3" r="1.9" fill="#7b7169"/></marker>
+
+  <radialGradient id="glowA" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#ffd0a0" stop-opacity=".85"/>
+    <stop offset="42%" stop-color="#ff9a4d" stop-opacity=".33"/>
+    <stop offset="100%" stop-color="#ff9a4d" stop-opacity="0"/></radialGradient>
+  <radialGradient id="glowV" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#dff0ea" stop-opacity=".5"/>
+    <stop offset="100%" stop-color="#dff0ea" stop-opacity="0"/></radialGradient>
+  <radialGradient id="lampWash" cx="76%" cy="8%" r="86%">
+    <stop offset="0%" stop-color="#ff9a4d" stop-opacity=".085"/>
+    <stop offset="100%" stop-color="#ff9a4d" stop-opacity="0"/></radialGradient>
+  <linearGradient id="heat" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0%" stop-color="#ff9a4d" stop-opacity="0"/>
+    <stop offset="50%" stop-color="#ff9a4d" stop-opacity=".2"/>
+    <stop offset="100%" stop-color="#ff9a4d" stop-opacity="0"/></linearGradient>
+</defs></svg>
+
+<div class="wrap">
+
+  <a class="back" href="./index.html">&larr; SCC prototypes</a>
+
+  <p class="eyebrow">Design sketch &middot; <b>servicing mechanisms</b> &middot; proposals, not art</p>
+  <h1>Three things you get out of the chair for <span class="dim">— welder, breech, carousel</span></h1>
+
+  <p class="sub">Three physical mechanisms for the inside of the pod, drawn rather than specified.
+  They are one set, not three features: each replaces a button that currently stands in for an act.
+  <b>The welder</b> replaces <span class="k">PATCH A PLATE</span> — hull damage stops being a number
+  and becomes a crack on a named surface that you walk to and close. <b>The overhead breech heads</b>
+  replace an abstract reload — the guns are outside, so you service them through the ceiling, and the
+  spent clip leaves the machine into your hand. <b>The carousel</b> is where the fresh clips come
+  from, and it exists to keep a person in the loop: it presents, it does not load.</p>
+
+  <p class="sub">The room is fixed and everything here is measured against it:
+  <span class="m">2.400 &times; 3.100 &times; 2.000 m</span>, octagonal section, <span class="m">0.420</span>
+  chamfer, one seat facing forward, seated eye at <span class="m">1.160</span>, comfortable seated
+  reach <span class="m">0.750</span>. Every dimension on these plates is in metres and consistent
+  with those. Where the geometry says a thing cannot be done from the chair, the drawing says so
+  rather than shrinking the room to be polite.</p>
+
+  <div class="flags">
+    <div class="lamp"><b>Draw first, decide second.</b> Each plate carries a caption in two halves:
+    what the drawing <b>decides</b>, and what it deliberately <b>leaves open</b>. Nothing here is
+    settled by being drawn nicely.</div>
+    <div class="phos"><b>Palette is the room's, not the page's.</b> Warm greys on a dark ground,
+    amber for the human things, phosphor green for the machine things and for every dimension,
+    red kept for faults. The plates stay dark whatever the reader's colour scheme is, for the same
+    reason the pod is dark at noon.</div>
+    <div class="warn"><b>One constraint stated, not solved.</b> The eventual engine target is
+    <b>Box3D</b>, which matters only if it supports three.js out of the box. Nothing on this page is
+    designed around it and no porting work has been done. It is written down here so that it is
+    written down somewhere.</div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       1 — THE WELDER, AND CRACKS IN THE HULL
+       ═══════════════════════════════════════════════════════════════════ -->
+  <h2><span class="n">01</span>The welder, and cracks in the hull</h2>
+  <p class="sub">A rock arrives, and the hull gets a crack <b>somewhere</b> — on the port wall, on the
+  overhead, on the starboard chamfer above the plant. It weeps, and the cabin lamp catches the plume,
+  so you find it by looking rather than by reading a fault line. You take the welder off its bracket,
+  hold the trigger on one end of the crack, and the seam closes at about <span class="m">0.040 m/s</span>
+  toward the other. Let go and it stays where it stopped.</p>
+
+  <figure class="plate">
+    <svg viewBox="0 0 780 420" role="img" aria-label="Transverse section of the pod showing which facets can crack, the welder bracket on the port wall, and the two overhead PD heads.">
+      <rect x="0" y="0" width="780" height="420" fill="var(--s-bg)"/>
+      <rect x="0" y="0" width="780" height="420" fill="url(#grid)" opacity=".55"/>
+      <rect x="0" y="0" width="780" height="420" fill="url(#lampWash)"/>
+      <text class="ttl" x="18" y="26">FIG 1.1 — SECTION A–A, LOOKING FORWARD</text>
+      <text class="ts" x="18" y="40">CUT AT z +0.550 · 125 px = 1.000 m</text>
+
+      <!-- hull plating: outer and inner octagon, cut, hatched -->
+      <path fill="url(#hD)" fill-rule="evenodd" stroke="none"
+        d="M209.2 358 L410.8 358 L468 300.8 L468 149.2 L410.8 92 L209.2 92 L152 149.2 L152 300.8 Z
+           M212.5 350 L407.5 350 L460 297.5 L460 152.5 L407.5 100 L212.5 100 L160 152.5 L160 297.5 Z"/>
+      <path class="ln" d="M209.2 358 L410.8 358 L468 300.8 L468 149.2 L410.8 92 L209.2 92 L152 149.2 L152 300.8 Z"/>
+      <path class="ln" d="M212.5 350 L407.5 350 L460 297.5 L460 152.5 L407.5 100 L212.5 100 L160 152.5 L160 297.5 Z"/>
+
+      <!-- crackable envelope: everything but the deck -->
+      <path class="hid" stroke="var(--s-warn)" opacity=".85"
+        d="M405 344 L454 295 L454 155 L405 106 L215 106 L166 155 L166 295 L215 344"/>
+
+      <!-- deck grating -->
+      <g class="ln3">
+        <line x1="224" y1="342" x2="224" y2="350"/><line x1="244" y1="342" x2="244" y2="350"/>
+        <line x1="264" y1="342" x2="264" y2="350"/><line x1="284" y1="342" x2="284" y2="350"/>
+        <line x1="304" y1="342" x2="304" y2="350"/><line x1="324" y1="342" x2="324" y2="350"/>
+        <line x1="344" y1="342" x2="344" y2="350"/><line x1="364" y1="342" x2="364" y2="350"/>
+        <line x1="384" y1="342" x2="384" y2="350"/>
+      </g>
+      <line class="ln2" x1="212.5" y1="342" x2="407.5" y2="342"/>
+
+      <!-- facet tags, kept tight to the section -->
+      <g class="ts" text-anchor="middle" fill="var(--s-ink3)">
+        <text x="310" y="374">F1 DECK</text>
+        <text x="437" y="336">F2</text>
+        <text x="475" y="228" text-anchor="start">F3 STBD</text>
+        <text x="437" y="126">F4</text>
+        <text x="310" y="86">F5 OVHD</text>
+        <text x="183" y="126">F6</text>
+        <text x="145" y="228" text-anchor="end">F7 PORT</text>
+        <text x="183" y="336">F8</text>
+      </g>
+
+      <!-- crack 1: port wall -->
+      <g>
+        <ellipse cx="166" cy="252" rx="34" ry="30" fill="url(#glowV)"/>
+        <path stroke="#0b0806" stroke-width="3.6" fill="none" stroke-linecap="round"
+          d="M160 228 L167 240 L161 250 L169 262 L162 272 L166 280"/>
+        <path stroke="#a89a8c" stroke-width="1.1" fill="none" stroke-linecap="round"
+          d="M160 228 L167 240 L161 250 L169 262 L162 272 L166 280"/>
+        <path class="ln3" stroke="#cfe6df" opacity=".45"
+          d="M170 252 C184 246 190 236 188 224 M168 266 C182 264 192 256 194 244"/>
+      </g>
+
+      <!-- crack 2: stbd upper chamfer -->
+      <g>
+        <ellipse cx="434" cy="128" rx="28" ry="24" fill="url(#glowV)"/>
+        <path stroke="#0b0806" stroke-width="3.2" fill="none" stroke-linecap="round"
+          d="M448 141 L440 135 L436 125 L427 120 L422 111"/>
+        <path stroke="#a89a8c" stroke-width="1" fill="none" stroke-linecap="round"
+          d="M448 141 L440 135 L436 125 L427 120 L422 111"/>
+      </g>
+
+      <!-- crack 3: overhead, already welded -->
+      <g>
+        <path stroke="#5e564f" stroke-width="7" stroke-linecap="round" fill="none"
+          d="M285 100 L301 104 L319 100 L337 104"/>
+        <path stroke="#d9cdc0" stroke-width="5" stroke-linecap="round" fill="none"
+          stroke-dasharray="1.9 4.4" d="M285 100 L301 104 L319 100 L337 104"/>
+      </g>
+
+      <!-- welder bracket -->
+      <g>
+        <rect class="fillB" x="160" y="204" width="8" height="34" stroke="var(--s-ink)" stroke-width="1.4"/>
+        <circle class="ln" fill="#1f1a16" cx="182" cy="221" r="12"/>
+        <path class="amb" d="M191 212 Q200 221 191 230"/>
+        <path class="amb" d="M173 210 Q166 221 173 232"/>
+      </g>
+
+      <!-- PD heads -->
+      <g>
+        <rect class="fillA" x="247" y="100" width="16" height="25" stroke="var(--s-ink)" stroke-width="1.4"/>
+        <rect class="fillA" x="357" y="100" width="16" height="25" stroke="var(--s-ink)" stroke-width="1.4"/>
+        <line class="ln2" x1="247" y1="120" x2="263" y2="120"/>
+        <line class="ln2" x1="357" y1="120" x2="373" y2="120"/>
+        <text class="ts" x="255" y="140" text-anchor="middle" fill="var(--s-phos)">PD-1</text>
+        <text class="ts" x="365" y="140" text-anchor="middle" fill="var(--s-phos)">PD-2</text>
+      </g>
+
+      <!-- leaders out to the two annotation columns -->
+      <g class="lead">
+        <path marker-end="url(#ah)" d="M152 302 L162 272"/>
+        <path marker-end="url(#ahA)" d="M152 184 L170 212"/>
+        <path marker-end="url(#ah)" d="M530 74 L340 100"/>
+        <path marker-end="url(#ah)" d="M530 122 L376 114"/>
+        <path marker-end="url(#ah)" d="M530 176 L452 140"/>
+        <path marker-end="url(#ahW)" d="M530 246 L456 214"/>
+        <path marker-end="url(#ah)" d="M530 306 L410 340"/>
+      </g>
+
+      <!-- left annotation column -->
+      <g>
+        <text class="t" x="148" y="160" text-anchor="end" fill="var(--s-lamp)">WELDER BRACKET</text>
+        <text class="ts" x="148" y="172" text-anchor="end">PORT WALL, z +0.340</text>
+        <text class="ts" x="148" y="184" text-anchor="end">y 1.050 · FIG 1.2</text>
+        <text class="t" x="148" y="296" text-anchor="end">CRACK · 0.180</text>
+        <text class="ts" x="148" y="308" text-anchor="end">WEEPING · y 0.56…0.98</text>
+        <text class="ts" x="148" y="320" text-anchor="end">FOUND BY THE PLUME</text>
+      </g>
+
+      <!-- right annotation column -->
+      <g>
+        <text class="t" x="536" y="70">OLD BEAD — SEALED LAST TRANSIT</text>
+        <text class="ts" x="536" y="82">SCAR STAYS. STILL BILLED AT THE YARD.</text>
+        <text class="t" x="536" y="118" fill="var(--s-phos)">PD-1 / PD-2 BREECH HEADS</text>
+        <text class="ts" x="536" y="130">DROP 0.200 FROM THE OVERHEAD · SECT 02</text>
+        <text class="t" x="536" y="172">CRACK · 0.095 — STBD UPR CHAMFER</text>
+        <text class="ts" x="536" y="184">ABOVE THE PLANT. AWKWARD, ON PURPOSE.</text>
+        <text class="t" x="536" y="242" fill="var(--s-warn)">CRACKABLE ENVELOPE — 7 OF 8 FACETS</text>
+        <text class="ts" x="536" y="254">EVERY SURFACE YOU CAN SEE AND TOUCH</text>
+        <text class="t" x="536" y="302">DECK GRATING — F1 IS UNDER IT</text>
+        <text class="ts" x="536" y="314">A CRACK HERE WOULD NEVER BE FOUND</text>
+      </g>
+
+      <!-- dimensions -->
+      <g class="dimln">
+        <line x1="152" y1="396" x2="468" y2="396" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+        <line x1="152" y1="362" x2="152" y2="400"/><line x1="468" y1="362" x2="468" y2="400"/>
+        <line x1="500" y1="92" x2="500" y2="358" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+        <line x1="472" y1="92" x2="504" y2="92"/><line x1="472" y1="358" x2="504" y2="358"/>
+        <line x1="212.5" y1="364" x2="407.5" y2="364" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+        <line x1="215" y1="384" x2="164" y2="333"/>
+      </g>
+      <text class="td" x="310" y="410" text-anchor="middle">2.400 OVERALL BEAM</text>
+      <text class="td" x="494" y="228" text-anchor="end">2.000</text>
+      <text class="td" x="310" y="360" text-anchor="middle">1.560 FLAT DECK</text>
+      <text class="td" x="219" y="392">0.420 CHAMFER</text>
+
+      <!-- scale bar -->
+      <g transform="translate(600,372)">
+        <rect x="0" y="0" width="62.5" height="6" fill="var(--s-ink3)"/>
+        <rect x="0" y="0" width="31.25" height="6" fill="var(--s-bg2)" stroke="var(--s-ink3)" stroke-width=".7"/>
+        <text class="ts" x="0" y="20">0</text><text class="ts" x="54" y="20">0.5 m</text>
+      </g>
+    </svg>
+    <figcaption>
+      <p><span class="tag dec">DECIDES</span><b>Cracks have an address.</b> Damage lands on one of
+      the seven facets you can see and touch, at a stated height, and it stays there until you weld
+      it. The deck is excluded because it is under grating — you would never see the plume.</p>
+      <p><span class="tag opn">LEAVES OPEN</span>Whether the deck can crack at all (a leak you cannot
+      see is a different, meaner game), and whether cracks are allowed on facets already carrying
+      fixtures — the port rack and the starboard plant both cover real hull.</p>
+    </figcaption>
+  </figure>
+
+  <figure class="plate">
+    <svg viewBox="0 0 780 410" role="img" aria-label="Elevation of the welder stowed in its spring bracket on the port wall, with a section through one jaw.">
+      <rect x="0" y="0" width="780" height="410" fill="var(--s-bg)"/>
+      <rect x="0" y="0" width="780" height="410" fill="url(#grid)" opacity=".55"/>
+      <text class="ttl" x="18" y="26">FIG 1.2 — BRACKET: ELEVATION + SECTION B–B</text>
+      <text class="ts" x="18" y="40">PORT WALL, LOOKING OUTBOARD · 620 px = 1.000 m</text>
+
+      <!-- wall surface + frame rib at z +0.34 -->
+      <rect x="30" y="96" width="440" height="204" fill="url(#hV)" opacity=".22"/>
+      <line class="ln3" x1="30" y1="96" x2="470" y2="96"/>
+      <line class="ln3" x1="30" y1="300" x2="470" y2="300"/>
+      <rect class="fillB" x="283" y="96" width="34" height="204" stroke="var(--s-ink3)" stroke-width="1"/>
+      <text class="ts" x="300" y="90" text-anchor="middle">FRAME RIB z +0.340</text>
+
+      <!-- base plate -->
+      <rect class="fillA" x="174" y="138" width="211" height="144" stroke="var(--s-ink)" stroke-width="1.7" rx="4"/>
+      <g class="ln3">
+        <circle cx="188" cy="152" r="4"/><circle cx="371" cy="152" r="4"/>
+        <circle cx="188" cy="268" r="4"/><circle cx="371" cy="268" r="4"/>
+        <line x1="184" y1="148" x2="192" y2="156"/><line x1="367" y1="148" x2="375" y2="156"/>
+        <line x1="184" y1="264" x2="192" y2="272"/><line x1="367" y1="264" x2="375" y2="272"/>
+      </g>
+
+      <!-- nozzle cradle, behind the tool -->
+      <path class="ln" fill="#241d19"
+        d="M172 160 L200 160 L200 172 L190 182 L200 192 L200 204 L172 204 Z"/>
+
+      <!-- the spring jaws sit behind the tool -->
+      <g>
+        <rect class="amb" fill="#241d19" x="238" y="150" width="14" height="98" rx="7"/>
+        <rect class="amb" fill="#241d19" x="323" y="148" width="14" height="68" rx="7"/>
+        <path class="amb2" d="M238 154 L226 146 M252 154 L264 146"/>
+        <path class="amb2" d="M238 244 L226 252 M252 244 L264 252"/>
+        <path class="amb2" d="M323 152 L311 144 M337 152 L349 144"/>
+        <path class="amb2" d="M323 212 L311 220 M337 212 L349 220"/>
+      </g>
+
+      <!-- the tool, stowed -->
+      <g>
+        <!-- bottle, slung -->
+        <rect class="ln" fill="#1f1a16" x="196" y="202" width="115" height="32" rx="16"/>
+        <line class="ln3" x1="302" y1="206" x2="302" y2="230"/>
+        <!-- straps -->
+        <path class="ln2" d="M216 194 L216 236 M282 194 L282 236"/>
+        <!-- body -->
+        <path class="ln" fill="#1f1a16"
+          d="M258 164 L364 164 Q378 164 378 172 L378 192 Q378 200 364 200 L258 200 Z"/>
+        <!-- barrel -->
+        <rect class="ln" fill="#1f1a16" x="232" y="171.5" width="28" height="21"/>
+        <!-- nozzle flare -->
+        <path class="ln" fill="#1f1a16" d="M232 171.5 L186 167 L186 197 L232 192.5 Z"/>
+        <!-- mouth ring -->
+        <rect class="ln2" fill="#15110e" x="180" y="166" width="7" height="32" rx="2"/>
+        <!-- grip, foreshortened toward the viewer -->
+        <path class="ln" fill="#1f1a16" d="M342 200 L374 200 L382 250 L348 254 Z"/>
+        <path class="ln3" d="M348 212 L376 210 M349 222 L377 220 M350 232 L378 230 M351 242 L379 240"/>
+      </g>
+
+      <!-- spare bottle -->
+      <rect class="ln2" fill="#241d19" x="196" y="242" width="115" height="30" rx="15"/>
+      <path class="ln3" d="M204 247 Q196 257 204 267"/>
+      <path class="amb2" d="M186 244 L186 270 M321 244 L321 270"/>
+
+      <!-- tether -->
+      <path class="ln3" d="M378 182 q12 -6 14 -14 q2 -8 -6 -10 q-8 -2 -6 8 q2 10 14 12 q12 2 14 -4"/>
+
+      <!-- section cut B–B -->
+      <g>
+        <path class="cl" d="M330 108 L330 292"/>
+        <path class="dimln" marker-end="url(#ahP)" d="M330 112 L352 112"/>
+        <path class="dimln" marker-end="url(#ahP)" d="M330 288 L352 288"/>
+        <text class="td" x="336" y="106">B</text><text class="td" x="336" y="300">B</text>
+      </g>
+
+      <!-- numbered bubbles -->
+      <g>
+        <path class="lead" d="M160 148 L176 164"/>
+        <circle class="bub" cx="152" cy="142" r="9"/><text class="tn" x="152" y="146" text-anchor="middle">1</text>
+        <path class="lead" d="M245 128 L245 148"/>
+        <circle class="bub" cx="245" cy="120" r="9"/><text class="tn" x="245" y="124" text-anchor="middle">2</text>
+        <path class="lead" d="M290 128 L326 146"/>
+        <circle class="bub" cx="284" cy="120" r="9"/><text class="tn" x="284" y="124" text-anchor="middle">3</text>
+        <path class="lead" d="M414 218 L388 222"/>
+        <circle class="bub" cx="423" cy="216" r="9"/><text class="tn" x="423" y="220" text-anchor="middle">4</text>
+        <path class="lead" d="M414 258 L318 258"/>
+        <circle class="bub" cx="423" cy="256" r="9"/><text class="tn" x="423" y="260" text-anchor="middle">5</text>
+        <path class="lead" d="M414 168 L394 176"/>
+        <circle class="bub" cx="423" cy="164" r="9"/><text class="tn" x="423" y="168" text-anchor="middle">6</text>
+      </g>
+
+      <!-- dimensions -->
+      <g class="dimln">
+        <line x1="174" y1="316" x2="385" y2="316" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+        <line x1="174" y1="286" x2="174" y2="320"/><line x1="385" y1="286" x2="385" y2="320"/>
+        <line x1="158" y1="138" x2="158" y2="282" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+        <line x1="154" y1="138" x2="170" y2="138"/><line x1="154" y1="282" x2="170" y2="282"/>
+        <line x1="112" y1="182" x2="112" y2="346"/>
+        <line x1="106" y1="322" x2="118" y2="328"/><line x1="106" y1="330" x2="118" y2="336"/>
+        <line x1="112" y1="182" x2="176" y2="182"/>
+        <line x1="60" y1="346" x2="150" y2="346"/>
+      </g>
+      <text class="td" x="280" y="330" text-anchor="middle">0.340</text>
+      <text class="td" x="150" y="214" text-anchor="end">0.230</text>
+      <text class="td" x="118" y="316">1.050 TO DECK</text>
+      <text class="ts" x="60" y="360">DECK DATUM</text>
+
+      <!-- legend -->
+      <g class="ts">
+        <text x="30" y="380"><tspan class="tn">1</tspan>  NOZZLE CRADLE, SCALLOPED — KEEPS THE MOUTH OFF THE PLATE   ·   <tspan class="tn">2</tspan>  FORWARD JAW: WRAPS BARREL AND BOTTLE AS ONE</text>
+        <text x="30" y="394"><tspan class="tn">3</tspan>  REAR JAW — SEE SECTION B–B   ·   <tspan class="tn">4</tspan>  BASE PLATE 0.340 × 0.230, BOLTED TO THE FRAME RIB, NOT TO SKIN</text>
+        <text x="30" y="408"><tspan class="tn">5</tspan>  SPARE BOTTLE — 90 s OF ARC = 3.6 m OF SEAM   ·   <tspan class="tn">6</tspan>  TETHER EYE, 0.9 m LANYARD — NOTHING IN THIS ROOM IS UNTIED</text>
+      </g>
+
+      <!-- ═══ SECTION B–B ═══ -->
+      <g>
+        <text class="ttl" x="500" y="62">SECTION B–B — ×2</text>
+        <text class="ts" x="500" y="76">1240 px = 1.000 m</text>
+        <!-- hull skin -->
+        <rect x="505" y="108" width="18" height="164" fill="url(#hR)"/>
+        <rect class="ln" fill="none" x="505" y="108" width="18" height="164"/>
+        <!-- base plate on edge -->
+        <rect x="523" y="142" width="26" height="96" fill="url(#hL)"/>
+        <rect class="ln" fill="none" x="523" y="142" width="26" height="96"/>
+        <g class="ln3">
+          <line x1="503" y1="160" x2="551" y2="160"/><line x1="503" y1="220" x2="551" y2="220"/>
+        </g>
+        <!-- stand-off strut to the jaw root -->
+        <rect x="549" y="184" width="41" height="12" fill="url(#hL)"/>
+        <rect class="ln" fill="none" x="549" y="184" width="41" height="12"/>
+        <!-- the C-spring jaw -->
+        <path fill="none" stroke="var(--s-lamp)" stroke-width="5" stroke-linecap="round"
+          d="M659.7 160.3 A42 42 0 1 0 659.7 219.7"/>
+        <path class="amb2" stroke-width="2" d="M659.7 160.3 L678 149 M659.7 219.7 L678 231"/>
+        <!-- the tool body, cut -->
+        <circle class="ln" fill="#1f1a16" cx="630" cy="190" r="36"/>
+        <circle class="hid" cx="630" cy="190" r="21"/>
+        <circle class="ln3" cx="630" cy="190" r="3"/>
+        <!-- pull-out -->
+        <path class="amb" marker-end="url(#ahA)" d="M666 190 L748 190"/>
+        <text class="ts" x="676" y="182" fill="var(--s-lamp)">PULL INBOARD</text>
+        <!-- dims -->
+        <g class="dimln">
+          <line x1="700" y1="160.3" x2="700" y2="219.7" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+          <line x1="662" y1="160.3" x2="704" y2="160.3"/><line x1="662" y1="219.7" x2="704" y2="219.7"/>
+          <line x1="594" y1="154" x2="594" y2="226" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+        </g>
+        <text class="td" x="708" y="214">0.048 MOUTH</text>
+        <text class="td" x="588" y="150" text-anchor="end">Ø0.058</text>
+        <text class="ts" x="500" y="300">JAWS SPREAD 0.010 TO PASS THE BODY.</text>
+        <text class="ts" x="500" y="314">SPRING STEEL 1.2 mm · PULL-OUT 42 N.</text>
+        <text class="ts" x="500" y="328">THE ROOT IS BOLTED THROUGH THE PLATE INTO THE</text>
+        <text class="ts" x="500" y="342">RIB — THE SKIN CARRIES NO LOAD.</text>
+        <g transform="translate(660,366)">
+          <rect x="0" y="0" width="62" height="6" fill="var(--s-ink3)"/>
+          <rect x="0" y="0" width="31" height="6" fill="var(--s-bg2)" stroke="var(--s-ink3)" stroke-width=".7"/>
+          <text class="ts" x="0" y="20">0</text><text class="ts" x="34" y="20">0.05 m</text>
+        </g>
+      </g>
+    </svg>
+    <figcaption>
+      <p><span class="tag dec">DECIDES</span><b>The welder is stowed, not carried.</b> It has a
+      station on the port wall bolted to the <span class="m">z +0.340</span> frame rib rather than to
+      skin, with the spare bottle and the tether living there too. Getting it out is one deliberate
+      inboard pull against 42 N of spring — it cannot be knocked free, and it cannot float away.</p>
+      <p><span class="tag opn">LEAVES OPEN</span>The bracket is <b>1.50 m from the seated shoulder</b>
+      and therefore not seat-reachable. Should it be? A second bracket on the console cheek would let
+      you grab the tool without standing, even though using it always means standing.</p>
+    </figcaption>
+  </figure>
+
+  <figure class="plate">
+    <svg viewBox="0 0 820 430" role="img" aria-label="The welder detached and held in the hand, with eleven numbered parts and a legend.">
+      <rect x="0" y="0" width="820" height="430" fill="var(--s-bg)"/>
+      <rect x="0" y="0" width="820" height="430" fill="url(#grid)" opacity=".55"/>
+      <rect x="0" y="0" width="820" height="430" fill="url(#lampWash)"/>
+      <text class="ttl" x="18" y="26">FIG 1.3 — THE TOOL, OFF THE BRACKET</text>
+      <text class="ts" x="18" y="40">950 px = 1.000 m · OVERALL 0.320 × 0.185 · 2.1 kg</text>
+
+      <!-- gas bottle + saddle straps + regulator -->
+      <g>
+        <rect class="ln" fill="#1f1a16" x="124" y="232" width="176" height="49" rx="24"/>
+        <path class="ln3" d="M137 238 Q129 256 137 275"/>
+        <path class="ln2" d="M168 206 L168 281 M246 206 L246 281"/>
+        <rect class="ln2" fill="#241d19" x="300" y="236" width="26" height="41" rx="3"/>
+        <line class="ln3" x1="306" y1="242" x2="320" y2="242"/>
+        <line class="ln3" x1="306" y1="250" x2="320" y2="250"/>
+        <path class="ln3" d="M326 246 Q346 244 340 226 Q334 210 306 214"/>
+      </g>
+
+      <!-- body -->
+      <path class="ln" fill="#1f1a16"
+        d="M262 163 L366 163 Q380 163 380 177 L380 203 Q380 218 366 218 L262 218 Z"/>
+      <!-- barrel -->
+      <rect class="ln" fill="#1f1a16" x="176" y="174" width="88" height="32"/>
+      <!-- nozzle flare -->
+      <path class="ln" fill="#1f1a16" d="M176 174 L96 167 L96 213 L176 206 Z"/>
+      <!-- mouth ring -->
+      <path class="ln2" fill="#15110e" d="M96 167 L96 213 L86 215 L86 165 Z"/>
+      <!-- arc glow, then the stand-off prongs over it -->
+      <ellipse cx="66" cy="190" rx="26" ry="22" fill="url(#glowA)"/>
+      <g class="ln">
+        <path d="M86 170 L62 154 L54 160"/>
+        <path d="M86 210 L62 226 L54 220"/>
+        <path d="M86 190 L58 190 L52 184"/>
+      </g>
+
+      <!-- gauge + duty lamp -->
+      <line class="ln2" x1="350" y1="163" x2="350" y2="150"/>
+      <circle class="ln" fill="#15110e" cx="350" cy="134" r="16"/>
+      <circle class="ln3" cx="350" cy="134" r="11"/>
+      <line class="amb" x1="350" y1="134" x2="358" y2="124"/>
+      <g class="ln3">
+        <line x1="339" y1="134" x2="343" y2="134"/><line x1="350" y1="123" x2="350" y2="127"/>
+        <line x1="361" y1="134" x2="357" y2="134"/>
+      </g>
+      <circle cx="368" cy="180" r="5" fill="var(--s-phos)" opacity=".9"/>
+      <circle class="ln3" cx="368" cy="180" r="7.5"/>
+
+      <!-- tether eye -->
+      <circle class="ln2" cx="390" cy="172" r="6"/>
+      <path class="ln3" d="M396 172 q16 4 22 18 q6 14 22 14"/>
+
+      <!-- grip -->
+      <path class="ln" fill="#1f1a16" d="M318 218 L376 218 L390 320 L340 330 Z"/>
+      <path class="ln3" d="M332 242 L382 236 M335 260 L385 254 M338 278 L387 272 M341 296 L389 290"/>
+      <rect x="340" y="236" width="52" height="70" fill="url(#stip)" opacity=".38"
+        transform="rotate(-6 366 271)"/>
+
+      <!-- trigger guard + trigger, over the grip -->
+      <path class="ln" d="M298 218 Q316 260 342 284"/>
+      <path class="ln" d="M342 284 Q354 296 372 298"/>
+      <path class="ln" fill="#241d19" d="M303 228 Q316 244 313 266 Q303 258 296 240 Z"/>
+
+      <!-- the hand -->
+      <g class="ln2" opacity=".92">
+        <path d="M400 344 Q424 360 450 362"/>
+        <path d="M346 344 Q368 374 396 380"/>
+        <path d="M398 380 Q432 380 450 362"/>
+        <path d="M376 218 Q404 232 408 264 Q412 302 400 344"/>
+        <path d="M320 242 Q302 252 308 266 Q314 278 336 276"/>
+        <path d="M324 270 Q304 280 310 294 Q316 306 340 304"/>
+        <path d="M330 298 Q310 308 316 322 Q322 334 346 332"/>
+        <path d="M376 224 Q344 222 322 230 Q306 236 300 246"/>
+        <path d="M382 222 Q356 208 330 212 Q314 215 306 224"/>
+      </g>
+
+      <!-- numbered bubbles -->
+      <g>
+        <path class="lead" d="M50 128 L70 164"/>
+        <circle class="bub" cx="44" cy="120" r="9"/><text class="tn" x="44" y="124" text-anchor="middle">1</text>
+        <path class="lead" d="M44 262 L64 226"/>
+        <circle class="bub" cx="36" cy="270" r="9"/><text class="tn" x="36" y="274" text-anchor="middle">2</text>
+        <path class="lead" d="M204 128 L212 172"/>
+        <circle class="bub" cx="200" cy="120" r="9"/><text class="tn" x="200" y="124" text-anchor="middle">3</text>
+        <path class="lead" d="M258 306 L306 254"/>
+        <circle class="bub" cx="250" cy="312" r="9"/><text class="tn" x="250" y="316" text-anchor="middle">4</text>
+        <path class="lead" d="M300 128 L308 161"/>
+        <circle class="bub" cx="296" cy="120" r="9"/><text class="tn" x="296" y="124" text-anchor="middle">5</text>
+        <path class="lead" d="M394 110 L364 126"/>
+        <circle class="bub" cx="402" cy="104" r="9"/><text class="tn" x="402" y="108" text-anchor="middle">6</text>
+        <path class="lead" d="M128 346 L170 286"/>
+        <circle class="bub" cx="122" cy="352" r="9"/><text class="tn" x="122" y="356" text-anchor="middle">7</text>
+        <path class="lead" d="M206 346 L240 286"/>
+        <circle class="bub" cx="200" cy="352" r="9"/><text class="tn" x="200" y="356" text-anchor="middle">8</text>
+        <path class="lead" d="M304 386 L354 336"/>
+        <circle class="bub" cx="296" cy="392" r="9"/><text class="tn" x="296" y="396" text-anchor="middle">9</text>
+        <path class="lead" d="M462 154 L398 168"/>
+        <circle class="bub" cx="470" cy="150" r="9"/><text class="tn" x="470" y="154" text-anchor="middle">10</text>
+        <path class="lead" d="M474 388 L446 366"/>
+        <circle class="bub" cx="482" cy="392" r="9"/><text class="tn" x="482" y="396" text-anchor="middle">11</text>
+      </g>
+
+      <!-- overall dimension -->
+      <g class="dimln">
+        <line x1="86" y1="414" x2="390" y2="414" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+        <line x1="86" y1="222" x2="86" y2="418"/><line x1="390" y1="334" x2="390" y2="418"/>
+      </g>
+      <text class="td" x="180" y="410">0.320 OVERALL</text>
+
+      <!-- legend -->
+      <g class="ts">
+        <text x="512" y="74"><tspan class="tn">1</tspan>   FLARED MOUTH Ø0.048, CERAMIC SHROUD</text>
+        <text x="512" y="98"><tspan class="tn">2</tspan>   STAND-OFF PRONGS ×3 — THEY SET THE 0.012 ARC GAP,</text>
+        <text x="540" y="112">SO THE NOZZLE RESTS ON THE PLATE, NOT IN THE AIR</text>
+        <text x="512" y="136"><tspan class="tn">3</tspan>   BARREL Ø0.034</text>
+        <text x="512" y="160"><tspan class="tn">4</tspan>   TRIGGER + FULL GUARD — 0.030 GLOVE CLEARANCE</text>
+        <text x="512" y="184"><tspan class="tn">5</tspan>   BODY Ø0.058, CAST</text>
+        <text x="512" y="208"><tspan class="tn">6</tspan>   GAUGE (GAS REMAINING) + DUTY LAMP:</text>
+        <text x="540" y="222">AMBER ARMED / GREEN READY / RED DRY</text>
+        <text x="512" y="246"><tspan class="tn">7</tspan>   BOTTLE Ø0.052 × 0.185 — 90 s OF ARC = 3.6 m OF SEAM;</text>
+        <text x="540" y="260">REGULATOR AND HOSE AT THE AFT END</text>
+        <text x="512" y="284"><tspan class="tn">8</tspan>   SADDLE STRAPS ×2, QUICK-RELEASE</text>
+        <text x="512" y="308"><tspan class="tn">9</tspan>   GRIP — TAPE WORN THROUGH AT THE WEB</text>
+        <text x="512" y="332"><tspan class="tn">10</tspan>  TETHER EYE — NOTHING IN THIS ROOM IS UNTIED</text>
+        <text x="512" y="356"><tspan class="tn">11</tspan>  GLOVED HAND, 50th %ile — FOR SCALE ONLY</text>
+      </g>
+      <g transform="translate(512,388)">
+        <rect x="0" y="0" width="95" height="6" fill="var(--s-ink3)"/>
+        <rect x="0" y="0" width="47.5" height="6" fill="var(--s-bg2)" stroke="var(--s-ink3)" stroke-width=".7"/>
+        <text class="ts" x="0" y="20">0</text><text class="ts" x="66" y="20">0.10 m</text>
+      </g>
+    </svg>
+    <figcaption>
+      <p><span class="tag dec">DECIDES</span><b>It belongs to somebody.</b> Pistol grip with the tape
+      worn through at the web, a bottle slung under the barrel on two quick-release saddles, three
+      stand-off prongs so you can rest the nozzle on the plate instead of hovering it. The gauge
+      reads gas remaining — the tool's only readout is about the tool, never about the ship.</p>
+      <p><span class="tag opn">LEAVES OPEN</span>Whether the bottle is swapped or refilled from the
+      pod's own supply, and whether 90 s of arc is the right budget. It is the number that decides
+      whether running dry mid-transit is a routine annoyance or a run-ending event.</p>
+    </figcaption>
+  </figure>
+
+  <figure class="plate">
+    <svg viewBox="0 0 660 290" role="img" aria-label="A crack in three stages: fresh and weeping, half welded with the bead advancing, and sealed and scarred.">
+      <rect x="0" y="0" width="660" height="290" fill="var(--s-bg)"/>
+      <rect x="0" y="0" width="660" height="290" fill="url(#grid)" opacity=".55"/>
+      <text class="ttl" x="18" y="26">FIG 1.4 — ONE CRACK, THREE STATES</text>
+      <text class="ts" x="18" y="40">700 px = 1.000 m · CRACK 0.200 · BEAD 0.012 WIDE, 0.003 PROUD</text>
+
+      <!-- ── panel 1 ── -->
+      <g>
+        <rect class="fillA" x="14" y="58" width="182" height="176" stroke="#3a312c" stroke-width="1"/>
+        <rect x="14" y="58" width="182" height="176" fill="url(#hV)" opacity=".14"/>
+        <line class="ln3" x1="14" y1="106" x2="196" y2="106"/>
+        <g class="ln3"><circle cx="40" cy="106" r="2.6"/><circle cx="82" cy="106" r="2.6"/>
+          <circle cx="124" cy="106" r="2.6"/><circle cx="166" cy="106" r="2.6"/></g>
+        <ellipse cx="100" cy="140" rx="86" ry="52" fill="url(#glowV)"/>
+        <path stroke="#0b0806" stroke-width="4.4" fill="none" stroke-linecap="round"
+          d="M30 140 L48 133 L64 144 L82 137 L100 148 L118 141 L134 131 L152 138 L170 146"/>
+        <path stroke="#b3a597" stroke-width="1.2" fill="none" stroke-linecap="round"
+          d="M30 140 L48 133 L64 144 L82 137 L100 148 L118 141 L134 131 L152 138 L170 146"/>
+        <g class="ln3" opacity=".55" stroke="#cfe6df">
+          <path d="M44 132 C46 118 40 106 44 94"/>
+          <path d="M84 136 C88 120 82 108 88 96"/>
+          <path d="M126 134 C130 116 124 104 132 90"/>
+          <path d="M160 141 C166 126 160 116 168 104"/>
+        </g>
+        <text class="tw" x="26" y="80">A · FRESH</text>
+        <text class="ts" x="26" y="94">WEEPING — THE PLUME IS CONDENSATE</text>
+        <text class="ts" x="26" y="212">FOUND BY LOOKING, NOT BY A FAULT LINE</text>
+        <text class="ts" x="26" y="224">0.200 OF OPEN SEAM</text>
+      </g>
+
+      <!-- ── panel 2 ── -->
+      <g>
+        <rect class="fillA" x="214" y="58" width="182" height="176" stroke="#3a312c" stroke-width="1"/>
+        <rect x="214" y="58" width="182" height="176" fill="url(#hV)" opacity=".14"/>
+        <line class="ln3" x1="214" y1="106" x2="396" y2="106"/>
+        <g class="ln3"><circle cx="240" cy="106" r="2.6"/><circle cx="282" cy="106" r="2.6"/>
+          <circle cx="324" cy="106" r="2.6"/><circle cx="366" cy="106" r="2.6"/></g>
+        <!-- remaining open crack -->
+        <path stroke="#0b0806" stroke-width="4.4" fill="none" stroke-linecap="round"
+          d="M306.4 145.5 L318 141 L334 131 L352 138 L370 146"/>
+        <path stroke="#b3a597" stroke-width="1.2" fill="none" stroke-linecap="round"
+          d="M306.4 145.5 L318 141 L334 131 L352 138 L370 146"/>
+        <g class="ln3" opacity=".5" stroke="#cfe6df">
+          <path d="M336 128 C340 112 334 102 342 88"/>
+          <path d="M362 141 C368 126 362 116 370 104"/>
+        </g>
+        <!-- bead, laid so far -->
+        <g>
+          <path stroke="#4a423c" stroke-width="11" stroke-linecap="round" fill="none"
+            d="M230 140 L248 133 L264 144 L282 137 L306.4 145.5"/>
+          <path stroke="#7d7268" stroke-width="9.2" stroke-linecap="round" fill="none"
+            d="M230 140 L248 133 L264 144 L282 137 L306.4 145.5"/>
+          <path stroke="#241d19" stroke-width="9.2" stroke-linecap="round" fill="none"
+            stroke-dasharray="1 5.4" stroke-dashoffset="3.4"
+            d="M230 140 L248 133 L264 144 L282 137 L306.4 145.5"/>
+          <path stroke="#dbcfc1" stroke-width="6.6" stroke-linecap="round" fill="none"
+            stroke-dasharray="2 4.4"
+            d="M230 140 L248 133 L264 144 L282 137 L306.4 145.5"/>
+        </g>
+        <!-- nozzle at the front + arc -->
+        <ellipse cx="308" cy="146" rx="26" ry="21" fill="url(#glowA)"/>
+        <g>
+          <path class="ln2" fill="#1f1a16" d="M322 178 L340 196 L356 180 L338 162 Z"/>
+          <path class="ln2" d="M338 162 L314 152 L312 158 L332 172 Z" fill="#241d19"/>
+        </g>
+        <g class="amb2" stroke-width="1.1">
+          <path d="M310 140 L318 130"/><path d="M304 138 L300 128"/><path d="M314 152 L326 156"/>
+        </g>
+        <text class="tn" x="226" y="80">B · WELDING</text>
+        <text class="ts" x="226" y="94">0.110 OF 0.200 SEALED · 2.8 s IN</text>
+        <text class="ts" x="226" y="212">LET GO HERE AND IT STAYS HERE</text>
+        <text class="ts" x="226" y="224">RESUME FROM THE SAME END</text>
+        <path class="lead" marker-end="url(#ahA)" d="M368 200 L346 186"/>
+        <text class="ts" x="330" y="216" fill="var(--s-lamp)">0.040 m/s</text>
+      </g>
+
+      <!-- ── panel 3 ── -->
+      <g>
+        <rect class="fillA" x="414" y="58" width="172" height="176" stroke="#3a312c" stroke-width="1"/>
+        <rect x="414" y="58" width="172" height="176" fill="url(#hV)" opacity=".14"/>
+        <line class="ln3" x1="414" y1="106" x2="586" y2="106"/>
+        <g class="ln3"><circle cx="436" cy="106" r="2.6"/><circle cx="478" cy="106" r="2.6"/>
+          <circle cx="520" cy="106" r="2.6"/><circle cx="562" cy="106" r="2.6"/></g>
+        <!-- heat tint halo -->
+        <rect x="418" y="118" width="160" height="52" fill="url(#heat)" opacity=".9"
+          transform="rotate(1.5 498 144)"/>
+        <g>
+          <path stroke="#4a423c" stroke-width="11" stroke-linecap="round" fill="none"
+            d="M424 140 L442 133 L458 144 L476 137 L494 148 L512 141 L528 131 L546 138 L564 146"/>
+          <path stroke="#7d7268" stroke-width="9.2" stroke-linecap="round" fill="none"
+            d="M424 140 L442 133 L458 144 L476 137 L494 148 L512 141 L528 131 L546 138 L564 146"/>
+          <path stroke="#241d19" stroke-width="9.2" stroke-linecap="round" fill="none"
+            stroke-dasharray="1 5.4" stroke-dashoffset="3.4"
+            d="M424 140 L442 133 L458 144 L476 137 L494 148 L512 141 L528 131 L546 138 L564 146"/>
+          <path stroke="#dbcfc1" stroke-width="6.6" stroke-linecap="round" fill="none"
+            stroke-dasharray="2 4.4"
+            d="M424 140 L442 133 L458 144 L476 137 L494 148 L512 141 L528 131 L546 138 L564 146"/>
+        </g>
+        <text class="t" x="426" y="80" fill="var(--s-phos)">C · SEALED</text>
+        <text class="ts" x="426" y="94">SCARRED. THE SCAR NEVER GOES.</text>
+        <text class="ts" x="426" y="212">STILL BILLED AT THE YARD</text>
+        <text class="ts" x="426" y="224">A WELD IS A PATCH, NOT A REMAKE</text>
+        <path class="lead" marker-end="url(#ah)" d="M534 180 L512 152"/>
+        <text class="ts" x="470" y="192">STACKED-DIME BEAD</text>
+        <text class="ts" x="470" y="204">0.006 PITCH, 0.003 PROUD</text>
+      </g>
+
+      <g transform="translate(18,254)">
+        <rect x="0" y="0" width="70" height="6" fill="var(--s-ink3)"/>
+        <rect x="0" y="0" width="35" height="6" fill="var(--s-bg2)" stroke="var(--s-ink3)" stroke-width=".7"/>
+        <text class="ts" x="0" y="20">0</text><text class="ts" x="52" y="20">0.10 m</text>
+      </g>
+      <text class="ts" x="200" y="268">PARTLY-WELDED CRACKS PERSIST ACROSS SAVES — THE BEAD IS THE STATE</text>
+    </svg>
+    <figcaption>
+      <p><span class="tag dec">DECIDES</span><b>Repair is continuous, not binary.</b> The crack's
+      state is the length of bead on it. Stop halfway and half of it is closed, permanently; the leak
+      rate falls in proportion. The bead is the save file — no separate repair counter.</p>
+      <p><span class="tag opn">LEAVES OPEN</span>Whether a half-sealed crack still weeps at all
+      (a seam sealed from one end may hold at once, which would make partial welds much stronger than
+      intended), and whether a second pass over an old bead does anything.</p>
+    </figcaption>
+  </figure>
+
+  <figure class="plate">
+    <svg viewBox="0 0 700 300" role="img" aria-label="Section through the hull plate at a crack, before and after welding, at eleven times scale.">
+      <rect x="0" y="0" width="700" height="300" fill="var(--s-bg)"/>
+      <rect x="0" y="0" width="700" height="300" fill="url(#grid)" opacity=".55"/>
+      <text class="ttl" x="18" y="26">FIG 1.5 — SECTION THROUGH THE SEAM, ×11</text>
+      <text class="ts" x="18" y="40">11 px = 1 mm · PLATE 4.0 mm · CABIN ABOVE, VACUUM BELOW</text>
+
+      <!-- ── BEFORE ── -->
+      <g>
+        <text class="tw" x="40" y="72">BEFORE</text>
+        <text class="ts" x="40" y="104">CABIN, 1 atm</text>
+        <rect x="40" y="112" width="240" height="44" fill="url(#hR)"/>
+        <rect class="ln" fill="none" x="40" y="112" width="240" height="44"/>
+        <!-- the crack, a through-split -->
+        <path fill="#0b0806" stroke="var(--s-ink)" stroke-width="1.1"
+          d="M152 112 L168 112 L163 124 L167 134 L162 145 L164 156 L157 156 L156 145 L159 134 L155 124 Z"/>
+        <!-- condensate at the interior lip -->
+        <ellipse cx="160" cy="104" rx="34" ry="18" fill="url(#glowV)"/>
+        <path class="ln3" opacity=".5" stroke="#cfe6df"
+          d="M152 108 C147 96 153 88 148 76 M170 108 C175 96 168 88 174 76 M161 106 C161 92 156 84 160 72"/>
+        <!-- escaping jet -->
+        <path class="wrn" marker-end="url(#ahW)" d="M161 158 L161 190"/>
+        <path class="ln3" opacity=".45" stroke="#cfe6df" d="M148 174 Q161 182 174 174 M142 186 Q161 198 180 186"/>
+        <text class="ts" x="40" y="204">VACUUM</text>
+        <g class="dimln">
+          <line x1="28" y1="112" x2="28" y2="156" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+          <line x1="24" y1="112" x2="44" y2="112"/><line x1="24" y1="156" x2="44" y2="156"/>
+        </g>
+        <text class="td" x="22" y="138" text-anchor="end">4.0</text>
+        <path class="lead" marker-end="url(#ah)" d="M244 88 L180 100"/>
+        <text class="ts" x="200" y="80">THROUGH-CRACK</text>
+      </g>
+      <g class="ts">
+        <text x="40" y="232">THE PLUME YOU SEE IS THE CONDENSATE AT THE LIP.</text>
+        <text x="40" y="246">THE AIR ITSELF GOES THE OTHER WAY, AND KEEPS GOING:</text>
+        <text x="40" y="260" fill="var(--s-warn)">0.9 g/s WHILE 0.200 OF SEAM IS OPEN.</text>
+      </g>
+
+      <!-- ── AFTER ── -->
+      <g>
+        <text class="t" x="380" y="72" fill="var(--s-phos)">AFTER</text>
+        <text class="ts" x="380" y="104">BEAD CROWN, 12.0 WIDE</text>
+        <rect x="380" y="112" width="240" height="44" fill="url(#hR)"/>
+        <rect class="ln" fill="none" x="380" y="112" width="240" height="44"/>
+        <!-- weld metal: crown + penetrated V, one solid -->
+        <path fill="url(#hL)" stroke="var(--s-ink)" stroke-width="1.5"
+          d="M434 112 Q500 79 566 112 L462 145 L438 145 Z"/>
+        <!-- crown highlight -->
+        <path stroke="#dbcfc1" stroke-width="1.2" fill="none" opacity=".8" d="M452 104 Q500 85 548 104"/>
+        <!-- fusion line -->
+        <path class="hid" d="M434 112 L438 145 M566 112 L462 145"/>
+        <!-- unfused root -->
+        <path stroke="#0b0806" stroke-width="2.6" fill="none" d="M450 145 L450 156"/>
+        <!-- HAZ -->
+        <path class="ghost" stroke="var(--s-lamp)" d="M418 112 L424 156 M582 112 L576 156"/>
+        <path class="lead" marker-end="url(#ahA)" d="M596 78 L580 108"/>
+        <text class="ts" x="588" y="72" fill="var(--s-lamp)">HAZ</text>
+        <g class="dimln">
+          <line x1="434" y1="190" x2="566" y2="190" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+          <line x1="434" y1="158" x2="434" y2="194"/><line x1="566" y1="158" x2="566" y2="194"/>
+          <line x1="368" y1="79" x2="368" y2="112" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+          <line x1="364" y1="79" x2="440" y2="79"/><line x1="364" y1="112" x2="384" y2="112"/>
+          <line x1="638" y1="112" x2="638" y2="145" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+          <line x1="616" y1="145" x2="642" y2="145"/><line x1="616" y1="112" x2="642" y2="112"/>
+        </g>
+        <text class="td" x="500" y="204" text-anchor="middle">12.0 BEAD WIDTH</text>
+        <text class="td" x="362" y="98" text-anchor="end">3.0</text>
+        <text class="td" x="646" y="132">3.0 PEN</text>
+        <path class="lead" marker-end="url(#ah)" d="M400 176 L446 152"/>
+        <text class="ts" x="340" y="172">ROOT, 1.0 LEFT</text>
+      </g>
+      <g class="ts">
+        <text x="380" y="232">THE ROOT IS LEFT UNFUSED ON PURPOSE: A HAND WELD IN A</text>
+        <text x="380" y="246">SUIT-LESS CABIN MUST NOT BURN THROUGH TO VACUUM.</text>
+        <text x="380" y="260" fill="var(--s-phos)">PENETRATION 3.0 OF 4.0 — 75 % OF A PLATE, NOT A PLATE.</text>
+      </g>
+
+      <text class="ts" x="40" y="288" fill="var(--s-ink3)">WHICH IS WHY THE YARD STILL CHARGES 12 CREDITS FOR IT, AND WHY THE SAME SEAM IS THE LIKELIEST PLACE TO CRACK AGAIN.</text>
+    </svg>
+    <figcaption>
+      <p><span class="tag dec">DECIDES</span><b>A weld is 75 % of a plate.</b> The bead caps and
+      penetrates but deliberately does not fuse the root, which is why the yard still charges for the
+      plate and why the same seam is the likeliest place to crack again. It gives permanent damage
+      somewhere physical to live.</p>
+      <p><span class="tag opn">LEAVES OPEN</span>Whether re-cracking on an old bead is modelled at
+      all, and whether the leak rate before a weld should be visible to the player as a number or
+      only as the sound of it.</p>
+    </figcaption>
+  </figure>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       2 — PD ACCESS POINTS ON THE CEILING
+       ═══════════════════════════════════════════════════════════════════ -->
+  <h2><span class="n">02</span>PD access points on the ceiling, with clip eject</h2>
+  <p class="sub">The guns are outside. You service them from inside, overhead: one breech head per PD
+  coming down out of the overhead plating, labelled <span class="m">PD-1</span> and
+  <span class="m">PD-2</span>. Pull the lever and the spent clip drops out of the breech into your
+  waiting hand; push a fresh one up and the latch closes over it. The first plate is not the
+  mechanism — it is the reach study, because everything else depends on the answer.</p>
+
+  <figure class="plate">
+    <svg viewBox="0 0 900 460" role="img" aria-label="Longitudinal section of the pod showing seated and standing reach envelopes against the ceiling breech head.">
+      <rect x="0" y="0" width="900" height="460" fill="var(--s-bg)"/>
+      <rect x="0" y="0" width="900" height="460" fill="url(#grid)" opacity=".55"/>
+      <rect x="0" y="0" width="900" height="460" fill="url(#lampWash)"/>
+      <text class="ttl" x="18" y="26">FIG 2.1 — SECTION C–C: CAN YOU REACH IT FROM THE CHAIR?</text>
+      <text class="ts" x="18" y="40">LOOKING TO PORT · FORWARD AT LEFT · 160 px = 1.000 m</text>
+
+      <!-- hull -->
+      <path fill="url(#hD)" fill-rule="evenodd"
+        d="M62 72 L574 72 L574 408 L62 408 Z M70 80 L566 80 L566 400 L70 400 Z"/>
+      <path class="ln" d="M62 72 L574 72 L574 408 L62 408 Z"/>
+      <path class="ln" d="M70 80 L566 80 L566 400 L70 400 Z"/>
+      <g class="ln3">
+        <line x1="100" y1="392" x2="100" y2="400"/><line x1="130" y1="392" x2="130" y2="400"/>
+        <line x1="160" y1="392" x2="160" y2="400"/><line x1="190" y1="392" x2="190" y2="400"/>
+        <line x1="220" y1="392" x2="220" y2="400"/><line x1="250" y1="392" x2="250" y2="400"/>
+        <line x1="280" y1="392" x2="280" y2="400"/><line x1="310" y1="392" x2="310" y2="400"/>
+        <line x1="340" y1="392" x2="340" y2="400"/><line x1="370" y1="392" x2="370" y2="400"/>
+        <line x1="400" y1="392" x2="400" y2="400"/><line x1="430" y1="392" x2="430" y2="400"/>
+        <line x1="460" y1="392" x2="460" y2="400"/><line x1="490" y1="392" x2="490" y2="400"/>
+        <line x1="520" y1="392" x2="520" y2="400"/><line x1="550" y1="392" x2="550" y2="400"/>
+      </g>
+      <line class="ln2" x1="70" y1="392" x2="566" y2="392"/>
+      <text class="ts" x="80" y="66">FWD BULKHEAD</text>
+      <text class="ts" x="540" y="66" text-anchor="end">AFT BULKHEAD</text>
+
+      <!-- console + desk -->
+      <rect class="fillB" x="70" y="82" width="9" height="200" stroke="var(--s-ink2)" stroke-width="1.1"/>
+      <text class="ts" x="84" y="180" fill="var(--s-phos)">PANEL B</text>
+      <rect class="fillA" x="70" y="272" width="56" height="10" stroke="var(--s-ink)" stroke-width="1.3"/>
+      <rect class="fillB" x="70" y="296" width="48" height="72" stroke="var(--s-ink2)" stroke-width="1.1"/>
+      <text class="ts" x="84" y="292">DESK</text>
+
+      <!-- seat -->
+      <g>
+        <rect class="fillA" x="236" y="322" width="71" height="10" stroke="var(--s-ink)" stroke-width="1.3"/>
+        <rect class="fillA" x="302" y="271" width="9" height="49" stroke="var(--s-ink)" stroke-width="1.3"/>
+        <rect class="fillB" x="258" y="330" width="28" height="48" stroke="var(--s-ink2)" stroke-width="1.1"/>
+        <ellipse class="ln2" fill="#241d19" cx="272" cy="378" rx="30" ry="6"/>
+      </g>
+
+      <!-- seated manikin -->
+      <g class="ln2" stroke="var(--s-lamp)" opacity=".95">
+        <path d="M271.6 321.6 L202.8 320 L186.8 385.6"/>
+        <path d="M271.6 321.6 L262 238.4"/>
+        <circle cx="263.6" cy="208" r="18.4" fill="none"/>
+        <path d="M262 238.4 L222 272 L182 280"/>
+        <path d="M263.6 226.4 L262 238.4"/>
+      </g>
+      <g><circle cx="262" cy="214.4" r="2.6" fill="var(--s-lamp)"/>
+        <path class="amb2" stroke-dasharray="6 4" d="M256 214.4 L86 208"/></g>
+      <text class="ts" x="92" y="222" fill="var(--s-lamp)">SIGHTLINE, EYE 1.160</text>
+
+      <!-- seated reach envelope -->
+      <circle cx="262" cy="238.4" r="120" fill="none" stroke="var(--s-phos)"
+        stroke-width="1.1" stroke-dasharray="6 5" opacity=".85"/>
+      <circle cx="262" cy="238.4" r="3.4" fill="var(--s-phos)"/>
+      <text class="td" x="196" y="252">SHOULDER 1.010</text>
+      <text class="td" x="150" y="326" transform="rotate(-42 150 326)">R 0.750 SEATED</text>
+
+      <!-- PD-1 breech head -->
+      <g>
+        <rect class="fillA" x="355.6" y="80" width="20.8" height="32" stroke="var(--s-ink)" stroke-width="1.6"/>
+        <line class="ln2" x1="355.6" y1="105" x2="376.4" y2="105"/>
+        <rect class="fillB" x="347" y="94" width="8" height="14" stroke="var(--s-ink2)" stroke-width="1"/>
+      </g>
+      <text class="ts" x="382" y="90" fill="var(--s-phos)">PD-1 BREECH</text>
+      <text class="ts" x="382" y="102" fill="var(--s-ink3)">PD-2 IS 0.880 TO STBD</text>
+
+      <!-- the two horizontal datums -->
+      <line class="ghost" stroke="var(--s-phos)" x1="70" y1="118.4" x2="566" y2="118.4"/>
+      <line class="ghost" stroke="var(--s-warn)" x1="70" y1="112" x2="566" y2="112"/>
+      <text class="td" x="84" y="134">HIGHEST SEATED HAND · 1.760</text>
+      <text class="tw" x="84" y="106">BREECH FACE · 1.800</text>
+
+      <!-- the shortfall bracket -->
+      <g class="dimln" stroke="var(--s-warn)">
+        <line x1="440" y1="112" x2="440" y2="118.4"/>
+        <path marker-end="url(#ahW)" d="M440 156 L440 120"/>
+      </g>
+      <text class="tw" x="416" y="170">0.040 SHORT</text>
+
+      <!-- the real distance, seated shoulder to breech -->
+      <g class="dimln" stroke="var(--s-warn)">
+        <line x1="262" y1="238.4" x2="366" y2="112" marker-end="url(#ahW)"/>
+      </g>
+      <text class="tw" x="286" y="188" transform="rotate(-50.5 286 188)">1.023 — 1.36 × THE REACH</text>
+
+      <!-- standing manikin at z +0.550 -->
+      <g class="ln2" stroke="var(--s-ink)" opacity=".95">
+        <path d="M406 256 L396 328 L392 400 M406 256 L416 328 L420 400"/>
+        <path d="M406 256 L406 173.2"/>
+        <circle cx="406" cy="139.2" r="18.4" fill="none"/>
+        <path d="M406 173.2 L398 142 L376 116"/>
+        <path d="M406 173.2 L420 210 L424 248" opacity=".55"/>
+        <path d="M406 157.6 L406 173.2"/>
+      </g>
+      <circle cx="406" cy="173.2" r="3.4" fill="var(--s-phos)"/>
+      <path class="dimln" d="M406 173.2 A120 120 0 0 1 466 200" stroke-dasharray="6 5"/>
+      <circle cx="406" cy="173.2" r="120" fill="none" stroke="var(--s-phos)"
+        stroke-width="1" stroke-dasharray="4 6" opacity=".5"/>
+      <text class="td" x="424" y="292">STANDING SPOT z +0.550</text>
+      <g class="dimln">
+        <line x1="406" y1="173.2" x2="366" y2="112" marker-end="url(#ahP)"/>
+      </g>
+      <text class="td" x="330" y="150">0.633</text>
+
+      <!-- headroom -->
+      <g class="dimln">
+        <line x1="470" y1="80" x2="470" y2="120.8" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+        <line x1="424" y1="120.8" x2="474" y2="120.8"/>
+      </g>
+      <text class="td" x="476" y="114">0.255 HEADROOM</text>
+
+      <!-- carousel, ghosted, on the aft bulkhead -->
+      <g>
+        <rect class="ghost" x="538.8" y="184" width="27.2" height="96"/>
+        <line class="ghost" x1="538.8" y1="232" x2="566" y2="232"/>
+      </g>
+      <text class="ts" x="534" y="176" text-anchor="end" fill="var(--s-ink3)">CLIP CAROUSEL — SECT 03</text>
+      <text class="ts" x="534" y="188" text-anchor="end" fill="var(--s-ink3)">DRUM AXIS FORE–AFT, 0.170 PROUD</text>
+
+      <!-- traffic -->
+      <g class="lead" stroke="var(--s-lamp)" stroke-dasharray="2 4" stroke-width="1.2">
+        <path marker-end="url(#ahA)" d="M290 388 L400 388"/>
+        <path marker-end="url(#ahA)" d="M414 388 L524 388"/>
+      </g>
+      <text class="ts" x="308" y="382" fill="var(--s-lamp)">0.850</text>
+      <text class="ts" x="440" y="382" fill="var(--s-lamp)">0.920</text>
+
+      <!-- dimensions -->
+      <g class="dimln">
+        <line x1="70" y1="436" x2="566" y2="436" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+        <line x1="70" y1="412" x2="70" y2="440"/><line x1="566" y1="412" x2="566" y2="440"/>
+        <line x1="44" y1="80" x2="44" y2="400" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+        <line x1="40" y1="80" x2="66" y2="80"/><line x1="40" y1="400" x2="66" y2="400"/>
+      </g>
+      <text class="td" x="318" y="450" text-anchor="middle">3.100 INTERNAL LENGTH</text>
+      <text class="td" x="38" y="244" text-anchor="end">2.000</text>
+
+      <!-- right column: the answer -->
+      <g>
+        <text class="tb" x="600" y="78">WHAT THE GEOMETRY SAYS</text>
+        <line class="ln3" x1="600" y1="88" x2="884" y2="88"/>
+        <text class="ts" x="600" y="110">SEATED EYE                      1.160  (GIVEN)</text>
+        <text class="ts" x="600" y="124">SEATED SHOULDER                 1.010  (EYE − 0.150)</text>
+        <text class="ts" x="600" y="138">COMFORTABLE SEATED REACH        0.750  (GIVEN)</text>
+        <text class="ts" x="600" y="152">HIGHEST SEATED HAND             1.760  (STRAIGHT UP)</text>
+        <text class="ts" x="600" y="166" fill="var(--s-warn)">BREECH FACE                     1.800</text>
+        <text class="t" x="600" y="192" fill="var(--s-warn)">SO A BREECH DIRECTLY OVER THE SEAT WOULD</text>
+        <text class="t" x="600" y="205" fill="var(--s-warn)">STILL BE 0.040 OUT OF REACH.</text>
+        <text class="ts" x="600" y="226">AND THE REAL ONE IS 0.650 AFT AS WELL, PUTTING</text>
+        <text class="ts" x="600" y="240">IT 1.023 FROM THE SEATED SHOULDER — 1.36 × THE</text>
+        <text class="ts" x="600" y="254">REACH. NO LEAN CLOSES THAT.</text>
+        <text class="tb" x="600" y="286">YOU STAND. THERE IS NO SEATED VERSION.</text>
+        <line class="ln3" x1="600" y1="296" x2="884" y2="296"/>
+        <text class="ts" x="600" y="318">STANDING AT z +0.550, ON THE CENTRELINE:</text>
+        <text class="ts" x="600" y="332">SHOULDER                        1.420</text>
+        <text class="ts" x="600" y="346">TO EITHER BREECH FACE           0.633   ✓</text>
+        <text class="ts" x="600" y="360">HEAD TOP                        1.745</text>
+        <text class="ts" x="600" y="374">CEILING                         2.000   0.255 CLEAR</text>
+        <text class="t" x="600" y="398" fill="var(--s-phos)">ONE STANDING SPOT SERVES BOTH GUNS.</text>
+        <text class="ts" x="600" y="414">PD-1 AND PD-2 ARE 0.440 EITHER SIDE OF IT, SO YOU</text>
+        <text class="ts" x="600" y="428">TURN YOUR SHOULDERS RATHER THAN YOUR FEET.</text>
+        <text class="ts" x="600" y="448" fill="var(--s-ink3)">MANIKINS ARE 50th %ile · 95th %ile REACHES 1.900</text>
+      </g>
+    </svg>
+    <figcaption>
+      <p><span class="tag dec">DECIDES</span><b>Servicing is standing work, and that is the cost.</b>
+      The numbers are not close: the highest a seated hand gets is <span class="m">1.760</span>, the
+      breech face is at <span class="m">1.800</span>, and the real head is <span class="m">1.023</span>
+      away — 1.36&times; the reach. Rather than lower the ceiling or raise the chair, the drawing
+      accepts it: you get up, you take two steps, and while you are up you are not on the knobs.</p>
+      <p><span class="tag opn">LEAVES OPEN</span>The seated shoulder height is an assumption
+      (<span class="m">eye − 0.150</span>) — worth measuring properly, because it is the only soft
+      number in the chain. And a 95th-percentile crew member reaches <span class="m">1.900</span>
+      standing but has only <span class="m">0.130</span> of headroom: does body size change the
+      geometry of the room, or is the crew a fixed size?</p>
+    </figcaption>
+  </figure>
+
+  <figure class="plate">
+    <svg viewBox="0 0 820 480" role="img" aria-label="Vertical section through a ceiling breech head showing the clip seat, latch cover, transfer lock and feed throat.">
+      <rect x="0" y="0" width="820" height="480" fill="var(--s-bg)"/>
+      <rect x="0" y="0" width="820" height="480" fill="url(#grid)" opacity=".55"/>
+      <text class="ttl" x="18" y="26">FIG 2.2 — BREECH HEAD, SECTION · ×900</text>
+      <text class="ts" x="18" y="40">900 px = 1.000 m · CABIN BELOW, VACUUM AND GUN ABOVE</text>
+
+      <text class="tw" x="60" y="176">VACUUM · THE GUN IS OUT HERE</text>
+      <text class="ts" x="60" y="240">CABIN, 1 atm</text>
+
+      <!-- overhead plating, cut, with a hole for the housing -->
+      <rect x="56" y="200" width="185.5" height="11" fill="url(#hD)"/>
+      <rect class="ln" fill="none" x="56" y="200" width="185.5" height="11"/>
+      <rect x="358.5" y="200" width="86" height="11" fill="url(#hD)"/>
+      <rect class="ln" fill="none" x="358.5" y="200" width="86" height="11"/>
+      <text class="ts" x="62" y="196">CEILING y 2.000</text>
+
+      <!-- housing: one cut wall each side, from the lock chamber down to the cover -->
+      <path fill="url(#hR)" stroke="var(--s-ink)" stroke-width="1.6"
+        d="M241.5 150 L258.6 150 L258.6 391 L241.5 391 Z"/>
+      <path fill="url(#hR)" stroke="var(--s-ink)" stroke-width="1.6"
+        d="M341.4 150 L358.5 150 L358.5 391 L341.4 391 Z"/>
+      <!-- housing bottom lip -->
+      <path fill="url(#hR)" stroke="var(--s-ink)" stroke-width="1.6"
+        d="M241.5 379 L258.6 379 L258.6 391 L241.5 391 Z"/>
+      <!-- feed throat above -->
+      <path fill="url(#hR)" stroke="var(--s-ink)" stroke-width="1.5"
+        d="M258.6 150 L277 138 L277 92 L266 92 L266 132 L241.5 145 L241.5 150 Z"/>
+      <path fill="url(#hR)" stroke="var(--s-ink)" stroke-width="1.5"
+        d="M341.4 150 L323 138 L323 92 L334 92 L334 132 L358.5 145 L358.5 150 Z"/>
+      <path class="amb" marker-end="url(#ahA)" d="M300 128 L300 76"/>
+      <text class="ts" x="308" y="86" fill="var(--s-lamp)">TO THE PD-1 GUN</text>
+
+      <!-- outer shutter -->
+      <g>
+        <rect class="ln" fill="#241d19" x="258.6" y="150" width="82.8" height="13"/>
+        <path class="ln3" d="M264 152 L336 161 M264 156 L336 165"/>
+        <path class="ln2" marker-end="url(#ah)" d="M341.4 156 L380 156"/>
+      </g>
+
+      <!-- kicker spring -->
+      <path fill="none" stroke="var(--s-lamp)" stroke-width="1.9" stroke-linejoin="round"
+        d="M266 165 L334 172 L266 179 L334 186 L266 193 L334 200 L266 207 L334 214 L266 221 L334 228 L300 233"/>
+
+      <!-- the clip -->
+      <g>
+        <path class="ln" fill="url(#hL)"
+          d="M259.5 236 L340.5 236 L340.5 296 L347 300 L347 308 L340.5 312 L340.5 380
+             L259.5 380 L259.5 312 L253 308 L253 300 L259.5 296 Z"/>
+        <!-- round noses presented up -->
+        <g class="ln2" fill="#15110e">
+          <path d="M266 236 L266 226 Q273 218 280 226 L280 236 Z"/>
+          <path d="M284 236 L284 226 Q291 218 298 226 L298 236 Z"/>
+          <path d="M302 236 L302 226 Q309 218 316 226 L316 236 Z"/>
+          <path d="M320 236 L320 226 Q327 218 334 226 L334 236 Z"/>
+        </g>
+        <!-- grab ring at the bottom -->
+        <g class="ln2" fill="#15110e">
+          <circle cx="272" cy="374" r="7"/><circle cx="328" cy="374" r="7"/>
+        </g>
+        <text class="ts" x="300" y="342" text-anchor="middle" fill="var(--s-ink3)">CLIP</text>
+      </g>
+
+      <!-- retaining pawls in the wall, engaging the rim groove -->
+      <g>
+        <path class="ln2" fill="#241d19" d="M241.5 296 L253 300 L253 308 L241.5 312 Z"/>
+        <path class="ln2" fill="#241d19" d="M358.5 296 L347 300 L347 308 L358.5 312 Z"/>
+        <path class="amb2" stroke-width="1.6" d="M234 292 L241 298 L234 304 L241 310 L234 316"/>
+        <path class="amb2" stroke-width="1.6" d="M366 292 L359 298 L366 304 L359 310 L366 316"/>
+      </g>
+
+      <!-- interlock bar -->
+      <g>
+        <rect class="ln2" fill="#241d19" x="362" y="163" width="7" height="200"/>
+        <path class="ln3" d="M362 200 L369 200 M362 260 L369 260 M362 320 L369 320"/>
+      </g>
+
+      <!-- pump-down port -->
+      <g>
+        <rect class="ln2" fill="#241d19" x="220" y="230" width="22" height="12"/>
+        <path class="ln2" d="M200 236 L220 236"/>
+        <path class="ln2" fill="none" d="M194 230 L194 242 L206 230 L206 242 Z"/>
+      </g>
+
+      <!-- hinged latch cover -->
+      <g>
+        <rect class="ln" fill="#1f1a16" x="241.5" y="379" width="117" height="12" rx="2"/>
+        <circle class="ln2" fill="#15110e" cx="249" cy="385" r="5"/>
+        <path class="ln2" fill="#241d19" d="M350 379 L364 375 L368 385 L364 395 L350 391 Z"/>
+        <path class="ghost" d="M358.5 379 Q392 396 386 434 L370 430 Q376 400 350 391 Z"/>
+        <path class="amb2" marker-end="url(#ahA)" d="M366 400 A34 34 0 0 1 380 424"/>
+      </g>
+
+      <!-- eject lever -->
+      <g>
+        <path class="amb" stroke-width="3.4" d="M241.5 330 L196 356"/>
+        <circle fill="#241d19" stroke="var(--s-lamp)" stroke-width="2" cx="190" cy="360" r="12"/>
+        <circle class="ln3" cx="241.5" cy="330" r="5"/>
+        <path class="ghost" stroke="var(--s-lamp)" d="M241.5 330 L206 376"/>
+        <path class="amb2" marker-end="url(#ahA)" d="M186 374 A52 52 0 0 0 202 388"/>
+      </g>
+
+      <!-- catch stirrup -->
+      <path class="ln2" stroke-dasharray="6 4" d="M234 391 Q234 442 300 442 Q366 442 366 391"/>
+
+      <!-- label plate -->
+      <rect class="ln3" fill="#241d19" x="341.4" y="330" width="17" height="26"/>
+      <text class="ts" x="350" y="347" text-anchor="middle" fill="var(--s-phos)" transform="rotate(90 350 347)">PD-1</text>
+
+      <!-- numbered bubbles -->
+      <g>
+        <path class="lead" d="M120 208 L232 206"/>
+        <circle class="bub" cx="111" cy="208" r="9"/><text class="tn" x="111" y="212" text-anchor="middle">1</text>
+        <path class="lead" d="M188 288 L238 300"/>
+        <circle class="bub" cx="179" cy="286" r="9"/><text class="tn" x="179" y="290" text-anchor="middle">5</text>
+        <path class="lead" d="M170 264 L262 250"/>
+        <circle class="bub" cx="161" cy="264" r="9"/><text class="tn" x="161" y="268" text-anchor="middle">6</text>
+        <path class="lead" d="M186 224 L216 234"/>
+        <circle class="bub" cx="177" cy="222" r="9"/><text class="tn" x="177" y="226" text-anchor="middle">9</text>
+        <path class="lead" d="M188 394 L246 391"/>
+        <circle class="bub" cx="179" cy="396" r="9"/><text class="tn" x="179" y="400" text-anchor="middle">11</text>
+        <path class="lead" d="M156 348 L180 354"/>
+        <circle class="bub" cx="147" cy="346" r="9"/><text class="tn" x="147" y="350" text-anchor="middle">12</text>
+        <path class="lead" d="M258 452 L292 442"/>
+        <circle class="bub" cx="249" cy="454" r="9"/><text class="tn" x="249" y="458" text-anchor="middle">13</text>
+        <path class="lead" d="M404 336 L364 340"/>
+        <circle class="bub" cx="413" cy="334" r="9"/><text class="tn" x="413" y="338" text-anchor="middle">14</text>
+        <path class="lead" d="M404 288 L366 288"/>
+        <circle class="bub" cx="413" cy="286" r="9"/><text class="tn" x="413" y="290" text-anchor="middle">8</text>
+        <path class="lead" d="M404 240 L362 234"/>
+        <circle class="bub" cx="413" cy="238" r="9"/><text class="tn" x="413" y="242" text-anchor="middle">2</text>
+        <path class="lead" d="M404 366 L346 360"/>
+        <circle class="bub" cx="413" cy="368" r="9"/><text class="tn" x="413" y="372" text-anchor="middle">4</text>
+        <path class="lead" d="M404 196 L352 176"/>
+        <circle class="bub" cx="413" cy="194" r="9"/><text class="tn" x="413" y="198" text-anchor="middle">7</text>
+        <path class="lead" d="M188 340 L254 340"/>
+        <circle class="bub" cx="179" cy="340" r="9"/><text class="tn" x="179" y="344" text-anchor="middle">3</text>
+        <path class="lead" d="M240 104 L262 120"/>
+        <circle class="bub" cx="231" cy="100" r="9"/><text class="tn" x="231" y="104" text-anchor="middle">10</text>
+      </g>
+
+      <!-- dimensions -->
+      <g class="dimln">
+        <line x1="241.5" y1="424" x2="358.5" y2="424" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+        <line x1="241.5" y1="396" x2="241.5" y2="428"/><line x1="358.5" y1="396" x2="358.5" y2="428"/>
+        <line x1="200" y1="211" x2="200" y2="391" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+        <line x1="196" y1="211" x2="238" y2="211"/><line x1="196" y1="391" x2="238" y2="391"/>
+        <line x1="392" y1="236" x2="392" y2="380" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+        <line x1="362" y1="236" x2="396" y2="236"/><line x1="362" y1="380" x2="396" y2="380"/>
+      </g>
+      <text class="td" x="300" y="438" text-anchor="middle">Ø0.130 OD · Ø0.092 BORE</text>
+      <text class="td" x="194" y="304" text-anchor="end">0.200 DROP</text>
+      <text class="td" x="398" y="316">0.160 CLIP</text>
+
+      <!-- legend -->
+      <g class="ts">
+        <text x="470" y="70"><tspan class="tn">1</tspan>   OVERHEAD PLATING, 0.012</text>
+        <text x="470" y="88"><tspan class="tn">2</tspan>   BREECH HOUSING Ø0.130, CAST, 0.200 DROP</text>
+        <text x="470" y="106"><tspan class="tn">3</tspan>   BORE Ø0.092 — THIS IS THE LOCK CHAMBER</text>
+        <text x="470" y="124"><tspan class="tn">4</tspan>   CLIP Ø0.090 × 0.160 — NOSES PRESENTED UP</text>
+        <text x="470" y="142"><tspan class="tn">5</tspan>   RIM GROOVE + SPRUNG PAWLS ×2</text>
+        <text x="470" y="160"><tspan class="tn">6</tspan>   KICKER SPRING — 0.022 COMPRESSED WHEN LOADED;</text>
+        <text x="498" y="172">IT DOES THE JOB GRAVITY WOULD DO IF THERE WERE ANY</text>
+        <text x="470" y="190"><tspan class="tn">7</tspan>   OUTER SHUTTER — MACHINE-DRIVEN, NEVER BY HAND</text>
+        <text x="470" y="208"><tspan class="tn">8</tspan>   INTERLOCK BAR: THE SHUTTER IS BOLTED SHUT WHENEVER</text>
+        <text x="498" y="220">THE INNER COVER IS UNLOCKED. BOTH CANNOT OPEN.</text>
+        <text x="470" y="238"><tspan class="tn">9</tspan>   PUMP-DOWN PORT + VALVE — THE CHAMBER IS EVACUATED</text>
+        <text x="498" y="250">AFTER YOU CLOSE UP, BEFORE THE SHUTTER OPENS</text>
+        <text x="470" y="268"><tspan class="tn">10</tspan>  FEED THROAT TO THE GUN, OUTSIDE</text>
+        <text x="470" y="286"><tspan class="tn">11</tspan>  HINGED LATCH COVER — THE INNER DOOR.</text>
+        <text x="498" y="298" fill="var(--s-lamp)">THIS IS THE ONLY PART A HAND EVER TOUCHES.</text>
+        <text x="470" y="316"><tspan class="tn">12</tspan>  EJECT LEVER — FIG 2.4</text>
+        <text x="470" y="334"><tspan class="tn">13</tspan>  CATCH STIRRUP (OPTIONAL) — SO A FUMBLED CLIP</text>
+        <text x="498" y="346">DOES NOT END UP BEHIND THE CONSOLE</text>
+        <text x="470" y="364"><tspan class="tn">14</tspan>  LABEL PLATE · PD-1 / PD-2</text>
+        <line class="ln3" x1="470" y1="382" x2="800" y2="382"/>
+        <text x="470" y="404" fill="var(--s-phos)">WHY A LOCK AND NOT A SEAL: THE GUN IS OUTSIDE. A BREECH</text>
+        <text x="470" y="418" fill="var(--s-phos)">THAT OPENED STRAIGHT TO IT WOULD BE A HOLE IN THE HULL WITH</text>
+        <text x="470" y="432" fill="var(--s-phos)">A HANDLE ON IT. TWO DOORS, MECHANICALLY INTERLOCKED, AND A</text>
+        <text x="470" y="446" fill="var(--s-phos)">PUMP CYCLE BETWEEN THEM — WHICH IS ALSO WHY A SWAP TAKES TIME.</text>
+      </g>
+      <g transform="translate(470,462)">
+        <rect x="0" y="0" width="90" height="6" fill="var(--s-ink3)"/>
+        <rect x="0" y="0" width="45" height="6" fill="var(--s-bg2)" stroke="var(--s-ink3)" stroke-width=".7"/>
+        <text class="ts" x="100" y="6">0 … 0.10 m</text>
+      </g>
+    </svg>
+    <figcaption>
+      <p><span class="tag dec">DECIDES</span><b>The breech is a transfer lock, not a hatch.</b> Two
+      doors that cannot both be open — an inner cover you touch and an outer shutter you never do —
+      with a pump cycle between them. That single decision explains why a clip change costs seconds
+      rather than being instant, and it gives the machine a reason to say no.</p>
+      <p><span class="tag opn">LEAVES OPEN</span>The kicker spring is doing the job gravity would do.
+      This room has tethers, a cargo net and hand-holds, which read as micro-g — so <b>"drops into
+      your hand" needs either thrust or a spring</b>, and the drawing picks the spring. Whether the
+      pod is under thrust in transit is still unanswered, and it changes this part.</p>
+    </figcaption>
+  </figure>
+
+  <figure class="plate">
+    <svg viewBox="0 0 820 420" role="img" aria-label="The eject sequence in three steps: latched, lever pulled with the clip dropping into a waiting hand, and a fresh clip going up.">
+      <rect x="0" y="0" width="820" height="420" fill="var(--s-bg)"/>
+      <rect x="0" y="0" width="820" height="420" fill="url(#grid)" opacity=".55"/>
+      <text class="ttl" x="18" y="26">FIG 2.3 — THE EXCHANGE, IN THREE</text>
+      <text class="ts" x="18" y="40">500 px = 1.000 m · STANDING AT z +0.550, LOOKING UP AT PD-1</text>
+      <g class="dimln"><line x1="20" y1="54" x2="800" y2="54" marker-end="url(#ahP)"/></g>
+
+      <!-- ══ STEP 1 · LATCHED ══ -->
+      <g>
+        <text class="tn" x="20" y="76">1</text>
+        <text class="t" x="38" y="76">LATCHED</text>
+        <text class="ts" x="20" y="92">THE GUN IS FEEDING. THE COVER IS CAM-LOCKED AND</text>
+        <text class="ts" x="20" y="104">THE SHUTTER ABOVE IT IS OPEN. NOTHING MOVES BY HAND.</text>
+        <rect x="20" y="116" width="240" height="9" fill="url(#hD)"/>
+        <rect class="ln" fill="none" x="20" y="116" width="240" height="9"/>
+        <!-- housing -->
+        <rect class="ln" fill="#1f1a16" x="98" y="125" width="65" height="100"/>
+        <line class="ln2" x1="106" y1="125" x2="106" y2="225"/>
+        <line class="ln2" x1="155" y1="125" x2="155" y2="225"/>
+        <!-- kicker, compressed -->
+        <path fill="none" stroke="var(--s-lamp)" stroke-width="1.5"
+          d="M109 129 L152 133 L109 137 L152 141"/>
+        <!-- clip in the bore -->
+        <rect class="ln2" fill="url(#hL)" x="106" y="145" width="49" height="80"/>
+        <!-- pawls -->
+        <path class="amb2" stroke-width="1.5" d="M100 180 L106 185 L100 190"/>
+        <path class="amb2" stroke-width="1.5" d="M161 180 L155 185 L161 190"/>
+        <!-- cover, closed -->
+        <rect class="ln" fill="#241d19" x="98" y="225" width="65" height="9" rx="2"/>
+        <circle class="ln3" fill="#15110e" cx="102" cy="229.5" r="3.5"/>
+        <path class="ln2" fill="#241d19" d="M157 224 L167 222 L169 229 L167 236 L157 234 Z"/>
+        <!-- lever, at rest -->
+        <path class="amb" stroke-width="3" d="M98 195 L74 208"/>
+        <circle fill="#241d19" stroke="var(--s-lamp)" stroke-width="1.8" cx="70" cy="210" r="9"/>
+        <!-- label plate -->
+        <rect class="ln3" fill="#241d19" x="155" y="150" width="8" height="22"/>
+        <!-- feed arrows -->
+        <g class="amb2"><path marker-end="url(#ahA)" d="M130 116 L130 92"/></g>
+        <circle cx="196" cy="140" r="5" fill="var(--s-phos)" opacity=".9"/>
+        <text class="ts" x="206" y="144" fill="var(--s-phos)">FEEDING</text>
+        <text class="ts" x="178" y="188">CLIP HOME</text>
+        <text class="ts" x="178" y="200">PAWLS IN THE GROOVE</text>
+        <text class="ts" x="178" y="232">CAM LOCK</text>
+        <text class="ts" x="20" y="404">THE ONLY STATE THE GUN CAN FIRE IN.</text>
+      </g>
+
+      <!-- ══ STEP 2 · PULLED ══ -->
+      <g>
+        <text class="tn" x="290" y="76">2</text>
+        <text class="t" x="308" y="76">LEVER PULLED — THE CLIP LEAVES</text>
+        <text class="ts" x="290" y="92">PAWLS RETRACT, THE COVER SWINGS ON ITS PIN, AND THE</text>
+        <text class="ts" x="290" y="104">KICKER SHOVES THE CLIP 0.030 CLEAR OF THE BORE.</text>
+        <rect x="290" y="116" width="240" height="9" fill="url(#hD)"/>
+        <rect class="ln" fill="none" x="290" y="116" width="240" height="9"/>
+        <rect class="ln" fill="#1f1a16" x="368" y="125" width="65" height="100"/>
+        <line class="ln2" x1="376" y1="125" x2="376" y2="225"/>
+        <line class="ln2" x1="425" y1="125" x2="425" y2="225"/>
+        <!-- kicker, extended -->
+        <path fill="none" stroke="var(--s-lamp)" stroke-width="1.5"
+          d="M379 129 L422 137 L379 145 L422 153 L379 161 L400 166"/>
+        <!-- pawls retracted -->
+        <path class="amb2" stroke-width="1.5" d="M368 180 L362 185 L368 190"/>
+        <path class="amb2" stroke-width="1.5" d="M433 180 L439 185 L433 190"/>
+        <!-- cover swung open on the pin -->
+        <circle class="ln3" fill="#15110e" cx="372" cy="229.5" r="3.5"/>
+        <path class="ln" fill="#241d19" d="M368 229 L377 229 L381 294 L372 295 Z"/>
+        <path class="amb2" marker-end="url(#ahA)" d="M392 244 A28 28 0 0 1 380 268"/>
+        <!-- lever pulled, with a ghost of rest -->
+        <path class="ghost" stroke="var(--s-lamp)" d="M368 195 L344 208"/>
+        <path class="amb" stroke-width="3" d="M368 195 L352 222"/>
+        <circle fill="#241d19" stroke="var(--s-lamp)" stroke-width="1.8" cx="349" cy="227" r="9"/>
+        <path class="amb2" marker-end="url(#ahA)" d="M336 210 A24 24 0 0 0 340 232"/>
+        <!-- motion gap -->
+        <g class="ln3">
+          <line x1="382" y1="234" x2="382" y2="248"/>
+          <line x1="400" y1="232" x2="400" y2="248"/>
+          <line x1="418" y1="234" x2="418" y2="248"/>
+        </g>
+        <!-- the clip, out -->
+        <rect class="ln" fill="url(#hL)" x="376" y="250" width="49" height="80" rx="2"/>
+        <g class="ln2" fill="#15110e">
+          <circle cx="384" cy="322" r="5"/><circle cx="417" cy="322" r="5"/>
+        </g>
+        <path class="amb" marker-end="url(#ahA)" d="M448 240 L448 288"/>
+        <text class="ts" x="456" y="268" fill="var(--s-lamp)">0.030,</text>
+        <text class="ts" x="456" y="280" fill="var(--s-lamp)">THEN FREE</text>
+        <!-- waiting hand -->
+        <g class="ln2" opacity=".95">
+          <path d="M356 342 Q380 366 400 366 Q424 366 446 340"/>
+          <path d="M356 342 Q346 326 358 320 Q370 316 374 332"/>
+          <path d="M446 340 Q456 324 444 318 Q432 314 428 330"/>
+          <path d="M362 356 Q346 368 334 364"/>
+          <path d="M440 354 Q456 366 468 362"/>
+        </g>
+        <text class="ts" x="290" y="404">NEVER HALF-HELD: IT IS IN, OR IN YOUR HAND.</text>
+      </g>
+
+      <!-- ══ STEP 3 · FRESH UP ══ -->
+      <g>
+        <text class="tn" x="560" y="76">3</text>
+        <text class="t" x="578" y="76">FRESH CLIP UP, COVER OVER</text>
+        <text class="ts" x="560" y="92">PUSH UNTIL THE PAWLS CLICK, SWING THE</text>
+        <text class="ts" x="560" y="104">COVER, TURN THE CAM. PUMP-DOWN IS AUTOMATIC.</text>
+        <rect x="560" y="116" width="240" height="9" fill="url(#hD)"/>
+        <rect class="ln" fill="none" x="560" y="116" width="240" height="9"/>
+        <rect class="ln" fill="#1f1a16" x="638" y="125" width="65" height="100"/>
+        <line class="ln2" x1="646" y1="125" x2="646" y2="225"/>
+        <line class="ln2" x1="695" y1="125" x2="695" y2="225"/>
+        <path fill="none" stroke="var(--s-lamp)" stroke-width="1.5"
+          d="M649 129 L692 136 L649 143 L692 150 L670 155"/>
+        <!-- cover, part way -->
+        <circle class="ln3" fill="#15110e" cx="642" cy="229.5" r="3.5"/>
+        <path class="ln" fill="#241d19" d="M639 233 L644 226 L694 265 L689 272 Z"/>
+        <path class="amb2" marker-end="url(#ahA)" d="M700 258 A34 34 0 0 0 686 230"/>
+        <!-- fresh clip going up -->
+        <rect class="ln" fill="url(#hL)" x="646" y="262" width="49" height="80" rx="2"/>
+        <g class="ln3">
+          <line x1="652" y1="248" x2="652" y2="260"/>
+          <line x1="670" y1="246" x2="670" y2="260"/>
+          <line x1="688" y1="248" x2="688" y2="260"/>
+        </g>
+        <path class="amb" stroke-width="2.4" marker-end="url(#ahA)" d="M714 300 L714 236"/>
+        <text class="ts" x="722" y="272" fill="var(--s-lamp)">PUSH</text>
+        <!-- lever returned -->
+        <path class="amb" stroke-width="3" d="M638 195 L614 208"/>
+        <circle fill="#241d19" stroke="var(--s-lamp)" stroke-width="1.8" cx="610" cy="210" r="9"/>
+        <!-- pushing hand -->
+        <g class="ln2" opacity=".95">
+          <path d="M624 354 Q648 330 670 330 Q694 330 716 356"/>
+          <path d="M624 354 Q614 338 626 332 Q638 328 642 344"/>
+          <path d="M716 356 Q726 340 714 334 Q702 330 698 346"/>
+          <path d="M630 368 Q614 380 602 376"/>
+        </g>
+        <text class="ts" x="560" y="404">2.4 s HERE — THE WALK IS EXTRA.</text>
+      </g>
+    </svg>
+    <figcaption>
+      <p><span class="tag dec">DECIDES</span><b>The release is unambiguous and one-way.</b> One lever
+      does everything: it retracts the pawls, unlocks the cover and lets the kicker act, in that
+      order, so there is no state where the clip is half-held. You cannot pull the lever while the
+      gun is feeding — the interlock is the machine's only veto.</p>
+      <p><span class="tag opn">LEAVES OPEN</span>Whether the swap is one motion or two: this draws a
+      spent clip out and a fresh one in as separate acts, which means you are holding a spent clip
+      while you need a hand for the fresh one. A crook of the arm, a pocket, or the catch stirrup —
+      the drawing does not choose.</p>
+    </figcaption>
+  </figure>
+
+  <figure class="plate">
+    <svg viewBox="0 0 820 400" role="img" aria-label="The eject lever at larger scale, with its travel arc, torsion spring, detent and link to the pawls.">
+      <rect x="0" y="0" width="820" height="400" fill="var(--s-bg)"/>
+      <rect x="0" y="0" width="820" height="400" fill="url(#grid)" opacity=".55"/>
+      <text class="ttl" x="18" y="26">FIG 2.4 — EJECT LEVER, DETAIL · ×1400</text>
+      <text class="ts" x="18" y="40">1400 px = 1.000 m · ARM 0.085 · TRAVEL 38° = 0.055 AT THE BALL</text>
+
+      <!-- housing wall, cut -->
+      <path fill="url(#hR)" stroke="var(--s-ink)" stroke-width="1.6"
+        d="M300 66 L344 66 L344 300 L300 300 Z"/>
+      <text class="ts" x="352" y="296">HOUSING WALL</text>
+
+      <!-- crank + link to the pawls -->
+      <path fill="none" stroke="var(--s-ink)" stroke-width="9" stroke-linecap="round"
+        d="M260 120 L238 84"/>
+      <path fill="#241d19" stroke="var(--s-ink2)" stroke-width="1.2"
+        d="M234 77 L302 59 L306 73 L238 91 Z"/>
+      <rect x="300" y="54" width="44" height="26" fill="url(#hL)"/>
+      <rect class="ln2" fill="none" x="300" y="54" width="44" height="26"/>
+      <path class="amb2" marker-end="url(#ahA)" d="M352 66 L384 66"/>
+      <text class="ts" x="390" y="70" fill="var(--s-lamp)">PAWLS RETRACT</text>
+
+      <!-- travel arc -->
+      <path class="dimln" stroke-dasharray="5 5" fill="none"
+        d="M157 179.5 A119 119 0 0 0 215.4 230.3"/>
+      <path class="dimln" marker-end="url(#ahP)" d="M186 214 A119 119 0 0 0 213 229"/>
+
+      <!-- lever, pulled position, ghosted -->
+      <g opacity=".6">
+        <path class="ghost" stroke="var(--s-lamp)" d="M260 120 L215.4 230.3"/>
+        <circle class="ghost" stroke="var(--s-lamp)" cx="215.4" cy="230.3" r="22"/>
+      </g>
+
+      <!-- lever body at rest -->
+      <path class="ln" fill="#1f1a16" d="M252 108 L268 132 L166 194 L150 170 Z"/>
+      <circle class="ln" fill="#1f1a16" cx="157" cy="179.5" r="22"/>
+      <g class="ln3">
+        <path d="M141 168 L167 194 M147 163 L173 189 M153 159 L177 183 M137 175 L161 199"/>
+        <path d="M141 191 L167 165 M147 196 L173 170 M136 184 L160 160"/>
+      </g>
+      <circle class="ln2" cx="157" cy="179.5" r="9" fill="none"/>
+
+      <!-- pivot + torsion spring -->
+      <circle class="ln" fill="#241d19" cx="260" cy="120" r="16"/>
+      <circle class="ln2" fill="#15110e" cx="260" cy="120" r="7"/>
+      <path fill="none" stroke="var(--s-lamp)" stroke-width="1.6"
+        d="M260 96 A24 24 0 0 1 284 120 A30 30 0 0 1 254 150 A36 36 0 0 1 224 110"/>
+      <path class="amb2" d="M224 110 L208 100"/>
+      <path class="lead" marker-end="url(#ah)" d="M204 100 L220 106"/>
+      <text class="ts" x="40" y="92">OVER-CENTRE TORSION SPRING —</text>
+      <text class="ts" x="40" y="104">HOLDS EITHER END, NEVER BETWEEN</text>
+
+      <!-- detent -->
+      <g>
+        <path class="ln2" fill="#241d19" d="M292 176 L306 170 L306 190 L292 184 Z"/>
+        <path fill="none" stroke="var(--s-lamp)" stroke-width="1.6"
+          d="M306 180 L318 173 L306 166 L318 159"/>
+        <path class="lead" marker-end="url(#ah)" d="M276 200 L292 187"/>
+        <text class="ts" x="234" y="210">DETENT</text>
+      </g>
+
+      <!-- forces -->
+      <path class="amb" marker-end="url(#ahA)" d="M136 200 L106 238"/>
+      <text class="ts" x="40" y="256" fill="var(--s-lamp)">PULL 55 N,</text>
+      <text class="ts" x="40" y="268" fill="var(--s-lamp)">80 N OVER THE DETENT</text>
+
+      <!-- dimensions -->
+      <g class="dimln">
+        <line x1="251" y1="104" x2="148" y2="164" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+        <line x1="256" y1="112" x2="246" y2="96"/><line x1="153" y1="172" x2="143" y2="156"/>
+      </g>
+      <text class="td" x="176" y="128" transform="rotate(-30 176 128)">0.085 ARM</text>
+      <text class="td" x="40" y="300">38° · 0.055 AT THE BALL</text>
+      <path class="dimln" marker-end="url(#ahP)" d="M150 296 L204 244"/>
+
+      <!-- ═══ right column ═══ -->
+      <text class="tb" x="500" y="78">PIVOT, SECTION · ×2800</text>
+      <line class="ln3" x1="500" y1="88" x2="808" y2="88"/>
+      <g>
+        <rect x="500" y="108" width="30" height="70" fill="url(#hR)"/>
+        <rect class="ln" fill="none" x="500" y="108" width="30" height="70"/>
+        <rect x="530" y="126" width="18" height="34" fill="url(#hL)"/>
+        <rect class="ln" fill="none" x="530" y="126" width="18" height="34"/>
+        <rect x="548" y="108" width="30" height="70" fill="url(#hR)"/>
+        <rect class="ln" fill="none" x="548" y="108" width="30" height="70"/>
+        <rect class="ln" fill="#241d19" x="492" y="136" width="98" height="14" rx="4"/>
+        <circle class="ln2" fill="#15110e" cx="586" cy="143" r="8"/>
+        <path class="cl" d="M480 143 L612 143"/>
+        <path class="lead" marker-end="url(#ah)" d="M636 128 L594 138"/>
+        <text class="ts" x="642" y="126">CIRCLIP</text>
+      </g>
+      <text class="ts" x="500" y="204">PIN Ø0.010. BRONZE BUSHES IN THE CAST BOSS —</text>
+      <text class="ts" x="500" y="216">NO GREASE ANYWHERE A GLOVE WILL GO.</text>
+      <line class="ln3" x1="500" y1="238" x2="808" y2="238"/>
+      <g class="ts">
+        <text x="500" y="260">THE LEVER IS DELIBERATELY LONG AND LOW: THE HAND</text>
+        <text x="500" y="274">THAT PULLS IT IS ALREADY OVERHEAD, SO THE MOTION</text>
+        <text x="500" y="288">IS A PULL TOWARD THE CHEST RATHER THAN A TWIST</text>
+        <text x="500" y="302">ABOVE THE HEAD.</text>
+        <text x="500" y="324" fill="var(--s-phos)">THE SPRUNG DETENT IS THE WHOLE POINT: THE CLIP</text>
+        <text x="500" y="338" fill="var(--s-phos)">LEAVES ON A CLICK, NOT ON A SLIDE. IF THIS DOES</text>
+        <text x="500" y="352" fill="var(--s-phos)">NOT FEEL GOOD, NONE OF THE REST DOES.</text>
+      </g>
+      <g transform="translate(500,376)">
+        <rect x="0" y="0" width="70" height="6" fill="var(--s-ink3)"/>
+        <rect x="0" y="0" width="35" height="6" fill="var(--s-bg2)" stroke="var(--s-ink3)" stroke-width=".7"/>
+        <text class="ts" x="80" y="6">0 … 0.05 m</text>
+      </g>
+    </svg>
+    <figcaption>
+      <p><span class="tag dec">DECIDES</span><b>One control, one click.</b> A long low lever pulled
+      toward the chest rather than twisted above the head, with a sprung detent so the release has a
+      moment. The over-centre spring holds it at either end of travel, never in between.</p>
+      <p><span class="tag opn">LEAVES OPEN</span>The forces (<span class="m">55 N</span>, rising to
+      <span class="m">80 N</span> over the detent) are guesses standing in for feel. They exist to be
+      argued with, and in a game with no force feedback they are really a statement about how long
+      the animation should be.</p>
+    </figcaption>
+  </figure>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       3 — THE CLIP DISPENSER
+       ═══════════════════════════════════════════════════════════════════ -->
+  <h2><span class="n">03</span>The clip dispenser — a rotating carousel</h2>
+  <p class="sub">The reference is a tank autoloader carousel: clips held radially in a drum that
+  indexes one position at a time to present the next. The important word is <b>present</b>. It hands
+  you a clip through a single port and then turns to bring up the next one; it does not reach the
+  gun, it does not know the gun exists. The walk from the drum to the breech is the mechanism.</p>
+
+  <figure class="plate">
+    <svg viewBox="0 0 820 520" role="img" aria-label="The clip carousel seen face on, showing six radial stations under a shroud, the single presentation port and the hub detent.">
+      <rect x="0" y="0" width="820" height="520" fill="var(--s-bg)"/>
+      <rect x="0" y="0" width="820" height="520" fill="url(#grid)" opacity=".55"/>
+      <rect x="0" y="0" width="820" height="520" fill="url(#lampWash)"/>
+      <text class="ttl" x="18" y="26">FIG 3.1 — CAROUSEL, FACE-ON</text>
+      <text class="ts" x="18" y="40">AFT BULKHEAD, LOOKING AFT · 620 px = 1.000 m · 6 STATIONS AT 60°</text>
+
+      <g transform="translate(270,280)">
+        <!-- mounting lugs -->
+        <g class="ln2" fill="#241d19">
+          <rect x="-14" y="-206" width="28" height="22" rx="4"/>
+          <rect x="-14" y="184" width="28" height="22" rx="4"/>
+          <rect x="-206" y="-14" width="22" height="28" rx="4"/>
+          <rect x="184" y="-14" width="22" height="28" rx="4"/>
+        </g>
+        <g class="ln3">
+          <circle cx="0" cy="-195" r="4"/><circle cx="0" cy="195" r="4"/>
+          <circle cx="-195" cy="0" r="4"/><circle cx="195" cy="0" r="4"/>
+        </g>
+
+        <!-- drum plate -->
+        <circle class="ln" fill="#1a1512" cx="0" cy="0" r="173.6"/>
+
+        <!-- the five covered stations -->
+        <g transform="rotate(90)">
+          <rect class="ln2" fill="#241d19" x="74.4" y="-27.9" width="99.2" height="55.8" rx="7"/>
+          <line class="ln3" x1="158" y1="-27.9" x2="158" y2="27.9"/>
+          <rect fill="var(--s-phos)" opacity=".85" x="76" y="-22" width="9" height="44" rx="3"/>
+        </g>
+        <g transform="rotate(150)">
+          <rect class="ln2" fill="#241d19" x="74.4" y="-27.9" width="99.2" height="55.8" rx="7"/>
+          <line class="ln3" x1="158" y1="-27.9" x2="158" y2="27.9"/>
+          <rect fill="var(--s-phos)" opacity=".85" x="76" y="-22" width="9" height="44" rx="3"/>
+        </g>
+        <g transform="rotate(210)">
+          <rect class="ln2" fill="#241d19" x="74.4" y="-27.9" width="99.2" height="55.8" rx="7"/>
+          <line class="ln3" x1="158" y1="-27.9" x2="158" y2="27.9"/>
+          <rect fill="var(--s-phos)" opacity=".85" x="76" y="-22" width="9" height="44" rx="3"/>
+        </g>
+        <g transform="rotate(270)">
+          <rect class="ln2" fill="url(#hX)" x="74.4" y="-27.9" width="99.2" height="55.8" rx="7"/>
+          <rect fill="var(--s-warn)" opacity=".75" x="76" y="-22" width="9" height="44" rx="3"/>
+        </g>
+        <g transform="rotate(330)">
+          <rect class="ln2" fill="url(#hX)" x="74.4" y="-27.9" width="99.2" height="55.8" rx="7"/>
+          <rect fill="var(--s-warn)" opacity=".75" x="76" y="-22" width="9" height="44" rx="3"/>
+        </g>
+
+        <!-- hub: detent star, clock spring, pawl -->
+        <circle class="ln" fill="#1f1a16" cx="0" cy="0" r="54"/>
+        <g class="ln3" fill="#15110e">
+          <circle cx="54" cy="0" r="9"/><circle cx="27" cy="46.8" r="9"/><circle cx="-27" cy="46.8" r="9"/>
+          <circle cx="-54" cy="0" r="9"/><circle cx="-27" cy="-46.8" r="9"/><circle cx="27" cy="-46.8" r="9"/>
+        </g>
+        <circle class="ln2" fill="#15110e" cx="0" cy="0" r="34"/>
+        <path fill="none" stroke="var(--s-lamp)" stroke-width="1.4"
+          d="M0 -8 A8 8 0 0 1 8 0 A14 14 0 0 1 -6 14 A20 20 0 0 1 -26 -6 A26 26 0 0 1 0 -32"/>
+        <rect class="ln3" fill="#241d19" x="-7" y="-7" width="14" height="14"/>
+        <g>
+          <path class="ln2" fill="#241d19" d="M-126 96 L-114 82 L-58 44 L-50 58 Z"/>
+          <circle class="ln3" fill="#15110e" cx="-122" cy="92" r="7"/>
+          <path class="amb2" stroke-width="1.6" d="M-136 82 L-124 74 L-132 64 L-120 56"/>
+        </g>
+
+        <!-- ── the shroud: a face plate, r 0.103 … 0.300, with one wedge cut out.
+             Drawn semi-transparent so the covered stations read through it. ── -->
+        <path fill="#0d0a08" opacity=".68" stroke="none"
+          d="M104.0 154.2 A186 186 0 1 1 185.5 13.0 L63.8 4.5 A64 64 0 1 0 35.8 53.1 Z"/>
+        <path fill="none" stroke="var(--s-ink)" stroke-width="1.7"
+          d="M104.0 154.2 A186 186 0 1 1 185.5 13.0 L63.8 4.5 A64 64 0 1 0 35.8 53.1 Z"/>
+        <!-- port lip -->
+        <path class="amb" stroke-width="2" d="M104.0 154.2 L35.8 53.1 M185.5 13.0 L63.8 4.5"/>
+
+        <!-- the presented station, on top of the shroud, in the port -->
+        <g transform="rotate(30)">
+          <rect class="ln" fill="url(#hL)" x="74.4" y="-27.9" width="136.4" height="55.8" rx="7"/>
+          <line class="ln2" x1="158" y1="-27.9" x2="158" y2="27.9"/>
+          <circle class="ln2" fill="#15110e" cx="192" cy="0" r="17"/>
+          <circle class="ln3" cx="192" cy="0" r="9"/>
+          <rect fill="var(--s-phos)" opacity=".9" x="76" y="-22" width="9" height="44" rx="3"/>
+        </g>
+
+        <!-- station window on the shroud -->
+        <rect class="ln2" fill="#15110e" x="-56" y="-152" width="112" height="28" rx="3"/>
+        <text class="ts" x="0" y="-133" text-anchor="middle" fill="var(--s-phos)">4 FULL · 2 SPENT</text>
+
+        <!-- index direction, outside the housing -->
+        <path class="amb2" stroke-width="1.7" marker-end="url(#ahA)" fill="none"
+          d="M-150 -110 A200 200 0 0 0 -160 88"/>
+
+        <!-- pull-out arrow -->
+        <path class="amb" stroke-width="2.2" marker-end="url(#ahA)" d="M186 106 L240 137"/>
+      </g>
+
+      <!-- annotation -->
+      <g class="ts">
+        <text x="126" y="192" fill="var(--s-ink3)">SHROUD</text>
+        <text x="10" y="444">DETENT PAWL + 6-TOOTH STAR</text>
+        <text x="10" y="456">CLOCK SPRING IN THE HUB</text>
+        <text x="10" y="468" fill="var(--s-lamp)">NO POWER, NO MOTOR</text>
+        <text x="10" y="216" fill="var(--s-lamp)">INDEX</text>
+        <text x="10" y="228" fill="var(--s-lamp)">60° PER CLIP</text>
+      </g>
+      <g class="lead">
+        <path marker-end="url(#ah)" d="M120 438 L166 380"/>
+      </g>
+
+      <!-- dimensions -->
+      <g class="dimln">
+        <line x1="84" y1="492" x2="456" y2="492" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+        <line x1="84" y1="470" x2="84" y2="496"/><line x1="456" y1="470" x2="456" y2="496"/>
+        <line x1="96.4" y1="76" x2="443.6" y2="76" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+        <line x1="96.4" y1="72" x2="96.4" y2="104"/><line x1="443.6" y1="72" x2="443.6" y2="104"/>
+      </g>
+      <text class="td" x="270" y="508" text-anchor="middle">Ø0.600 HOUSING</text>
+      <text class="td" x="270" y="68" text-anchor="middle">Ø0.560 DRUM</text>
+
+      <!-- right column -->
+      <g>
+        <text class="tb" x="480" y="76">WHAT IT IS</text>
+        <line class="ln3" x1="480" y1="86" x2="808" y2="86"/>
+        <text class="ts" x="480" y="106">6 STATIONS AT 60°, CLIP Ø0.090 × 0.160</text>
+        <text class="ts" x="480" y="120">INNER RADIUS 0.120 · OUTER 0.280</text>
+        <text class="ts" x="480" y="134">CLEARANCE BETWEEN CLIPS AT THE HUB: 0.035</text>
+        <text class="ts" x="480" y="148">DRUM CENTRE 1.050 ABOVE THE DECK</text>
+        <text class="ts" x="480" y="162">PRESENTED CLIP SITS AT 0.880 — HAND HEIGHT</text>
+        <text class="ts" x="480" y="182" fill="var(--s-ink3)">SIX IS SET BY THE HUB, NOT BY THE GAME: AT EIGHT</text>
+        <text class="ts" x="480" y="194" fill="var(--s-ink3)">STATIONS THE CLIPS FOUL EACH OTHER AT r 0.120.</text>
+
+        <text class="tb" x="480" y="228">HOW IT INDEXES</text>
+        <line class="ln3" x1="480" y1="238" x2="808" y2="238"/>
+        <text class="ts" x="480" y="258">A CLOCK SPRING IN THE HUB WINDS THE DRUM. A</text>
+        <text class="ts" x="480" y="272">6-TOOTH STAR AND A SPRUNG PAWL HOLD IT. TAKE</text>
+        <text class="ts" x="480" y="286">THE PRESENTED CLIP AND THE PAWL LETS GO OF ONE</text>
+        <text class="ts" x="480" y="300">TOOTH: THE DRUM TURNS 60° AND STOPS DEAD.</text>
+        <text class="t" x="480" y="322" fill="var(--s-phos)">ONE CLICK. NO MOTOR, NO POWER, NO FAULT</text>
+        <text class="t" x="480" y="336" fill="var(--s-phos)">STATE EXCEPT AN EMPTY DRUM.</text>
+
+        <text class="tb" x="480" y="370">THE PRESENTATION PORT</text>
+        <line class="ln3" x1="480" y1="380" x2="808" y2="380"/>
+        <text class="ts" x="480" y="400">ONE CLIP ACCESSIBLE AT A TIME, PULLED RADIALLY</text>
+        <text class="ts" x="480" y="414">OUTWARD. THE GRAB RING IS GLOVE-SIZED, 0.055</text>
+        <text class="ts" x="480" y="428">BORE, AND STANDS 0.060 PROUD OF THE SHROUD SO</text>
+        <text class="ts" x="480" y="442">THE HAND FINDS IT WITHOUT LOOKING.</text>
+        <text class="ts" x="480" y="464" fill="var(--s-ink3)">THE SHROUD IS DRAWN SEMI-TRANSPARENT HERE. THE</text>
+        <text class="ts" x="480" y="478" fill="var(--s-ink3)">FIVE COVERED STATIONS CANNOT BE REACHED AT ALL.</text>
+      </g>
+      <g transform="translate(480,500)">
+        <rect x="0" y="0" width="62" height="6" fill="var(--s-ink3)"/>
+        <rect x="0" y="0" width="31" height="6" fill="var(--s-bg2)" stroke="var(--s-ink3)" stroke-width=".7"/>
+        <text class="ts" x="72" y="6">0 … 0.10 m</text>
+      </g>
+    </svg>
+    <figcaption>
+      <p><span class="tag dec">DECIDES</span><b>The carousel presents; the person loads.</b> One port,
+      one clip, one click of index. It is unpowered — a clock spring and a detent — so it cannot fail
+      in an interesting way, which is deliberate: the drama belongs at the breech, not here.
+      Six stations is set by the hub geometry, not by balance.</p>
+      <p><span class="tag opn">LEAVES OPEN</span>Six clips against a 13-exchange transit is not enough
+      for a full run, so either the drum is reloaded from stores mid-transit, or 13 exchanges is the
+      wrong number, or the port rack becomes the deep magazine and the drum is just the ready rack.
+      The drawing does not choose.</p>
+    </figcaption>
+  </figure>
+
+  <figure class="plate">
+    <svg viewBox="0 0 820 510" role="img" aria-label="Radial section through one carousel station showing how a clip is held and released.">
+      <rect x="0" y="0" width="820" height="510" fill="var(--s-bg)"/>
+      <rect x="0" y="0" width="820" height="510" fill="url(#grid)" opacity=".55"/>
+      <text class="ttl" x="18" y="26">FIG 3.2 — SECTION D–D: ONE STATION, HELD AND RELEASED</text>
+      <text class="ts" x="18" y="40">RADIAL CUT · 900 px = 1.000 m · AFT BULKHEAD AT TOP</text>
+
+      <!-- aft bulkhead -->
+      <rect x="50" y="70" width="600" height="11" fill="url(#hD)"/>
+      <rect class="ln" fill="none" x="50" y="70" width="600" height="11"/>
+      <text class="ts" x="56" y="66">AFT BULKHEAD z +1.550</text>
+
+      <!-- axle + mounting boss -->
+      <path class="cl" d="M90 60 L90 330"/>
+      <text class="td" x="72" y="58">r 0</text>
+      <path fill="url(#hR)" stroke="var(--s-ink)" stroke-width="1.5"
+        d="M66 81 L114 81 L114 152 L66 152 Z"/>
+      <circle class="ln2" fill="#15110e" cx="90" cy="116" r="11"/>
+
+      <!-- drum plate, cut -->
+      <path fill="url(#hR)" stroke="var(--s-ink)" stroke-width="1.6"
+        d="M90 150 L342 150 L342 163 L90 163 Z"/>
+      <text class="ts" x="200" y="146">DRUM PLATE, 0.013</text>
+
+      <!-- detent star, edge on -->
+      <path class="ln2" fill="#241d19" d="M114 163 L160 163 L160 186 L114 186 Z"/>
+      <text class="ts" x="60" y="204">STAR, EDGE ON</text>
+
+      <!-- backstop at the inner end -->
+      <path fill="url(#hR)" stroke="var(--s-ink)" stroke-width="1.5"
+        d="M182 163 L198 163 L198 250 L182 250 Z"/>
+
+      <!-- the clip, cut -->
+      <g>
+        <path class="ln" fill="url(#hL)"
+          d="M198 163 L318 163 L318 176 L330 180 L330 196 L318 200 L318 244 L198 244 Z"/>
+        <path class="ln2" fill="#15110e" d="M342 186 L342 222 L356 222 L356 186 Z"/>
+        <circle class="ln2" fill="none" cx="360" cy="204" r="17"/>
+        <path class="ln2" d="M318 244 L342 244 L342 222"/>
+        <text class="ts" x="230" y="222" fill="var(--s-ink3)">CLIP</text>
+      </g>
+
+      <!-- retaining pawl engaging the rim groove -->
+      <g>
+        <path class="ln2" fill="#241d19" d="M318 176 L338 168 L346 178 L330 190 Z"/>
+        <circle class="ln3" fill="#15110e" cx="342" cy="172" r="5"/>
+        <path class="amb2" stroke-width="1.6" d="M350 160 L360 168 L350 176 L360 184"/>
+        <path class="lead" marker-end="url(#ah)" d="M400 136 L346 168"/>
+        <text class="ts" x="404" y="126">SPRUNG PAWL + LEAF</text>
+        <text class="ts" x="404" y="138">RELEASES AT 30 N OF PULL</text>
+      </g>
+
+      <!-- shroud, ghosted: present at 5 of 6 -->
+      <g>
+        <path class="ghost" d="M380 163 L404 163 L404 262 L380 262 Z"/>
+        <path class="ghost" d="M380 163 L404 262 M404 163 L380 262"/>
+      </g>
+      <path class="lead" marker-end="url(#ah)" d="M420 300 L398 268"/>
+      <text class="ts" x="404" y="312" fill="var(--s-lamp)">SHROUD, GHOSTED</text>
+
+      <!-- pull-out -->
+      <path class="amb" stroke-width="2.4" marker-end="url(#ahA)" d="M384 204 L470 204"/>
+      <text class="ts" x="400" y="196" fill="var(--s-lamp)">PULL</text>
+
+      <!-- ghost of the clip withdrawn -->
+      <path class="ghost" d="M478 163 L598 163 L598 244 L478 244 Z"/>
+      <text class="ts" x="482" y="258" fill="var(--s-ink3)">WITHDRAWN 0.160 — CLEAR OF THE SHROUD</text>
+
+      <!-- dimensions -->
+      <g class="dimln">
+        <line x1="198" y1="286" x2="342" y2="286" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+        <line x1="198" y1="252" x2="198" y2="290"/><line x1="342" y1="252" x2="342" y2="290"/>
+        <line x1="90" y1="316" x2="198" y2="316" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+        <line x1="90" y1="316" x2="342" y2="316"/>
+        <line x1="342" y1="296" x2="342" y2="320"/>
+        <line x1="164" y1="163" x2="164" y2="244" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+      </g>
+      <text class="td" x="270" y="300" text-anchor="middle">0.160</text>
+      <text class="td" x="144" y="312" text-anchor="end">r 0.120</text>
+      <text class="td" x="240" y="332" text-anchor="middle">r 0.280 AT THE OUTER END · SHROUD AT r 0.300</text>
+      <text class="td" x="158" y="208" text-anchor="end">Ø0.090</text>
+
+      <!-- notes, below the drawing -->
+      <g transform="translate(60,348)">
+        <rect x="0" y="0" width="90" height="6" fill="var(--s-ink3)"/>
+        <rect x="0" y="0" width="45" height="6" fill="var(--s-bg2)" stroke="var(--s-ink3)" stroke-width=".7"/>
+        <text class="ts" x="100" y="6">0 … 0.10 m</text>
+      </g>
+      <line class="ln3" x1="50" y1="368" x2="770" y2="368"/>
+      <g>
+        <text class="t" x="50" y="390" fill="var(--s-lamp)">WHY IT IS HELD TWICE</text>
+        <text class="ts" x="50" y="410">WHILE A CLIP IS UNDER THE SHROUD IT CANNOT COME</text>
+        <text class="ts" x="50" y="424">OUT AT ALL — THE PAWL COULD FAIL AND NOTHING</text>
+        <text class="ts" x="50" y="438">WOULD HAPPEN. ONLY AT THE PORT DOES THE PAWL</text>
+        <text class="ts" x="50" y="452">CARRY A CLIP ALONE, AND ONLY WHILE IT IS THE</text>
+        <text class="ts" x="50" y="466">PRESENTED ONE.</text>
+
+        <text class="t" x="420" y="390" fill="var(--s-phos)">TWO CONSEQUENCES</text>
+        <text class="ts" x="420" y="410" fill="var(--s-phos)">30 N IS A DELIBERATE PULL, NOT A KNOCK. YOU CANNOT</text>
+        <text class="ts" x="420" y="424" fill="var(--s-phos)">SHOULDER A CLIP OUT OF THIS THING IN PASSING.</text>
+        <text class="ts" x="420" y="444" fill="var(--s-ink3)">THE GRAB RING IS ON THE OUTER END, WHICH IS ALSO</text>
+        <text class="ts" x="420" y="458" fill="var(--s-ink3)">THE END THAT ENTERS THE BREECH LAST — SO A CLIP IS</text>
+        <text class="ts" x="420" y="472" fill="var(--s-ink3)">NEVER TURNED ROUND IN THE HAND. ONE ORIENTATION.</text>
+      </g>
+      <text class="ts" x="50" y="492" fill="var(--s-ink4)">SECTION TAKEN AT THE PORT STATION. AT ANY OTHER STATION, ADD THE SHROUD SHOWN GHOSTED.</text>
+    </svg>
+    <figcaption>
+      <p><span class="tag dec">DECIDES</span><b>The shroud does the holding; the pawl only guards the
+      port.</b> That is one belt-and-braces claim doing real work — the mechanism is safe everywhere
+      except the one place a hand is, and there it needs a deliberate 30 N. The grab ring is on the
+      end that enters the breech last, so a clip is never turned round in the hand.</p>
+      <p><span class="tag opn">LEAVES OPEN</span>The clip's outer end is unprotected at the port and
+      sits at <span class="m">0.880</span> — knee-to-hip height in the walkway. Is that a hazard worth
+      a fold-down guard, or is a thing sticking out of the wall exactly the tactile landmark this
+      room wants?</p>
+    </figcaption>
+  </figure>
+
+  <figure class="plate">
+    <svg viewBox="0 0 820 420" role="img" aria-label="Two options for where spent clips go, drawn side by side and labelled as an open choice.">
+      <rect x="0" y="0" width="820" height="420" fill="var(--s-bg)"/>
+      <rect x="0" y="0" width="820" height="420" fill="url(#grid)" opacity=".55"/>
+      <text class="ttl" x="18" y="26">FIG 3.3 — WHERE DO THE EMPTIES GO?</text>
+      <text class="ts" x="18" y="40">TWO ANSWERS, BOTH DRAWN. NEITHER CHOSEN.</text>
+      <rect class="ln2" fill="none" stroke="var(--s-warn)" x="620" y="14" width="182" height="26" rx="3"/>
+      <text class="t" x="711" y="32" text-anchor="middle" fill="var(--s-warn)">OPEN — NOT DECIDED</text>
+
+      <!-- ── OPTION A ── -->
+      <g>
+        <rect class="ln3" fill="none" x="20" y="58" width="380" height="334" rx="4"/>
+        <text class="t" x="36" y="82" fill="var(--s-lamp)">A · RETURN TO DRUM — ONE IN, ONE OUT</text>
+
+        <!-- drum -->
+        <g transform="translate(112,180)">
+          <circle class="ln" fill="#1a1512" cx="0" cy="0" r="52"/>
+          <circle class="ln3" cx="0" cy="0" r="16"/>
+          <g class="ln3">
+            <path d="M16 0 L52 0 M8 13.9 L26 45 M-8 13.9 L-26 45 M-16 0 L-52 0 M-8 -13.9 L-26 -45 M8 -13.9 L26 -45"/>
+          </g>
+          <path class="amb" stroke-width="3" d="M30 17 L64 37"/>
+          <circle class="ln2" fill="#15110e" cx="68" cy="39" r="7"/>
+        </g>
+        <text class="ts" x="60" y="252">DRUM</text>
+
+        <!-- loop -->
+        <path class="amb2" stroke-width="1.6" marker-end="url(#ahA)" fill="none"
+          d="M192 208 C230 218 268 206 286 186"/>
+        <path class="amb2" stroke-width="1.6" marker-end="url(#ahA)" fill="none"
+          d="M300 152 C310 122 292 100 258 96"/>
+        <path class="ln2" stroke="var(--s-phos)" stroke-width="1.6" marker-end="url(#ahP)" fill="none"
+          d="M232 104 C186 112 160 132 136 130"/>
+        <text class="ts" x="200" y="228" fill="var(--s-lamp)">TAKE FULL</text>
+        <text class="ts" x="322" y="112" fill="var(--s-lamp)">LOAD</text>
+        <text class="ts" x="150" y="98" fill="var(--s-phos)">RETURN SPENT</text>
+
+        <!-- breech token -->
+        <g transform="translate(300,120)">
+          <rect class="ln2" fill="#241d19" x="-16" y="-30" width="32" height="44" rx="3"/>
+          <text class="ts" x="0" y="30" text-anchor="middle" fill="var(--s-phos)">BREECH</text>
+        </g>
+
+        <text class="ts" x="36" y="330">+  NOTHING IS EVER LOOSE; THE DRUM IS THE ONLY STOWAGE.</text>
+        <text class="ts" x="36" y="350">+  THE PORT WILL NOT INDEX UNTIL A SPENT CLIP FILLS THE</text>
+        <text class="ts" x="50" y="362">VACATED STATION, SO THE LOOP CANNOT BE SKIPPED.</text>
+        <text class="ts" x="36" y="382" fill="var(--s-warn)">−  LOSE ONE CLIP AND THE CYCLE STOPS FOREVER.</text>
+      </g>
+
+      <!-- ── OPTION B ── -->
+      <g>
+        <rect class="ln3" fill="none" x="420" y="58" width="380" height="334" rx="4"/>
+        <text class="t" x="436" y="82" fill="var(--s-phos)">B · ONE-WAY — EMPTIES GO SOMEWHERE ELSE</text>
+
+        <g transform="translate(512,180)">
+          <circle class="ln" fill="#1a1512" cx="0" cy="0" r="52"/>
+          <circle class="ln3" cx="0" cy="0" r="16"/>
+          <g class="ln3">
+            <path d="M16 0 L52 0 M8 13.9 L26 45 M-8 13.9 L-26 45 M-16 0 L-52 0 M-8 -13.9 L-26 -45 M8 -13.9 L26 -45"/>
+          </g>
+          <path class="amb" stroke-width="3" d="M30 17 L64 37"/>
+          <circle class="ln2" fill="#15110e" cx="68" cy="39" r="7"/>
+        </g>
+        <text class="ts" x="460" y="252">DRUM</text>
+
+        <path class="amb2" stroke-width="1.6" marker-end="url(#ahA)" fill="none"
+          d="M592 208 C630 218 668 206 686 186"/>
+        <path class="ln2" stroke="var(--s-warn)" stroke-width="1.6" marker-end="url(#ahW)" fill="none"
+          d="M702 152 C714 190 706 218 690 234"/>
+        <text class="ts" x="600" y="228" fill="var(--s-lamp)">TAKE FULL</text>
+        <text class="ts" x="722" y="200" fill="var(--s-warn)">SPENT</text>
+
+        <g transform="translate(700,120)">
+          <rect class="ln2" fill="#241d19" x="-16" y="-30" width="32" height="44" rx="3"/>
+          <text class="ts" x="0" y="30" text-anchor="middle" fill="var(--s-phos)">BREECH</text>
+        </g>
+
+        <!-- the bin: a canvas bin, or the existing aft cargo net -->
+        <g transform="translate(672,258)">
+          <path class="ln2" fill="#1a1512" d="M-46 -22 L46 -22 L36 22 L-36 22 Z"/>
+          <path class="ln3" d="M-34 -22 L-26 22 M-14 -22 L-10 22 M6 -22 L6 22 M26 -22 L22 22"/>
+          <path class="ln3" d="M-44 -8 L44 -8 M-40 6 L40 6"/>
+        </g>
+        <text class="ts" x="614" y="296" text-anchor="end">CANVAS BIN, OR THE</text>
+        <text class="ts" x="614" y="308" text-anchor="end">EXISTING AFT CARGO NET</text>
+
+        <text class="ts" x="436" y="330">+  SIMPLEST MECHANISM: THE DRUM ONLY EVER DISPENSES.</text>
+        <text class="ts" x="436" y="350">+  FORGIVING — DROP ONE AND NOTHING JAMS.</text>
+        <text class="ts" x="436" y="370" fill="var(--s-warn)">−  TWO DESTINATIONS INSTEAD OF ONE, AND NOTHING MAKES</text>
+        <text class="ts" x="450" y="382" fill="var(--s-warn)">YOU USE THE BIN. EMPTIES BECOME FLOOR.</text>
+      </g>
+    </svg>
+    <figcaption>
+      <p><span class="tag dec">DECIDES</span><b>Only that the question is real.</b> The two answers
+      are not cosmetic variants: <b>A</b> makes the drum a strict one-in-one-out cycle and turns the
+      walk into a closed loop with a failure mode; <b>B</b> keeps the mechanism trivial and pushes the
+      mess into the room. Note that A cannot use the same port for both directions unless the index
+      is gated on the return — which is exactly what makes it interesting.</p>
+      <p><span class="tag opn">LEAVES OPEN</span>Everything else. Whether a spent clip is visibly
+      different in the hand, whether the drum can tell, and whether an empty station is allowed to
+      pass the port at all.</p>
+    </figcaption>
+  </figure>
+
+  <figure class="plate">
+    <svg viewBox="0 0 720 720" role="img" aria-label="Deck plan of the pod showing the seat, walkway, the two ceiling breech heads, the welder bracket and the carousel.">
+      <rect x="0" y="0" width="720" height="720" fill="var(--s-bg)"/>
+      <rect x="0" y="0" width="720" height="720" fill="url(#grid)" opacity=".55"/>
+      <text class="ttl" x="18" y="26">FIG 3.4 — DECK PLAN: WHERE IT ALL GOES</text>
+      <text class="ts" x="18" y="40">FORWARD AT TOP · 150 px = 1.000 m</text>
+
+      <!-- hull, max beam -->
+      <path fill="url(#hD)" fill-rule="evenodd"
+        d="M62 52 L438 52 L438 533 L62 533 Z M70 60 L430 60 L430 525 L70 525 Z"/>
+      <path class="ln" d="M62 52 L438 52 L438 533 L62 533 Z"/>
+      <path class="ln" d="M70 60 L430 60 L430 525 L70 525 Z"/>
+      <!-- deck flat edges -->
+      <path class="hid" d="M133 60 L133 525 M367 60 L367 525"/>
+
+      <!-- console + desk, forward -->
+      <rect class="fillB" x="133" y="60" width="234" height="39" stroke="var(--s-ink2)" stroke-width="1.1"/>
+      <text class="ts" x="250" y="84" text-anchor="middle" fill="var(--s-phos)">CONSOLE + DESK</text>
+
+      <!-- walkway envelope -->
+      <path class="ghost" stroke="var(--s-phos)" d="M133 292 L367 292 L367 496 L133 496 Z"/>
+
+      <!-- seat -->
+      <g>
+        <rect class="ln" fill="#1f1a16" x="214" y="216" width="72" height="66" rx="4"/>
+        <rect class="ln2" fill="#241d19" x="214" y="272" width="72" height="12" rx="3"/>
+        <path class="amb" marker-end="url(#ahA)" d="M250 210 L250 178"/>
+      </g>
+
+      <!-- PD heads, projected from above -->
+      <g>
+        <circle class="cl" cx="184" cy="338" r="10"/>
+        <circle class="ln2" fill="none" cx="184" cy="338" r="10"/>
+        <circle class="cl" cx="316" cy="338" r="10"/>
+        <circle class="ln2" fill="none" cx="316" cy="338" r="10"/>
+        <text class="ts" x="184" y="318" text-anchor="middle" fill="var(--s-phos)">PD-1</text>
+        <text class="ts" x="316" y="318" text-anchor="middle" fill="var(--s-phos)">PD-2</text>
+      </g>
+
+      <!-- standing spot -->
+      <g>
+        <ellipse class="ln2" fill="none" cx="236" cy="375" rx="13" ry="24"/>
+        <ellipse class="ln2" fill="none" cx="264" cy="375" rx="13" ry="24"/>
+        <circle class="dimln" cx="250" cy="375" r="112" stroke-dasharray="5 6" fill="none"/>
+      </g>
+
+      <!-- carousel on the aft bulkhead -->
+      <g>
+        <rect class="ln" fill="#1f1a16" x="122.5" y="499.5" width="90" height="25.5"/>
+        <path class="ln3" d="M122.5 512 L212.5 512"/>
+        <path class="amb" marker-end="url(#ahA)" d="M212.5 506 L248 506"/>
+      </g>
+
+      <!-- welder bracket, port wall -->
+      <g>
+        <rect class="ln" fill="#1f1a16" x="70" y="318" width="15" height="51"/>
+        <path class="ghost" stroke="var(--s-lamp)" d="M85 322 L115 322 L115 366 L85 366"/>
+      </g>
+
+      <!-- alternate carousel position -->
+      <rect class="ghost" x="70" y="380" width="26" height="90"/>
+
+      <!-- traffic -->
+      <g stroke="var(--s-lamp)" stroke-dasharray="2 4" stroke-width="1.3" fill="none">
+        <path marker-end="url(#ahA)" d="M250 292 L250 344"/>
+        <path marker-end="url(#ahA)" d="M242 404 L198 484"/>
+      </g>
+      <text class="ts" x="258" y="322" fill="var(--s-lamp)">0.850</text>
+      <text class="ts" x="196" y="446" text-anchor="end" fill="var(--s-lamp)">0.920</text>
+
+      <!-- numbered callouts -->
+      <g>
+        <path class="lead" d="M296 244 L290 248"/>
+        <circle class="bub" cx="304" cy="242" r="9"/><text class="tn" x="304" y="246" text-anchor="middle">1</text>
+        <path class="lead" d="M344 326 L325 333"/>
+        <circle class="bub" cx="352" cy="324" r="9"/><text class="tn" x="352" y="328" text-anchor="middle">2</text>
+        <path class="lead" d="M250 408 L250 400"/>
+        <circle class="bub" cx="250" cy="418" r="9"/><text class="tn" x="250" y="422" text-anchor="middle">3</text>
+        <path class="lead" d="M102 344 L88 344"/>
+        <circle class="bub" cx="111" cy="344" r="9"/><text class="tn" x="111" y="348" text-anchor="middle">4</text>
+        <path class="lead" d="M164 486 L164 497"/>
+        <circle class="bub" cx="164" cy="478" r="9"/><text class="tn" x="164" y="482" text-anchor="middle">5</text>
+        <path class="lead" d="M282 494 L252 504"/>
+        <circle class="bub" cx="291" cy="492" r="9"/><text class="tn" x="291" y="496" text-anchor="middle">6</text>
+        <path class="lead" d="M352 462 L360 492"/>
+        <circle class="bub" cx="352" cy="454" r="9"/><text class="tn" x="352" y="458" text-anchor="middle">7</text>
+        <path class="lead" d="M110 424 L98 424"/>
+        <circle class="bub" cx="119" cy="424" r="9"/><text class="tn" x="119" y="428" text-anchor="middle">8</text>
+      </g>
+
+      <!-- dimensions -->
+      <g class="dimln">
+        <line x1="70" y1="560" x2="430" y2="560" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+        <line x1="70" y1="537" x2="70" y2="564"/><line x1="430" y1="537" x2="430" y2="564"/>
+        <line x1="46" y1="60" x2="46" y2="525" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+        <line x1="42" y1="60" x2="66" y2="60"/><line x1="42" y1="525" x2="66" y2="525"/>
+      </g>
+      <text class="td" x="250" y="574" text-anchor="middle">2.400</text>
+      <text class="td" x="40" y="296" text-anchor="end" transform="rotate(-90 40 296)">3.100</text>
+
+      <!-- legend, below the plan -->
+      <line class="ln3" x1="46" y1="598" x2="706" y2="598"/>
+      <g class="ts">
+        <text x="46" y="620"><tspan class="tn">1</tspan>  SEAT, FACING FORWARD — UNTOUCHED</text>
+        <text x="46" y="638"><tspan class="tn">2</tspan>  PD-1 / PD-2 BREECH HEADS, PROJECTED FROM THE OVERHEAD</text>
+        <text x="46" y="656"><tspan class="tn">3</tspan>  STANDING SPOT z +0.550 · R 0.750 SHOULDER SWEEP</text>
+        <text x="46" y="674"><tspan class="tn">4</tspan>  WELDER BRACKET — 0.200 OF SWING CLEARANCE</text>
+        <text x="400" y="620"><tspan class="tn">5</tspan>  CLIP CAROUSEL, 0.600 × 0.170 PROUD</text>
+        <text x="400" y="638"><tspan class="tn">6</tspan>  CLIP WITHDRAWS IN THE PLANE OF THE WALL —</text>
+        <text x="424" y="650">ONLY 0.060 OF FORE-AFT CLEARANCE NEEDED</text>
+        <text x="400" y="668"><tspan class="tn">7</tspan>  CLEAR STANDING VOLUME 1.560 × 1.360 × 2.000</text>
+        <text x="400" y="686"><tspan class="tn">8</tspan>  ALT CAROUSEL: PORT WALL, AXIS ATHWART —</text>
+        <text x="424" y="698">SAME WALK, WORSE FOR THE WELDER BRACKET</text>
+        <text x="46" y="692" fill="var(--s-ink4)">DASHED VERTICALS — EDGE OF THE FLAT DECK, 1.560 WIDE</text>
+      </g>
+
+      <!-- right column -->
+      <g>
+        <text class="tb" x="470" y="78">THE LOOP, END TO END</text>
+        <line class="ln3" x1="470" y1="88" x2="706" y2="88"/>
+        <text class="ts" x="470" y="110">STAND UP FROM THE SEAT          0.850 AFT</text>
+        <text class="ts" x="470" y="124">EJECT, CATCH, AT PD-1 OR PD-2</text>
+        <text class="ts" x="470" y="138">TWO STEPS TO THE CAROUSEL       0.920</text>
+        <text class="ts" x="470" y="152">PULL A FRESH CLIP</text>
+        <text class="ts" x="470" y="166">TWO STEPS BACK                  0.920</text>
+        <text class="ts" x="470" y="180">PUSH UP, CLOSE, CAM</text>
+        <text class="ts" x="470" y="194">RETURN TO THE SEAT              0.850</text>
+        <text class="t" x="470" y="218" fill="var(--s-lamp)">3.54 m OF WALKING PER EXCHANGE</text>
+        <text class="ts" x="470" y="240" fill="var(--s-warn)">THE EXISTING FICTION BUDGETS 2.4 s FOR A CLIP</text>
+        <text class="ts" x="470" y="254" fill="var(--s-warn)">EXCHANGE. THAT NUMBER WAS FOR A LATCH ON A</text>
+        <text class="ts" x="470" y="268" fill="var(--s-warn)">CONSOLE. IT DOES NOT COVER THIS WALK, AND 13</text>
+        <text class="ts" x="470" y="282" fill="var(--s-warn)">EXCHANGES A TRANSIT WOULD BE 46 m OF PACING.</text>
+        <text class="tb" x="470" y="312">WHAT FITS WHERE</text>
+        <line class="ln3" x1="470" y1="322" x2="706" y2="322"/>
+        <text class="ts" x="470" y="344">NOTHING PROPOSED HERE ENTERS THE FORWARD HALF</text>
+        <text class="ts" x="470" y="358">OF THE POD. THE SEAT, THE DESK AND THE CONSOLE</text>
+        <text class="ts" x="470" y="372">ARE UNTOUCHED; EVERY NEW FIXTURE IS AFT OF</text>
+        <text class="ts" x="470" y="386">z 0, IN THE 1.560 × 1.360 OF FLOOR THAT WAS</text>
+        <text class="ts" x="470" y="400">ALREADY EMPTY.</text>
+        <text class="ts" x="470" y="424" fill="var(--s-phos)">THE CAROUSEL PROTRUDES 0.170 FROM THE AFT</text>
+        <text class="ts" x="470" y="438" fill="var(--s-phos)">BULKHEAD, LEAVING 2.930 OF LENGTH. THE CLIP</text>
+        <text class="ts" x="470" y="452" fill="var(--s-phos)">WITHDRAWS SIDEWAYS, IN THE PLANE OF THE WALL,</text>
+        <text class="ts" x="470" y="466" fill="var(--s-phos)">SO IT NEEDS NO SWING SPACE BEHIND YOU.</text>
+        <text class="ts" x="470" y="490" fill="var(--s-ink3)">THE WELDER BRACKET IS THE ONE THING ON THE PORT</text>
+        <text class="ts" x="470" y="504" fill="var(--s-ink3)">WALL, WHICH IS ALSO WHERE THE EXISTING STORES</text>
+        <text class="ts" x="470" y="518" fill="var(--s-ink3)">RACK LIVES. THEY ARE 0.210 APART AND BOTH WANT</text>
+        <text class="ts" x="470" y="532" fill="var(--s-ink3)">THE SAME FRAME RIB. UNRESOLVED.</text>
+      </g>
+      <g transform="translate(470,556)">
+        <rect x="0" y="0" width="75" height="6" fill="var(--s-ink3)"/>
+        <rect x="0" y="0" width="37.5" height="6" fill="var(--s-bg2)" stroke="var(--s-ink3)" stroke-width=".7"/>
+        <text class="ts" x="85" y="6">0 … 0.50 m</text>
+      </g>
+    </svg>
+    <figcaption>
+      <p><span class="tag dec">DECIDES</span><b>Everything new lives aft of the seat.</b> The forward
+      half of the pod — chair, desk, console, panel B — is untouched, and all three mechanisms fit in
+      the <span class="m">1.560 &times; 1.360</span> of floor that was already empty, with one standing
+      spot serving both guns. The carousel goes on the aft bulkhead precisely because its clip
+      withdraws in the plane of the wall and needs no depth.</p>
+      <p><span class="tag opn">LEAVES OPEN</span>The walk costs <span class="m">3.54 m</span> per
+      exchange, which the existing <span class="m">2.4 s</span> budget was never sized for. Either
+      the number changes, or the number of exchanges does. And the welder bracket and the existing
+      port stores rack are <span class="m">0.210</span> apart on the same frame rib — one of them
+      moves.</p>
+    </figcaption>
+  </figure>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       OPEN QUESTIONS
+       ═══════════════════════════════════════════════════════════════════ -->
+  <h2><span class="n">04</span>What the drawings raise and do not answer</h2>
+  <p class="sub">Page mnemonic <span class="k">SKS</span> — items below are referenceable as
+  <span class="k">SKS.1</span>, <span class="k">SKS.2</span>, and so on. They are ordered roughly by
+  how much else depends on them.</p>
+
+  <ul class="q">
+    <li><span class="h">SKS.1</span><b>Is any of this reachable from the seat? No — and that is now a
+    load-bearing fact.</b> Fig 2.1 does the arithmetic: seated shoulder <span class="m">1.010</span>,
+    reach <span class="m">0.750</span>, so the highest a seated hand gets is <span class="m">1.760</span>
+    against a breech face at <span class="m">1.800</span> — short even for a breech directly overhead,
+    and the real one is <span class="m">1.023</span> away. The welder bracket is
+    <span class="m">1.50</span> from the same shoulder. <b>Every one of the three mechanisms is
+    standing work.</b> That may be exactly right — it makes leaving the knobs a real cost — or it may
+    mean the game is now mostly about walking. Nothing here settles which.</li>
+
+    <li><span class="h">SKS.2</span><b>The walk breaks the existing time budget.</b> The current
+    fiction bills a clip exchange at <span class="m">2.4 s</span> and a patch at
+    <span class="m">4.0 s</span>, and puts roughly 13 exchanges in a 180-second transit. Fig 3.4
+    measures the loop at <span class="m">3.54 m</span> of walking per exchange — call it 8–11 s with
+    the standing and sitting. Thirteen of those is more than half the transit on your feet. Either
+    the exchange count comes down, the drum holds more, or the pace of the whole game changes.</li>
+
+    <li><span class="h">SKS.3</span><b>Does the pod have gravity?</b> "The spent clip drops out under
+    its own weight" wants thrust or spin. The room as built says otherwise — tethers, a cargo net,
+    hand-holds, a kettle on a bail. Fig 2.2 hedges with a kicker spring that does gravity's job
+    either way, and Fig 2.3 adds an optional catch stirrup. But this is one answer that changes the
+    feel of all three mechanisms, and it should be decided before any of them is built.</li>
+
+    <li><span class="h">SKS.4</span><b>Where do the empties go?</b> Fig 3.3 draws both answers and
+    picks neither. Return-to-drum makes a closed one-in-one-out loop with a real failure mode; a
+    separate bin keeps the mechanism trivial and lets empties become clutter. This is a design
+    decision wearing a mechanical costume — it is really a question about whether the player is
+    allowed to be untidy.</li>
+
+    <li><span class="h">SKS.5</span><b>What happens when you run out?</b> Six clips in the drum and
+    90 seconds of gas in the welder's bottle, with one spare at the bracket. Running dry on gas
+    mid-transit means cracks stay open and keep leaking; running out of clips means a PD goes quiet
+    while rocks keep arriving. Neither is a fail state under the current fiction — a bad run just
+    owes the yard more — but both are silences, and a silence with 90 seconds left to run is a
+    different game from a busy one. The drum's capacity and the bottle's duration are the two dials
+    for that, and both are currently guesses.</li>
+
+    <li><span class="h">SKS.6</span><b>The welder bracket and the existing port stores rack want the
+    same frame rib.</b> They sit <span class="m">0.210</span> apart on the port wall at
+    <span class="m">z +0.340</span>. One of them moves, or the rack loses a slot. Related: should
+    there be a second bracket within seated reach, so that <i>grabbing</i> the tool is quick even
+    though <i>using</i> it never is?</li>
+
+    <li><span class="h">SKS.7</span><b>Can the deck crack?</b> Fig 1.1 excludes it because the deck is
+    under grating and you would never see the plume — which quietly means one eighth of the hull is
+    invulnerable. The honest alternative is a leak you can hear and not find, which is a meaner and
+    possibly better game.</li>
+
+    <li><span class="h">SKS.8</span><b>Is a half-welded crack half-leaking?</b> Fig 1.4 treats bead
+    length as the state and assumes leak rate falls in proportion. Physically, sealing a seam from
+    one end might stop the leak almost at once, which would make partial welds far stronger than
+    intended and remove most of the tension from being interrupted.</li>
+
+    <li><span class="h">SKS.9</span><b>How big is the crew?</b> All the manikins are 50th percentile.
+    A 95th-percentile body reaches <span class="m">1.900</span> standing — comfortable — but has
+    <span class="m">0.130</span> of headroom under a 2.000 ceiling and would be ducking under the
+    breech head. Either the crew is a fixed size, or the room grows, or someone is uncomfortable on
+    purpose.</li>
+
+    <li><span class="h">SKS.10</span><b>Does the clip need a spent/full tell in the hand?</b> The
+    drum flags it (Fig 3.1) and the section gives the clip one orientation drum-to-gun (Fig 3.2), but
+    nothing stops you carrying a spent clip back to the breech and discovering it there.</li>
+  </ul>
+
+  <div class="note">
+    <p style="margin:0 0 8px"><b>Stated, not solved — the engine target.</b> The eventual target is
+    <b>Box3D</b>, which matters here only if it supports three.js out of the box. Nothing on this page
+    is designed around it, no porting work has been done, and none should be until that one question
+    has an answer. These are drawings; they commit to geometry and to intent, not to a renderer.</p>
+    <p style="margin:0"><b>What these plates are not.</b> They are not art direction and not a
+    modelling spec. Dimensions are real and internally consistent — every number is measured against
+    the same <span class="m">2.400 &times; 3.100 &times; 2.000 m</span> room, the same
+    <span class="m">1.160</span> eye and the same <span class="m">0.750</span> reach — but they are
+    proposals a person can argue with, which is the whole point of drawing them instead of writing
+    them down.</p>
+  </div>
+
+  <div class="foot">
+    <p><b>Invented here, and nowhere else yet:</b> the crack-and-bead damage model, the seam welder
+    and its bracket, the transfer-lock breech head, the eject lever, the six-station carousel, the
+    standing spot at <span class="m">z +0.550</span>, and every dimension on every plate that is not
+    one of the four given room constants. <b>Taken from the existing build:</b> the room
+    (<span class="m">2.400 &times; 3.100 &times; 2.000</span>, octagonal, <span class="m">0.420</span>
+    chamfer), the seated eye at <span class="m">1.160</span>, the forward-facing seat, the two light
+    sources, the frame ribs at <span class="m">z −1.020 / −0.400 / +0.340 / +1.060</span>, and the
+    fiction that guns feed from clips and hull damage does not mend by itself.</p>
+  </div>
+
+</div>
+</body>
+</html>
