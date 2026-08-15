@@ -30,9 +30,9 @@
  * this file knowing.
  */
 
-import { EXCHANGE_S, PATCH_S, TRICKLE_S, CAROUSEL_INDEX_S, CLIP } from '../core/tuning.js';
+import { EXCHANGE_S, PATCH_S, TRICKLE_S, CAROUSEL_INDEX_S } from '../core/tuning.js';
 import { clamp01 } from '../core/math.js';
-import { trickleStalled } from '../core/sim/servicing.js';
+import { trickleStalled, trunkLoose } from '../core/sim/servicing.js';
 
 /* A channel's own declared duration, from the mechanism's CHANNELS (C.3), with
  * a fallback so a mechanism that drops a channel cannot divide by undefined.
@@ -90,7 +90,7 @@ function breechPhases(S, t) {
 
 function carouselPhases(S, t) {
   /* The magazine drum. It indexes 60 degrees each time a clip is drawn, and the
-   * sim counts those in S.drum.clipsDrawn.
+   * sim counts those in S.rack.clipsDrawn.
    *
    * The phase is deliberately NOT a free loop: the drum should sit still
    * between draws. It steps when the count changes and then holds. Since the
@@ -149,10 +149,10 @@ function tricklePhases(S, t, def) {
    * the rounds actually being delivered rather than merely near them.
    *
    * A STALLED COLUMN RESTS AT 0, NOT AT 1. core/sim/servicing.js tickTrickle
-   * parks `feedT` at exactly zero when an advance fails — locker dry, or the
-   * COLUMN itself full at TRICKLE_CAPACITY (that second gate used to be "the
-   * breech is full at CLIP"; under the two-pool model the chute no longer feeds
-   * the breech at all, so the back-pressure is the column's own depth) — so it
+   * parks `feedT` at exactly zero when an advance fails — rack dry, or EVERY LEG
+   * full at TRICKLE_CAPACITY (that second gate used to be "the breech is full at
+   * CLIP", then "the column is full"; it is now the fork having nowhere to put
+   * the round, and ONE full leg is not a stall because the fork skips it) — so it
    * can retest cheaply each step. The test is `trickleStalled(S)`, exported by
    * servicing.js — the sim owns what "stalled" means and this reads it rather
    * than keeping a second copy of the two stall rules. Read
@@ -178,23 +178,20 @@ function tricklePhases(S, t, def) {
    * What it should be: the clip appears at the port over the insert channel's
    * own duration when a clip is drawn, then STAYS (the channel is loop:false
    * and clamps at 1 — a clip resident in the port is the steady state), and
-   * disappears when its last round leaves. Time since the draw comes out of the
-   * ammo model exactly: servicing.js advance() sets `loose = CLIP` then
-   * immediately decrements it and refills feedT, so
-   *     elapsed = (CLIP - loose) * TRICKLE_S - feedT
-   * is 0 on the advance that drew the clip and grows by TRICKLE_S per round.
+   * disappears when its last round leaves.
    *
-   * ⚠ SEAM — THIS READS THE AMMO MODEL. `tr.loose`, `CLIP` and the "a draw
-   * refills loose to a whole CLIP" rule are all core/sim/servicing.js's, and
-   * that file is being reworked. If `loose` stops being clip-quantised this
-   * expression stops firing and the fly clip silently never appears — a
-   * disappearance, not an error. The honest fix at that point is for the sim to
-   * carry the thing this is reconstructing: a "seconds since the last clip was
-   * drawn into the chute" timer, which is one field and removes the guesswork.
-   * Do not extend the reconstruction; replace it. */
+   * ✅ SEAM CLOSED — THE RECONSTRUCTION WAS REPLACED, NOT EXTENDED. This used to
+   * read
+   *     ~~sinceDraw = (CLIP - tr.loose) * TRICKLE_S - tr.feedT~~
+   * and the comment here warned, in writing, that it would silently stop firing
+   * the moment `loose` stopped being clip-quantised — a disappearance, not an
+   * error — and named the honest fix: have the sim carry the timer. `loose` is
+   * now gone entirely (the count lives on the clip in the rack), so the warning
+   * came true on schedule; the fix named there is what was done.
+   * `S.trickle.sinceDraw` is the sim's own number and `trunkLoose(S)` is the
+   * rounds left in the clip that is actually in the port. */
   const insertS = durOf(def, 'insert', 1.4);
-  const sinceDraw = (CLIP - tr.loose) * TRICKLE_S - tr.feedT;
-  const insert = tr.loose > 0 ? clamp01(sinceDraw / insertS) : 0;
+  const insert = trunkLoose(S) > 0 ? clamp01(tr.sinceDraw / insertS) : 0;
 
   return { insert, feed: u, meter: u };
 }

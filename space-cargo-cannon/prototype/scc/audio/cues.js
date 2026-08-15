@@ -343,7 +343,7 @@ export const CUES = {
    * FIXED 2026-08-15 — IT WAS PANNED OFF A FIELD THAT IS NOT IN THE PAYLOAD.
    * The cue read `d.pd` and fell back to 1, so every index arrived at the
    * STARBOARD BREECH HEAD, silently and unconditionally. `serv.carouselIndex`
-   * carries `{ station, t }` (core/events.js, core/sim/servicing.js drawClip) —
+   * carries `{ station, t }` (core/events.js, core/sim/servicing.js presentClip) —
    * there is no `pd`, and there should not be: THERE IS ONE DRUM. Both feed
    * routes draw from the same magazine, so a sound that moved from ear to ear
    * depending on which gun was being served would be describing a second drum

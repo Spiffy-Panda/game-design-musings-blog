@@ -145,6 +145,20 @@ export const PATCH_S = 4.0, PATCHES = 4;
  */
 export const CLIP = 60, EXCHANGE_S = 2.4, SPARES = 6;
 
+/* ── THE RACK IS SHARED, so SPARES stopped being a per-gun number ─────────────
+ * `SPARES` used to be the size of a PER-GUN spare pile (`S.pds[k].spares`), and
+ * there were two of them. There is now ONE rack that both routes draw from
+ * (core/sim/servicing.js), because a single shared trunk cannot draw from a
+ * per-gun count. RACK_SIZE is therefore DERIVED from the two numbers that were
+ * already here — 2 guns x 6 spares = 12 clips — so the total ammunition aboard
+ * is EXACTLY what it was before the rack existed. Nothing is tuned by this.
+ *
+ * SPARES is kept, not deleted: it is still the number this is derived from, and
+ * a reader who finds RACK_SIZE alone cannot tell whether 12 was chosen or fell
+ * out of something. Its MEANING has changed from "spares per gun" to "the
+ * per-gun share the rack was sized from", and that is the only thing to know. */
+export const RACK_SIZE = PD_COUNT * SPARES;
+
 /* The seated feed route, from the servicing bench. Feeds one round every
  * TRICKLE_S against the gun's CYCLE of 0.42 — slower than firing, which is the
  * trade: you stay on the knobs but you never quite keep up.
@@ -155,7 +169,17 @@ export const CLIP = 60, EXCHANGE_S = 2.4, SPARES = 6;
  * fire, or (44 / (1/CYCLE - 1/TRICKLE_S)) = 65.0 s of sustained fire once the
  * chute's own 1.43 rounds/s is netted off. */
 export const TRICKLE_S = 0.70;
-export const TRICKLE_CAPACITY = 44;   // rounds standing in the chute when full
+
+/* ⚠ TRICKLE_CAPACITY IS NOW PER LEG, AND THE NUMBER WAS DELIBERATELY NOT
+ * RETUNED. The chute became ONE TRUNK WITH TWO LEGS (core/sim/servicing.js), so
+ * where there was one 44-round column there are now two — the tube ammunition
+ * standing in the ship at any moment has doubled, 44 -> 88, WITHOUT ANYONE
+ * CHOOSING THAT. Halving it to 22 would preserve the old total; that is a
+ * balance decision and it is Panda's, not this file's, so 44 stands untouched
+ * and the consequence is written down instead of quietly absorbed.
+ * TRICKLE_S did not change, so the trunk still delivers one round every 0.70 s
+ * TOTAL, split between the two legs — the legs are deeper, not faster. */
+export const TRICKLE_CAPACITY = 44;   // rounds standing in ONE LEG when full
 
 /* ══ ECONOMY ═════════════════════════════════════════════════════════════════
  * PLATE_PRICE is measured, not chosen to look right.

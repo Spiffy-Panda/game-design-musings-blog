@@ -6,6 +6,91 @@ records *what changed*. Write an entry before every commit (Rule 5).
 
 ---
 
+## 2026-08-15 — One trickle with two outputs, a shared clip rack, and a console that shows the field
+
+Panda's rework list, built in three passes with the state model settled first — deliberately, because
+three agents inventing their own version of a shared rack is the failure `HANDOFF.md` §6 records
+(*"parallel design agents will both claim the same surface and neither will know"*). The state
+agent's report became the contract the panel and geometry agents built against.
+
+**Standing order for this batch, and it shaped everything:** *"Don't calculate gameplay timing,
+costs, or other balance mechanics till farther notice."* Passed verbatim into every prompt. Where a
+change forced a constant it got a placeholder and was reported as unbalanced rather than tuned; two
+stale rate arguments were **struck and marked stale rather than re-derived**.
+
+**The trickle is now one trunk and a fork.** `S.trickle.pd` is gone; `legs[k]` belongs to `pds[k]`.
+The fork is round-robin from a cursor that advances **only on a delivery**, skips legs already at
+capacity, and holds when all are full. The waypoints had described a fork all along — `TRUNK` ended
+at the manifold and *both* branches started on that same point — and nothing downstream had ever read
+them that way.
+
+**The rack replaced per-gun spares.** One shared rack of clips with individual round counts, each
+clip fixed to its station so a popped tab has a location to be at. `_R.7`'s "empty partials before
+fresh ones" needs per-clip counts, which simply did not exist — a clip was an indivisible 60.
+
+**Feed policy replaced the hard-coded fall-through.** Each gun's TUBE and MAG are independently
+off/low/high; high before low, TUBE breaks a tie. Defaults reproduce yesterday's fixed order
+bit-for-bit, so the change is a superset rather than a behaviour swap.
+
+**Panel C became a picture of the field.** The arc knob is gone; in its place a 9:16 window onto ship
+space cropped to the same rectangle the main screen fills, one uniform scale, y flipped exactly once,
+the envelope derived from `HW` rather than fitted. The drag direction was **reversed** — the wedge
+descends as it opens, so pulling up to push it down was inverted mouse-look on a control that is now
+spatial. That reversal overturns a documented decision and is logged as `CNF.19` rather than quietly
+kept.
+
+**Two things looking at it caught that reading could not.** From the seated eye the outboard-top
+corner of panel C is behind room geometry: `RACK 9/12` right-aligned to the panel edge was
+**completely invisible**, and the silkscreen line explaining the feed tie-break was cut mid-word — so
+half the rule describing the new control was unreadable in the room it lives in. Both moved inboard.
+And the popped tab was built the obvious way first and was wrong: flat-when-full/standing-when-spent
+makes the *empty* station the least visible thing on the drum, because the carousel's axis is 16° off
+the seated eye, so a blade popping toward you foreshortens to a nub and turns its face away from the
+light. Inverted — stowed folds into the rim, released lies flat in the drum face.
+
+**The drawn round count is now a count, not a fraction.** A full column used to draw ~52 against a
+simulated 44 because the old code scaled `resident/capacity` across trunk+branch. Replacing the
+fraction with a per-slot lattice measured from the throat makes drawn equal simulated exactly at
+every value. It also exposed that the old walk shed its two rearmost rounds once per cycle, invisible
+unless the column was full.
+
+**A correction to something asserted twice in this log's predecessor session.** `check-contracts.mjs`
+was described as the safety net for a rename. **It is not.** Its state scan is `/\bS\.(\w+)/` — the
+**top-level key only** — so `S.pds[i].spares` reads as `S.pds`, which is real, and it passes. It never
+fired on any of the removals in this batch. It had already let a stale `S.pds[1].rounds` through in
+the previous rename, where it evaluated `undefined <= 0` — false, forever — and silently disabled a
+test harness's whole clip-exchange branch with no throw and no log. The limitation is now written
+into `ARCHITECTURE.md` where the overselling lived. **For a nested change: grep and read the hits.**
+
+That same failure had spread into two promoted `utils/js/` scripts. `scc_mech_rest_pose.mjs` was
+reporting "0 advances" while the chute ran normally — fixed to sum the legs. `scc_ammo_two_pool_drive.mjs`
+is a pure balance tool reading four removed fields, and it **now exits 2 with the field mapping**
+rather than running: un-rewritten on purpose, because rewriting it means deciding what the new
+numbers measure against, and that is precisely the suspended question. A script that prints a
+complete, well-formatted, entirely fictional table is worse than one that refuses.
+
+**Conflicts are now a file rather than a judgement call.** `space-cargo-cannon/DESIGN-CONFLICTS.md`,
+mnemonic `CNF`, at Panda's instruction: where a direction contradicts an existing document or a
+load-bearing comment, it is **recorded instead of silently resolved by whoever noticed**. Twenty-four
+entries across four batches. The direction still gets built — this is not a blocker queue.
+
+The one worth reading is **`CNF.8`**, because it is a contradiction *inside* the request rather than
+against a document: `_R.1` removes the exchange, and the exchange is the only thing that produces
+partially-used clips, which `_R.7` then asks the trunk to prefer. With both applied, every clip is
+full or empty and the preference rule is real code that can never fire — unreachable rather than
+broken, which is worse, because it looks implemented. `CNF.2` is its sibling: removing the latch also
+freezes the ceiling breech and the carousel permanently (they are driven entirely off
+`S.act.kind === 'clip'`, and the latch was its only producer) and removes the only refill path for
+`pd.mag`. `startClip` was therefore left intact and reachable via `__scc.sim` — the console control
+went, the mechanism did not, and the removal is one line to undo.
+
+Performance measured after integration, since the scene roughly doubled in round meshes: mechanism
+posing is 0.42 ms/frame across all four and panel redraw 0.39 ms — both cheap. `A.render` is 4.46 ms
+and dominates. Not chased; recorded because the preview pane throttles rAF and no trustworthy
+real-world frame rate can be taken from it.
+
+---
+
 ## 2026-08-15 — The unified prototype stops looping and starts reacting; ammunition becomes two pools
 
 Panda: the unified build's *"sound and animations just play on loop, not tied to the point defence

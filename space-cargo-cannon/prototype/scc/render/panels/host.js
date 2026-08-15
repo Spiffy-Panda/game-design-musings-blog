@@ -222,8 +222,17 @@ export const PANEL_RENDER = {
   C: {
     ppm: 900, redraw: 'signature', draw: drawC,
     sig: (S, v) => [
-      /* whole degrees: the readout prints whole degrees and the index mark
-       * moves less than a pixel per degree at r = 0.056 m, 900 ppm. */
+      /* Whole degrees: the readouts print whole degrees, and the drawn arc now
+       * moves ~1.7 px per degree — the wedge rim sits at REACH scaled into the
+       * ARC FIELD, 0.105 m at 900 ppm = 94 px of radius (_R.3), where the knob
+       * it replaced was r = 0.056 m and moved under a pixel per degree. Still
+       * the right quantiser: it is the resolution the NUMBER is printed at, and
+       * a finer one would upload for motion the reading does not show.
+       *
+       * BOTH GUNS' `a` FEED BOTH BLOCKS NOW. The arc field draws the other gun's
+       * wedge as context, so PD-0's block repaints when PD-1 swings. This
+       * `join(',')` over the whole array already covers that — it would not if
+       * it were ever narrowed to the block's own gun. */
       S.pds.map((p) => Math.round((p.a * 180) / Math.PI)).join(','),
       S.pds.map((p) => Math.round((p.pri * 180) / Math.PI)).join(','),
       /* the cycle strip is discrete pips — quantise to the pip, not the phase.
@@ -232,11 +241,16 @@ export const PANEL_RENDER = {
       S.pds.map((p) => (p.flash > 0 ? 1 : 0)).join(','),
       /* BOTH POOLS. The magazine alone would leave the tube bar frozen while
        * the gun visibly fires out of it — the panel would look broken in
-       * exactly the case the two-pool model exists to show. `on`/`pd` are in
-       * here too because moving the chute to the other gun changes both
-       * blocks and changes neither count. */
-      S.pds.map((p) => p.mag + '/' + p.spares).join(','),
-      (S.trickle.on ? S.trickle.pd : -1) + ':' + S.trickle.resident,
+       * exactly the case the two-pool model exists to show.
+       *
+       * PER LEG NOW, and the rack count is shared. `p.spares` is gone with the
+       * per-gun spare pile; the rack is one number for the whole panel, so it is
+       * appended once rather than per gun. The feed modes are in here because a
+       * mode change repaints both bars' emphasis and moves no count at all —
+       * leave them out and the panel silently ignores the control. */
+      S.pds.map((p) => p.mag + '/' + p.feed.tube + p.feed.mag).join(','),
+      (S.trickle.on ? 1 : 0) + ':' + S.trickle.legs.map((L) => L.resident).join('/')
+        + ':' + S.rack.clips.reduce((n, c) => n + (c.rounds > 0 ? 1 : 0), 0),
       S.act ? S.act.kind + S.act.k + S.act.t.toFixed(1) : '-',
       v.hoverKey || '-', v.gesture ? v.gesture.reg.id : '-',
       v.caps ? 1 : 0,

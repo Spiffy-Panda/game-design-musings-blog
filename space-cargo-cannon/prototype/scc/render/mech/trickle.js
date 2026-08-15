@@ -109,7 +109,15 @@ export function build(A, opts = {}) {
   A.strut([D.PORT_X, 1.000, D.PORT_Z + 0.004], [1.062, 1.050, D.PORT_Z + 0.010],
           D.HOSE_R, 'phos', root, 10);
 
-  /* ── 2. THE MANIFOLD — the diverter that interleaves the two heads ───────
+  /* ── 2. THE MANIFOLD — THE FORK ─────────────────────────────────────────
+   * This box IS the fork of _R.8: one feed arrives from the rack and two legs
+   * leave it, one per cannon. It is the last point on the run that belongs to
+   * both guns. TRUNK's last waypoint and BOTH branches' first waypoint are the
+   * same point by construction in core/mech/trickle.js, so the block sits on the
+   * junction rather than near it.
+   * ~~"the diverter that INTERLEAVES the two heads"~~ — it does not interleave
+   * anything; core/sim/servicing.js forkTarget() hands each round to one leg and
+   * skips a leg that is already full.
    * z 0.225…0.335, so it stops clear of the +0.340 frame rib. */
   A.edged(A.box(D.MANIFOLD, D.MANIFOLD, D.MANIFOLD_D,
                 D.CHAM_OFF_X, D.CHAM_OFF_Y, D.MANIFOLD_Z, 'phos', root))
@@ -222,16 +230,24 @@ export function build(A, opts = {}) {
   /* the clip in flight, driven by `insert` */
   parts.flyClip = seatClip(root, 0, 0, 0);
 
-  /* ── 6. THE ROUNDS IN THE CHUTE ─────────────────────────────────────────
+  /* ── 6. THE ROUNDS IN THE CHUTE — THREE COLUMNS, ONE FEED ───────────────
    * Two nested single-axis nodes per round — see the note on PARTS in
    * core/mech/trickle.js. The taper leads: the narrow end is +y, which is the
-   * direction of travel. */
-  for (let i = 0; i < TR.ROUTE.N; i++) {
-    const swing = A.group(root);
-    const tilt = A.group(swing);
-    parts[`round.${i}`] = swing;
-    parts[`round.${i}.tilt`] = tilt;
-    A.cone(D.ROUND_R_TIP, D.ROUND_R_ROOT, D.ROUND_LEN, 0, 0, 0, 'y', 'slugCap', tilt, 8);
+   * direction of travel.
+   *
+   * ONE COLUMN PER RUN, and the run list comes from core (TR.RUNS: the trunk and
+   * one leg per gun). Nothing here decides how many slots a run gets or where a
+   * round sits — `run.slots` and the arc lattice are core's, and this file only
+   * builds a node for each id core declares. That is the C.3 split: if the
+   * branch waypoints move, the node count follows without this file changing. */
+  for (const run of TR.RUNS) {
+    for (let i = 0; i < run.slots; i++) {
+      const swing = A.group(root);
+      const tilt = A.group(swing);
+      parts[`round.${run.id}.${i}`] = swing;
+      parts[`round.${run.id}.${i}.tilt`] = tilt;
+      A.cone(D.ROUND_R_TIP, D.ROUND_R_ROOT, D.ROUND_LEN, 0, 0, 0, 'y', 'slugCap', tilt, 8);
+    }
   }
 
   return {

@@ -61,7 +61,7 @@
  *
  * serv.clipStart       { pd, t }                        audio, render (mech)
  * serv.patchStart      { facet, t }                     audio, render (mech)
- * serv.trickleFeed     { pd, t }                        audio (a round joins the tube)
+ * serv.trickleFeed     { pd, t }                        audio (a round joins a leg)
  * serv.carouselIndex   { station, t }                   audio, render (mech)
  *
  * ui.detent            { control, index, t }            audio
@@ -90,20 +90,37 @@
  *                        TOGETHER: `rounds` alone cannot tell a nearly-empty
  *                        chute from a nearly-empty magazine, and the two mean
  *                        opposite things to a player.
- *                        'tube' is S.trickle.resident, the rounds standing in
- *                        the chute, and it is the gun's FIRST choice; 'mag' is
- *                        the gun's internal magazine and means the chute was
- *                        empty, stalled, or pointed at the other gun. Ranges
- *                        differ with it: `rounds` is 0..TRICKLE_CAPACITY for
- *                        'tube' and 0..CLIP for 'mag'. A run of 'mag' on a gun
- *                        the chute is supposedly feeding is the audible form of
- *                        "you have fallen behind", and is worth a distinct
- *                        sound.
- *   serv.trickleFeed.pd  the gun the chute is pointed at. The event means a
- *                        round has JOINED THE TUBE, which under the two-pool
- *                        model is the same moment it becomes firable — there is
- *                        no second hop to the breech to announce. It is emitted
- *                        at most once per TRICKLE_S = 0.70 s.
+ *                        'tube' is S.trickle.legs[pd].resident, the rounds
+ *                        standing in THAT GUN'S LEG of the chute; 'mag' is the
+ *                        gun's internal magazine. Ranges differ with it:
+ *                        `rounds` is 0..TRICKLE_CAPACITY for 'tube' and 0..CLIP
+ *                        for 'mag'. A run of 'mag' on a gun whose leg is
+ *                        supposedly being fed is the audible form of "you have
+ *                        fallen behind", and is worth a distinct sound.
+ *                        ~~'tube' is the gun's FIRST choice, and 'mag' means the
+ *                        chute was empty, stalled, or pointed at the other
+ *                        gun.~~ SUPERSEDED by the per-gun feed policy (_R.2,
+ *                        core/sim/servicing.js sourceFor): which source is
+ *                        preferred is now a setting, and there is no "pointed at
+ *                        the other gun" state left — every gun has its own leg.
+ *                        'tube' first is only the DEFAULT. A consumer must not
+ *                        infer that 'mag' means something went wrong.
+ *   serv.trickleFeed.pd  WHICH LEG THE ROUND WENT INTO, which is the same number
+ *                        as the gun it is for (legs[k] belongs to pds[k]). The
+ *                        event means a round has JOINED THAT LEG, which under
+ *                        the two-pool model is the same moment it becomes
+ *                        firable — there is no second hop to the breech to
+ *                        announce. It is emitted at most once per
+ *                        TRICKLE_S = 0.70 s, TOTAL ACROSS BOTH LEGS: one trunk,
+ *                        one clock, one round.
+ *                        ⚠ IT NOW ALTERNATES. Under the old one-chute-one-gun
+ *                        model consecutive feeds carried the same `pd` until the
+ *                        player switched the chute; the fork (_R.9) hands rounds
+ *                        to the legs in rotation, so successive events normally
+ *                        carry DIFFERENT `pd` values. Anything panning this
+ *                        sound by `pd` will now hear it hop side to side at
+ *                        0.70 s — that is the mechanism being audible, not a
+ *                        bug, but it was not true yesterday.
  *   gun.fire.bearing     radians FROM STRAIGHT UP, +ve to starboard, where the
  *                        gun actually pointed — not atan2's convention. See
  *                        core/math.js angFromUp.
@@ -113,8 +130,16 @@
  *                        of the form `value > n` for small n is always true.
  *                        SIZE IS `kind`: 'small' | 'big', the KIND[].id.
  *   serv.carouselIndex   carries NO `pd`, and must not grow one: there is one
- *                        drum and both feed routes draw from it. It is `station`
+ *                        rack and both feed routes draw from it. It is `station`
  *                        — which of CAROUSEL_STATIONS is now at the port.
+ *                        ⚠ ITS VALUE SEQUENCE IS NO LONGER MONOTONIC. It used to
+ *                        be `(station + 1) % CAROUSEL_STATIONS`, a counter, so a
+ *                        consumer could have assumed +1 per event. It is now
+ *                        READ OFF THE CLIP BEING DRAWN, and _R.7 lets the trunk
+ *                        pick a partially-used clip out of turn, so the station
+ *                        can jump or repeat. The MEANING is unchanged — which
+ *                        station is at the port — and that is the only thing it
+ *                        ever guaranteed.
  *   ui.detent.index      THE SCALE DEPENDS ON `control`, which is why the two
  *                        must always be read together. control 'lamp' comes from
  *                        the dock slider in app/boot.js and is 0..8; controls

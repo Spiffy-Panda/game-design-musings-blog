@@ -22,7 +22,7 @@ import { clamp, clamp01, dAng, angFromUp, hypot } from '../math.js';
 import { EVENTS } from '../events.js';
 import { massOf, burst } from './field.js';
 import { award } from './economy.js';
-import { tubeFeeds } from './servicing.js';
+import { sourceFor } from './servicing.js';
 
 /* Muzzle flash dwell. Cosmetic; the renderer reads S.pds[i].flash directly.
  * DELIBERATELY NOT IN tuning.js: it decides how long a lamp stays lit and
@@ -95,20 +95,29 @@ function acquire(S, pd) {
  * cycle is ready: the rock loses 1 HP and takes an impulse, the cycle resets.
  *
  * ── WHERE THE ROUND COMES FROM (_AM.3) ──────────────────────────────────────
- *   1  THE TUBE, if the chute is engaged on this gun and has anything standing
- *      in it. `S.trickle.resident` is not a buffer waiting to be transferred
- *      anywhere — it IS this gun's ready ammunition, and firing shortens the
- *      column you can see through the chute wall.
- *   2  THE INTERNAL MAGAZINE, `pd.mag`, otherwise. Drain-only: nothing refills
- *      it except a standing exchange.
- *   3  `gun.dry` if neither has a round.
+ * THIS FILE NO LONGER DECIDES. It asks core/sim/servicing.js `sourceFor(S, k)`,
+ * which answers 'tube' | 'mag' | null from the gun's own PER-GUN FEED POLICY
+ * (_R.2): each source is off / low priority / high priority, high is tried
+ * before low, and TUBE breaks a tie with MAG.
  *
- * The order is the design and not an optimisation. A gun with a well-fed chute
- * never touches its magazine, so the reserve sits untouched all transit; a gun
- * whose chute is starved eats the reserve quietly, and the player's only warning
- * is the two numbers on panel C diverging. Reversing the order would drain the
- * reserve first and make the chute a top-up again, which is the model this
- * replaced.
+ *   TUBE  this gun's trickle leg, `S.trickle.legs[i].resident`. Not a buffer
+ *         waiting to be transferred anywhere — it IS ready ammunition, and
+ *         firing shortens the column you can see through the chute wall.
+ *   MAG   the gun's internal magazine, `pd.mag`. Drain-only: nothing refills it
+ *         except a standing exchange.
+ *   null  neither enabled source has a round -> `gun.dry`.
+ *
+ * ~~"The order is the design and not an optimisation. A gun with a well-fed
+ * chute never touches its magazine; a gun whose chute is starved eats the
+ * reserve quietly. Reversing the order would drain the reserve first and make
+ * the chute a top-up again, which is the model this replaced."~~
+ *
+ * SUPERSEDED by _R.2, and kept struck because the paragraph is still true about
+ * the DEFAULT and would otherwise read as a rule the code has broken. Tube-then-
+ * magazine is what `createState` starts every gun on; it is now a position the
+ * player can change rather than a law of the world. The consequence the struck
+ * text warns about — the reserve draining unnoticed — is the reason the choice
+ * deserves a visible control instead of being buried here.
  *
  * WHY THE DRY CHECK MOVED. The source skipped the whole PD when `rounds <= 0`,
  * before it had looked for a target, so an empty gun was silent in a way
@@ -128,21 +137,26 @@ export function resolveShots(S, bus) {
     const target = acquire(S, pd);
     if (!target) continue;
 
-    const fromTube = tubeFeeds(S, i);
-    if (!fromTube && pd.mag <= 0) {
+    /* ONE QUESTION, ASKED ONCE, ANSWERED BY THE POLICY. There is no fall-through
+     * left in this file to get out of step with servicing.js's. */
+    const src = sourceFor(S, i);
+    if (!src) {
       pd.cool = CYCLE;
       bus.emit(EVENTS.GUN_DRY, { pd: i, t: S.t });
       continue;
     }
-    fire(S, i, pd, target, fromTube, bus);
+    fire(S, i, pd, target, src, bus);
   }
 }
 
-function fire(S, i, pd, target, fromTube, bus) {
+function fire(S, i, pd, target, src, bus) {
+  const fromTube = src === 'tube';
   pd.cool = CYCLE;
   pd.flash = FLASH_S;
-  /* ONE pool is decremented per shot, never both. */
-  if (fromTube) S.trickle.resident--; else pd.mag--;
+  /* ONE pool is decremented per shot, never both. The leg index IS the gun
+   * index — `S.trickle.legs[i]` belongs to `S.pds[i]` — so there is nothing to
+   * look up and nothing to get backwards. */
+  if (fromTube) S.trickle.legs[i].resident--; else pd.mag--;
   target.hp -= 1;
   target.lit = 1;
 
@@ -176,8 +190,8 @@ function fire(S, i, pd, target, fromTube, bus) {
      * RESOLVED at integration: audio/cues.js used to read this as an impact
      * count capped at three, and played that many reports per shot. It no
      * longer reads it at all — one fired round is one report. */
-    rounds: fromTube ? S.trickle.resident : pd.mag,   // remaining AFTER this shot
-    src: fromTube ? 'tube' : 'mag',           // which pool it came out of
+    rounds: fromTube ? S.trickle.legs[i].resident : pd.mag,  // remaining AFTER this shot
+    src,                                      // which pool it came out of
     bearing: angTo(target.x, target.y),       // where it actually pointed
     t: S.t,
   });

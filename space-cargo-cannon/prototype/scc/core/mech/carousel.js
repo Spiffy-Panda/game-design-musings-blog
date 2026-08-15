@@ -168,6 +168,46 @@ export const DIMS = {
    * plate is «INVENTED» (spec §6 B): put aft, because the star already owns the
    * forward face at overlapping radii. */
   SPIRAL_R0: 0.01290, SPIRAL_R1: 0.05161, SPIRAL_TURNS: 3.5, SPIRAL_SEGS: 96,
+
+  /* ── THE SPENT TAB (_R.6, physical half) ─────────────────────────────────
+   * «INVENTED» outright — no plate draws it; it exists because the design wants
+   * the OBJECT to say WHICH clip is empty while the instrument says only THAT
+   * one is. A sprung flag on the drum rim at each station.
+   *
+   * ⚠ IT FLIPS OUT FLAT, IT DOES NOT STAND UP, AND THAT WAS DECIDED BY LOOKING.
+   * It was built the obvious way first — flat when the clip is full, standing
+   * proud of the drum face when it is spent — and from the chair that is exactly
+   * backwards. The carousel is on the AFT BULKHEAD and the drum axis points at
+   * the seated eye (eye z -0.35, drum z +1.550, 16 degrees off-axis), so the view
+   * is essentially face-on: a blade lying in the drum face shows its whole
+   * painted side, and a blade standing up out of that face foreshortens to a nub
+   * and turns its side away from the light. The empty station was the LEAST
+   * visible one on the drum.
+   *
+   * So the sense is inverted. STOWED the flag is folded back into the rim recess,
+   * away from the room, and reads as a sliver. RELEASED it lies flat in the drum
+   * face with its painted side to the room, and reads as a full amber plate. One
+   * bright plate among five slivers is a thing you can find from the chair, which
+   * is the whole requirement.
+   *
+   * WHERE IT CAN GO, and all four bounds are real:
+   *   r >= SHR_OUT 0.300  outboard of the shroud face plate, or it is behind it
+   *   r <= POST_R  0.350  inboard of the three shroud carrier posts
+   *   tangentially off the clip's own centreline, because the grab ring sweeps
+   *     +-0.038 about r 0.30160 and the retaining pawl rides at +0.0505
+   *   z at Z_CLIP_F, the front of the clip band, so the RELEASED flag lies in
+   *     the drum face where the seated eye sees its whole side
+   * TAB_Y is NEGATIVE for the third of those: the pawl is at +0.0505, so the tab
+   * takes the other side of the station and the two never meet. */
+  TAB_R: 0.3060,             // hinge radius, just outboard of the shroud OD
+  TAB_LEN: 0.0420,           // radial reach when it lies flat
+  TAB_W: 0.0340,             // tangential width — this is the area the eye reads
+  TAB_T: 0.0050,
+  TAB_Y: -0.0620,            // tangential offset: clear of ring AND pawl
+  TAB_SWING: 74 * DEG,       // «INVENTED» — the STOWED angle, folded back toward
+                             // the bulkhead. Steep enough to read as a sliver
+                             // face-on, shallow enough that the blade's tip
+                             // (r 0.318, z -0.117) stays clear of the can rim
 };
 
 /* ── outlines, as data (PORTING.md P.3) ──────────────────────────────────────
@@ -243,7 +283,8 @@ export const CHANNELS = [
  * its spent/fresh pair. The cost is fourteen clip meshes instead of seven; the
  * gain is that "which clip is showing" stays a pure function of phase with no
  * side channel, and the render half needs no per-frame material logic at all. */
-const stationParts = (j) => [`st${j}.clip`, `st${j}.clipFull`, `st${j}.clipSpent`, `st${j}.pawl`];
+const stationParts = (j) =>
+  [`st${j}.clip`, `st${j}.clipFull`, `st${j}.clipSpent`, `st${j}.pawl`, `st${j}.tab`];
 export const PARTS = [
   'drum', 'hubPawl', 'bin',
   ...Array.from({ length: DIMS.STATIONS }, (_, j) => stationParts(j)).flat(),
@@ -251,9 +292,41 @@ export const PARTS = [
 ];
 
 /**
- * C.3 pose. Pure in `phase`; returns a FRESH record every call.
+ * C.3 pose. Pure in `phase` AND in `opts`; returns a FRESH record every call.
  *
- * opts: { gravity: 'thrust' | 'micro-g', empties: 'A' | 'B' }
+ * opts: { gravity: 'thrust' | 'micro-g',
+ *         empties: 'A' | 'B',
+ *         rack: { emptyStations: number[] } }
+ *
+ * ══ opts.rack — WHICH STATIONS HAVE A SPENT CLIP (_R.6, physical half) ══════
+ * A LIST OF INDICES CANNOT CROSS AS A PHASE, so it rides `opts`, which is the
+ * same argument that put the trickle's round count there and the same one that
+ * put `empties` here. `emptyStations` comes from core/sim/servicing.js, which
+ * also answers the monitor's `anyClipEmpty` — one reading, two presentations, so
+ * the panel and the drum cannot disagree about the fact while disagreeing about
+ * the detail. THE PANEL IS DELIBERATELY NOT TOLD WHICH ONE; that is what the tab
+ * is for. Instrument says "something", object says "which".
+ *
+ * ⚠ IT DEPENDS ON `empties: 'A'` AND CANNOT WORK UNDER 'B'. A popped tab needs a
+ * location, and a location needs the spent clip to still be somewhere. Model A
+ * keeps it at its station ("the drum holds spent clips"); model B throws it into
+ * the bin and the station is simply empty, so there is nothing to pop a tab on.
+ * core/sim/state.js is model A by construction — a clip never leaves its slot —
+ * and app/boot.js passes 'A' explicitly to say so at the seam. 'A' is already
+ * the default here. Do not switch it.
+ *
+ * ⚠ CONFLICT, RECORDED NOT RESOLVED. A station index is taken as naming a POCKET
+ * — station j of this mechanism is the j-th pocket, for the whole run. It is NOT
+ * mapped through `S.rack.station` (which station is at the port right now), and
+ * the two readings disagree the moment the drum has indexed: this mechanism
+ * always draws pocket 0 at the port, because note 1 in the header deliberately
+ * dropped the index ACCUMULATOR — the drum's absolute orientation is not
+ * modelled at all, only its 60-degree-symmetric detent. So there is no rotation
+ * here for a port-relative mapping to be consistent WITH. The pocket reading is
+ * chosen because it is the stable one: a clip never leaves its slot, so its tab
+ * stays in one place for the whole run, which is exactly what "look and see
+ * which one" needs. Making the drum track its own absolute angle is a real
+ * change to this mechanism and is not made here.
  */
 export function pose(phase = {}, opts = {}) {
   const p = clamp01(phase.index || 0);
@@ -261,6 +334,17 @@ export function pose(phase = {}, opts = {}) {
   const micro = opts.gravity === 'micro-g';
   const optA = (opts.empties || 'A') !== 'B';
   const D = DIMS;
+
+  /* Read into a plain array of booleans ONCE, so the per-station loop below
+   * cannot end up doing a lookup that depends on argument shape. An absent or
+   * malformed `rack` means no tabs popped, never a throw: this is posed every
+   * frame and a mechanism that dies on a missing opt takes the room with it. */
+  const popped = new Array(D.STATIONS).fill(false);
+  const empties = opts.rack && Array.isArray(opts.rack.emptyStations)
+    ? opts.rack.emptyStations : [];
+  for (const st of empties) {
+    if (Number.isFinite(st) && st >= 0 && st < D.STATIONS) popped[st] = true;
+  }
 
   const out = {};
 
@@ -311,6 +395,23 @@ export function pose(phase = {}, opts = {}) {
         ? D.PAWL_SWING * bump(pl, D.P_OUT0 + 0.14, D.P_OUT1 - 0.02, D.P_BACK1, D.P_BACK1 + 0.06)
         : 0, 0],
     };
+
+    /* _R.6 · THE SPENT TAB. FLAT (rot 0) when this pocket's clip is empty, folded
+     * back into the rim when it is not — see the inversion argument on DIMS.TAB_*
+     * — and WRITTEN ON EVERY CALL either way, because a part posed only inside
+     * the interesting branch is precisely the bug the loose holder below shipped
+     * with.
+     *
+     * NEGATIVE rotation about the station-local +y (the tangential axis) swings
+     * the blade's outboard end toward local +z, which is INTO the bulkhead and
+     * away from the room: Ry(-a)·(L,0,0) = (L cos a, 0, +L sin a). The sign is
+     * the whole of "stowed out of sight" versus "standing in the way".
+     *
+     * It is a step, not a stroke. Emptiness is a state of the rack and not a
+     * phase — there is no channel it could be timed against, and inventing one
+     * would put an animation clock back into a mechanism whose header spends a
+     * paragraph explaining why it has none. */
+    out[`st${j}.tab`] = { rot: [0, popped[j] ? 0 : -D.TAB_SWING, 0] };
   }
 
   /* ── the loose clip: withdrawn, then A puts it back or B lets it go ────────

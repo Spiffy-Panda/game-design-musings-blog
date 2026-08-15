@@ -4,7 +4,7 @@
  * import from render/ or audio/.
  *
  * THE DERIVATION PROBLEM, AND HOW IT IS SOLVED HERE. Every rectangle on this
- * panel already exists in a draw file: `KNOB` and `EXCH()` in
+ * panel already exists in a draw file: `KNOB`, `ARC_FIELD()` and `FEED_CELLS` in
  * render/panels/draw-c.js, `PATCH_BTN` in render/panels/draw-a.js. Those are the
  * numbers the pixels are painted from and they are the numbers a hit test has to
  * agree with. The source prototype hand-copied panel A's patch rectangle into
@@ -25,25 +25,56 @@
  * precisely so a region and the draw call that paints it are the same numbers.
  */
 
-import { PD_COUNT, CLIP } from '../core/tuning.js';
+import { PD_COUNT } from '../core/tuning.js';
 import { clamp01 } from '../core/math.js';
 import { EVENTS } from '../core/events.js';
 import { spreadOf, priOf, setSpread, setPri } from '../core/sim/guns.js';
-import { handsFree, startClip, startPatch } from '../core/sim/servicing.js';
+import { handsFree, startPatch, setFeedMode } from '../core/sim/servicing.js';
 
-/* ── A KNOB FOLLOWS THE HAND, IN PIXELS ───────────────────────────────────────
- * Both knobs drag in CSS PIXELS, not panel metres. Panel C is canted and read at
- * roughly 40 degrees of obliquity, so a metre-space drag on it has a gain that
- * changes with where the camera is looking — the same hand movement would turn
- * the knob by different amounts depending on how you happened to be sitting. A
- * knob is a thing you turn by feel, so the gain is fixed in the space the hand
- * actually moves in.
+/* ── A CONTROL FOLLOWS THE HAND, IN PIXELS ────────────────────────────────────
+ * Both the priority knob and the arc field drag in CSS PIXELS, not panel metres.
+ * Panel C is canted and read at roughly 40 degrees of obliquity, so a metre-space
+ * drag on it has a gain that changes with where the camera is looking — the same
+ * hand movement would move the control by different amounts depending on how you
+ * happened to be sitting. A knob is a thing you turn by feel, so the gain is
+ * fixed in the space the hand actually moves in.
+ *
+ * ⚠ THE ARC CONTROL NOW DEPICTS SHIP SPACE (_R.3) AND STILL DRAGS IN PIXELS.
+ * That is a decision, not an oversight, and there are two reasons:
+ *   · the obliquity argument above is unchanged — the field is painted on the
+ *     same canted panel the knob was;
+ *   · an ANGULAR drag (grab the wedge, swing it round the pod) needs the
+ *     pointer's position in panel metres on every move, and the gesture record
+ *     input/pointer.js hands to onDrag carries only CSS-pixel DELTAS from the
+ *     press point (pointer.js onMove: g.dx, g.dy). Panel-metre coordinates exist
+ *     only at hit-resolve time. Angular drag is therefore a change to the
+ *     injection contract between pointer.js and this file, not a change to a
+ *     formula — out of scope here, and worth doing deliberately if at all.
  *
  * These are px of travel for the FULL range of the control. ARC spans 0..1 of
  * spread; PRI spans -1..+1, hence the factor of two on its delta.
  *
- * Vertical drag only. Pulling UP opens the arc outward, which matches the
- * direction the drawn index mark sweeps.
+ * Vertical drag only, and THE ARC'S SIGN IS REVERSED FROM WHAT IT WAS:
+ *
+ *   ~~"Pulling UP opens the arc outward, which matches the direction the drawn
+ *   index mark sweeps."~~
+ *
+ * There is no index mark any more. There is a picture of the ship, and in it the
+ * wedge SWINGS DOWN as it opens outward — the centreline runs from 25 degrees
+ * off the bow at the inner stop to 80 at the outer, so its tip descends
+ * monotonically down the field. Pulling up to push the wedge down is inverted
+ * mouse-look on a control whose whole point is now that it is spatial. So
+ * pulling DOWN opens the arc outward, and the wedge follows the hand.
+ *
+ * It stays MIRROR-SAFE, which is what core/sim/guns.js:35-42 warns about: down
+ * spreads BOTH guns outward, so the two consoles keep the same sense. The knob
+ * is what could not be mirrored; a picture of each gun's own side of the ship
+ * can be, because the mirroring is visible in it.
+ *
+ * NOT PROPAGATED TO PRI, and the asymmetry is deliberate rather than missed: the
+ * priority knob is still a knob with a drawn index mark, and up-for-more is what
+ * a pot does. Flagged for Panda in the handover — if the console wants one rule
+ * ("down is outboard") the flip belongs here, on one line.
  */
 export const ARC_PX = 150;
 export const PRI_PX = 130;
@@ -90,8 +121,8 @@ function detent(bus, S, g, control, v01, start01) {
 
 /* ── The region record ────────────────────────────────────────────────────────
  * {
- *   id      'ARC0' | 'PRI0' | 'EXCH0' | 'PATCH' | ...  — the id the draw files'
- *           hoverIs()/draggingIs() predicates already spell.
+ *   id      'ARC0' | 'PRI0' | 'FEED0:tube:high' | 'PATCH' | ...  — the id the
+ *           draw files' hoverIs()/draggingIs() predicates already spell.
  *   panel   the host's panel record id ('A', 'C'). Present on the record itself
  *           so pointer.js never has to attach it, which keeps region identity
  *           stable across a hover — the source spread-copied its regions on every
@@ -113,39 +144,54 @@ function detent(bus, S, g, control, v01, start01) {
  * control on the console at once: one pair of hands (core/sim/servicing.js).
  *
  * ARC AND PRI CARRY NO onClick, ON PURPOSE. An accidental press must never move
- * the solution. A knob that teleported to wherever you happened to click would
+ * the solution. A control that teleported to wherever you happened to click would
  * lose an aim you had spent the last ten seconds setting up, and there is no
- * undo in a transit. Only the two latches and the patch button click.
+ * undo in a transit. That applies with MORE force now the arc control is a
+ * picture of the ship: a picture invites being poked at, and a poke that
+ * re-aimed the gun to the poked bearing would be the single most expensive
+ * mis-hit on the panel. Only the feed cells and the patch button click.
  *
- * The `live()` predicates below restate the guards inside startClip/startPatch.
- * That restatement is deliberate and safe in one direction only: the sim
- * functions are the authority and still refuse, so a live() that is too
- * permissive produces a dead click rather than an illegal action. If those
- * guards ever grow, export a predicate from core/sim/servicing.js and call it
- * from here instead.
+ * The `live()` predicates below restate the guards inside startPatch. That
+ * restatement is deliberate and safe in one direction only: the sim functions
+ * are the authority and still refuse, so a live() that is too permissive
+ * produces a dead click rather than an illegal action. If those guards ever
+ * grow, export a predicate from core/sim/servicing.js and call it from here
+ * instead.
  */
 
 /**
  * createRegions({ geom, getS, bus }) -> Map<panelId, Region[]>
  *
  *   geom   panel geometry, injected by app/boot.js from the draw files:
- *            KNOB       array from render/panels/draw-c.js — {pd, kind, id, cx, cy, r}
- *            EXCH       (i) => {x, y, w, h} from render/panels/draw-c.js
- *            PATCH_BTN  {x, y, w, h} from render/panels/draw-a.js
- *          KNOB_SWEEP is NOT required: the knobs drag in pixels, so the angular
- *          sweep the index mark is drawn through never enters the hit test.
+ *            KNOB        array from render/panels/draw-c.js — {pd, kind, id, cx, cy, r}
+ *            ARC_FIELD   (i) => {x, y, w, h} from render/panels/draw-c.js
+ *            FEED_CELLS  array from render/panels/draw-c.js —
+ *                        {pd, src, mode, id, x, y, w, h}
+ *            PATCH_BTN   {x, y, w, h} from render/panels/draw-a.js
+ *          ~~EXCH~~ is gone with the exchange latch (_R.1).
+ *          KNOB_SWEEP is NOT required: the knob drags in pixels, so the angular
+ *          sweep the index mark is drawn through never enters the hit test. Nor
+ *          is any of the arc field's INTERNAL geometry — its ship-space mapping
+ *          decides what is painted inside the box, and the hit test only needs
+ *          the box.
  *   getS   () => the live sim state. A function, not the object, so a run reset
  *          that swaps the state does not strand the region table on the old one.
  *   bus    core/events.js bus. The regions EMIT `ui.detent` and nothing else.
  */
 export function createRegions({ geom, getS, bus }) {
-  const { KNOB, EXCH, PATCH_BTN } = geom;
+  const { KNOB, ARC_FIELD, FEED_CELLS, PATCH_BTN } = geom;
   const regions = new Map();
 
   /* ── PANEL C, the console ──────────────────────────────────────────────────
    * Built by walking KNOB itself rather than indexing it as KNOB[i*2] the way
    * the source did. The array already carries `pd`, `kind` and `id`; reading
-   * them means adding a third knob to a block cannot silently shift the pairing.
+   * them means adding a knob to a block cannot silently shift the pairing.
+   *
+   * KNOB IS THE PRIORITY KNOBS AND NOTHING ELSE NOW. The arc control was an
+   * entry in it with `kind: 'arc'`; it is a rectangle in ship space
+   * (draw-c.js ARC_FIELD) and gets its own loop below. `kind` is still read so
+   * that an entry which is not a priority knob cannot be silently treated as
+   * one.
    *
    * The region is the knob BODY (radius r), not the tick ring at r*1.16 —
    * draw-c.js says so and it is right: grabbing a tick and having the knob jump
@@ -153,58 +199,77 @@ export function createRegions({ geom, getS, bus }) {
   const cRegions = [];
 
   for (const k of KNOB) {
-    const rect = { x0: k.cx - k.r, y0: k.cy - k.r, x1: k.cx + k.r, y1: k.cy + k.r };
-
-    if (k.kind === 'arc') {
-      cRegions.push({
-        id: k.id, panel: 'C', ...rect,
-        cursor: 'ns-resize',
-        live: () => handsFree(getS()),
-        valueAt: () => spreadOf(getS(), k.pd),
-        /* ABSOLUTE from the value the gesture started on, never accumulated: a
-         * sum of per-move deltas drifts, because every move that lands outside
-         * the clamp is quietly lost and never comes back. */
-        onDrag: (g) => {
-          const S = getS();
-          const v = g.v0 + -g.dy / ARC_PX;
-          setSpread(S, k.pd, v);
-          detent(bus, S, g, k.id, v, g.v0);
-        },
-      });
-    } else {
-      cRegions.push({
-        id: k.id, panel: 'C', ...rect,
-        cursor: 'ns-resize',
-        live: () => handsFree(getS()),
-        valueAt: () => priOf(getS(), k.pd),
-        /* PRI spans -1..+1 over PRI_PX, hence the 2. Detents are counted on the
-         * 0..1 remap so both knobs click the same number of times end to end. */
-        onDrag: (g) => {
-          const S = getS();
-          const v = g.v0 + (-g.dy * 2) / PRI_PX;
-          setPri(S, k.pd, v);
-          detent(bus, S, g, k.id, (v + 1) / 2, (g.v0 + 1) / 2);
-        },
-      });
-    }
+    if (k.kind !== 'pri') continue;
+    cRegions.push({
+      id: k.id, panel: 'C',
+      x0: k.cx - k.r, y0: k.cy - k.r, x1: k.cx + k.r, y1: k.cy + k.r,
+      cursor: 'ns-resize',
+      live: () => handsFree(getS()),
+      valueAt: () => priOf(getS(), k.pd),
+      /* PRI spans -1..+1 over PRI_PX, hence the 2. Detents are counted on the
+       * 0..1 remap so both controls click the same number of times end to end. */
+      onDrag: (g) => {
+        const S = getS();
+        const v = g.v0 + (-g.dy * 2) / PRI_PX;
+        setPri(S, k.pd, v);
+        detent(bus, S, g, k.id, (v + 1) / 2, (g.v0 + 1) / 2);
+      },
+    });
   }
 
-  /* The exchange latch — the only way ammunition moves by hand. PD_COUNT comes
-   * from core/tuning.js, the same constant draw-c.js builds KNOB from. */
+  /* The ARC FIELD (_R.3). The rectangle is the whole box — the picture inside it
+   * is a readout and has no sub-targets, so there is exactly one region per gun
+   * and no part of the ship-space mapping crosses into this file. */
   for (let i = 0; i < PD_COUNT; i++) {
-    const e = EXCH(i);
+    const f = ARC_FIELD(i);
     cRegions.push({
-      id: 'EXCH' + i, panel: 'C',
-      x0: e.x, y0: e.y, x1: e.x + e.w, y1: e.y + e.h,
-      cursor: 'pointer',
-      live: () => {
+      id: 'ARC' + i, panel: 'C',
+      x0: f.x, y0: f.y, x1: f.x + f.w, y1: f.y + f.h,
+      cursor: 'ns-resize',
+      live: () => handsFree(getS()),
+      valueAt: () => spreadOf(getS(), i),
+      /* ABSOLUTE from the value the gesture started on, never accumulated: a
+       * sum of per-move deltas drifts, because every move that lands outside
+       * the clamp is quietly lost and never comes back.
+       *
+       * `+g.dy`, not `-g.dy`. See the sign note at the top of this file: the
+       * wedge descends the field as it opens outward, so a downward drag is the
+       * one that follows it. */
+      onDrag: (g) => {
         const S = getS();
-        /* Gated on the INTERNAL MAGAZINE, never on the tube: the exchange is
-         * the only thing that refills `mag`, and the chute is not loaded by
-         * hand. Mirrors the gate in core/sim/servicing.js startClip. */
-        return handsFree(S) && S.pds[i].spares > 0 && S.pds[i].mag < CLIP;
+        const v = g.v0 + g.dy / ARC_PX;
+        setSpread(S, i, v);
+        detent(bus, S, g, 'ARC' + i, v, g.v0);
       },
-      onClick: () => { startClip(getS(), i, bus); },
+    });
+  }
+
+  /* ── THE FEED SWITCHES (_R.2) ───────────────────────────────────────────────
+   * One region per CELL, twelve in all (2 guns x 2 sources x 3 modes), and each
+   * sets its mode DIRECTLY rather than advancing a cycle. `cycleFeedMode` exists
+   * for a control that steps; this is not one, because reaching OFF from LOW by
+   * cycling is a two-click hunt on a control the player uses under pressure.
+   *
+   * `setFeedMode` is the sim's own setter and it validates the source and the
+   * mode itself, so a cell whose id ever went stale writes nothing rather than
+   * poking a garbage string into the policy. The strings here are not typed in:
+   * they arrive on the cell records, which draw-c.js builds from
+   * servicing.js's own FEED_SOURCES and FEED_MODES.
+   *
+   * NO DETENT. `ui.detent` is the continuous-control click; a switch that lands
+   * in a position wants its own sound, and inventing an event for it is the
+   * audio layer's call (core/events.js owns the catalogue), not this file's. */
+  for (const c of FEED_CELLS) {
+    cRegions.push({
+      id: c.id, panel: 'C',
+      x0: c.x, y0: c.y, x1: c.x + c.w, y1: c.y + c.h,
+      cursor: 'pointer',
+      /* ONE PAIR OF HANDS. A feed switch is a thing on the console you reach
+       * for, so it is locked out by a manual action exactly as the knobs are —
+       * and, per the header, a locked-out control is ABSENT, so the press falls
+       * through to camera look instead of being eaten. */
+      live: () => handsFree(getS()),
+      onClick: () => { setFeedMode(getS(), c.pd, c.src, c.mode); },
     });
   }
 
@@ -230,7 +295,17 @@ export function createRegions({ geom, getS, bus }) {
   /* Panel BV has NO region and no other panel does either. The screen is a
    * readout; every verb in the build is on C, plus the patch latch on A. That
    * split is the design and it is worth stating here, because "the big screen
-   * does nothing when clicked" otherwise reads as an omission. */
+   * does nothing when clicked" otherwise reads as an omission.
+   *
+   * ⚠ AND `startClip` NOW HAS NO CALLER ANYWHERE (_R.1). This file was the only
+   * one, so with the exchange latch deleted nothing in the running build ever
+   * sets `S.act.kind === 'clip'` — which is what app/mech-driver.js drives both
+   * the ceiling breech and the carousel drum from, and the only thing that
+   * refills `S.pds[k].mag`. The sim function is INTACT and still exported; it is
+   * reachable by hand through `window.__scc.sim.startClip(__scc.S, 0, __scc.bus)`
+   * so the mechanism path can still be exercised and so this is one line to undo.
+   * Do not re-add a latch here to "fix" it — Panda removed the control on
+   * purpose and the replacement is not this file's to invent. */
 
   return regions;
 }

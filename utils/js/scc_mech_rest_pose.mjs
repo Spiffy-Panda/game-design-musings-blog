@@ -93,7 +93,7 @@ const show = (label) => {
 
 console.log('PHASES THE DRIVER HANDS EACH MECHANISM');
 show('t=0, trickle OFF, no action');
-setTrickle(S, true, 0);
+setTrickle(S, true);
 show('trickle ON (what boot.js does)');
 for (let i = 0; i < 12; i++) step(S, FIXED_DT, bus);
 show('after 12 steps (0.1 s)');
@@ -107,17 +107,26 @@ show('exchange over');
 /* ── how often does the trickle actually advance? ──────────────────────────── */
 const { TRICKLE_S, TRICKLE_CAPACITY } = await mod('core/tuning.js');
 const T = createState({ seed: 20260815 });
-setTrickle(T, true, 0);
+setTrickle(T, true);
 const b2 = createBus();
-let firstDeliver = -1, advances = 0, lastRes = T.trickle.resident;
+
+/* PER-LEG, NOT ONE COLUMN. `S.trickle.resident` was a single shared count until
+ * the trunk/fork rebuild; it is now `S.trickle.legs[k].resident`, one per gun.
+ * Reading the old field here did not throw — it yielded `undefined`, every
+ * comparison against it was false, and this block reported "0 advances" while
+ * the chute was in fact running normally. Sum the legs. */
+const legSum = (X) => X.trickle.legs.reduce((n, l) => n + l.resident, 0);
+
+let firstDeliver = -1, advances = 0, lastRes = legSum(T);
 for (let i = 0; i < 120 * 200; i++) {
   step(T, FIXED_DT, b2);
   b2.clear();
-  if (T.trickle.resident !== lastRes) { advances++; lastRes = T.trickle.resident; }
+  if (legSum(T) !== lastRes) { advances++; lastRes = legSum(T); }
   if (firstDeliver < 0 && T.trickle.delivered > 0) firstDeliver = T.t;
 }
 console.log('');
-console.log(`TRICKLE  capacity ${TRICKLE_CAPACITY}, one advance per ${TRICKLE_S}s`);
-console.log(`  priming advances in the first 200 s: ${advances}`);
-console.log(`  first round delivered to the breech at t = ${firstDeliver.toFixed(2)}s`);
-console.log(`  feed/meter phase is a sawtooth from the first frame because boot.js calls setTrickle(S, true, 0)`);
+console.log(`TRICKLE  capacity ${TRICKLE_CAPACITY} PER LEG, ${T.trickle.legs.length} legs, one advance per ${TRICKLE_S}s`);
+console.log(`  advances in the first 200 s: ${advances}`);
+console.log(`  first round delivered at t = ${firstDeliver >= 0 ? firstDeliver.toFixed(2) + 's' : 'never'}`);
+console.log(`  legs at end: ${T.trickle.legs.map((l) => l.resident).join(' / ')}`);
+console.log(`  feed/meter phase runs from the first frame because boot.js calls setTrickle(S, true)`);

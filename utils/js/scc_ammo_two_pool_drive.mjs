@@ -29,6 +29,41 @@ const { TRANSIT_S } = await load('core/lane.js');
 
 const { FIXED_DT, CLIP, CYCLE, TRICKLE_S, TRICKLE_CAPACITY, SPARES, EXCHANGE_S } = T;
 
+/* ── ⛔ STALE — THIS HARNESS MODELS A STATE SHAPE THAT NO LONGER EXISTS ───────
+ *
+ * It fails loudly rather than running, because the failure it would otherwise
+ * produce is the dangerous kind: every dead field reads `undefined`, every
+ * comparison against it is false, and the script prints a full, well-formatted,
+ * entirely fictional balance table. That exact thing already happened once here
+ * (see ARCHITECTURE.md's warning on what check-contracts.mjs does NOT cover) —
+ * a stale `S.pds[1].rounds` silently disabled a whole branch and nobody noticed
+ * until the numbers were checked by hand.
+ *
+ * What changed: the one-chute-one-gun model became ONE TRUNK WITH A FORK.
+ *   S.trickle.resident  -> S.trickle.legs[k].resident   (one per gun)
+ *   S.trickle.loose     -> S.trickle.clip + trunkLoose(S)
+ *   S.trickle.pd        -> gone; the fork is round-robin
+ *   S.pds[k].spares     -> gone; one shared S.rack.clips[] with per-clip counts
+ *   setTrickle(S,on,k)  -> setTrickle(S,on)
+ *
+ * NOT REWRITTEN ON PURPOSE. This is a pure balance-measurement tool, and Panda
+ * has suspended all timing/cost/balance work until further notice. Rewriting it
+ * would mean deciding what the new numbers should be measured against, which is
+ * exactly the suspended question. Revive it when balance work resumes.
+ */
+/* Detect the NEW shape rather than the absence of the old one: a missing field
+ * is exactly what this whole guard exists to stop us reasoning from. */
+const stale = Array.isArray(createState({ seed: 1 }).trickle?.legs);
+if (stale) {
+  console.error(
+    '\n⛔ scc_ammo_two_pool_drive.mjs is STALE and will not run.\n\n'
+    + '   It models S.trickle.resident / .loose / .pd and S.pds[k].spares, all of\n'
+    + '   which were removed by the trunk-and-fork rebuild. Left un-rewritten\n'
+    + '   deliberately: it is a balance tool, and balance work is suspended.\n\n'
+    + '   See the comment block at the top of this file for the field mapping.\n');
+  process.exit(2);
+}
+
 /* ── a run harness ─────────────────────────────────────────────────────────
  * `policy(S, bus)` is the player. It is called once per step with hands
  * already ticked, which is the same point input/regions.js would act at.

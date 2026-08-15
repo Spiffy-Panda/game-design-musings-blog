@@ -96,6 +96,20 @@ and looked like a formatting bug).
 export, and that every `S.<field>` read in `render/` and `input/` exists on a
 freshly built state. Run both before believing a change is finished.
 
+> **⚠ Know what it does NOT cover, because it has been oversold twice.** The
+> state scan is `/\bS\.([A-Za-z_$][\w$]*)/` — it matches the **top-level key
+> only**. `S.pds[i].spares` is seen as `S.pds`, which is a real field, so the
+> check passes. **It cannot police a nested rename or removal**, which is most
+> renames. It is also scoped to `render/` and `input/`, so `core/`, `app/`,
+> `audio/` and `scrap_scripts/` are outside it entirely.
+>
+> This is not theoretical: `pd.rounds` → `pd.mag` passed both checkers with a
+> stale `S.pds[1].rounds` read still live in a test harness, where it evaluated
+> `undefined <= 0` — false, forever — and silently disabled that harness's whole
+> clip-exchange branch. No throw, no log. **For a nested change, grep the field
+> name across the tree and read the hits. Both checkers passing means the
+> imports resolve, not that the field reads do.**
+
 **`L.1`–`L.3` are the portability contract.** They are what makes `core/`
 transliterable to GDScript or C# rather than rewritable. If a change would break
 one of them, the change belongs in a different layer.
@@ -157,7 +171,21 @@ the pass-through for everything that is **not** a phase, and a `Transform` is:
 | `opts` key | value | who reads it |
 |---|---|---|
 | `gravity` | `'thrust' \| 'micro-g'` | breech, carousel, welder |
-| `trickle` | `{ pd, resident, capacity }` | trickle |
+| `trickle` | `{ capacity, legs:[{pd,resident}] }` | trickle |
+| `empties` | `'A' \| 'B'` — where a spent clip goes | carousel |
+| `rack` | `{ emptyStations:[n] }` | carousel |
+
+`trickle` changed shape when the chute became **one trunk with two legs**: there
+is no longer a single gun the chute is pointed at, so `legs` carries one live
+count per gun and the geometry draws all of them at once. The superseded
+`pd`/`resident` compatibility fields are **gone** from both `app/boot.js` and
+`core/mech/trickle.js pose()`.
+
+`rack` is the physical half of `_R.6`: the carousel pops a tab on each station
+whose clip is spent, so the **object** says *which* one while the panel is
+deliberately allowed to say only *that* one is. It depends on `empties: 'A'` —
+under `'B'` the spent clip is thrown into a bin and there is nothing at the
+station to pop a tab on. `app/boot.js` passes `'A'` explicitly for that reason.
 
 **`opts` is where a non-phase input goes, and that is deliberate.** Every `phase`
 value is fixed at `0..1`, so **a count cannot cross as a phase** — the trickle's

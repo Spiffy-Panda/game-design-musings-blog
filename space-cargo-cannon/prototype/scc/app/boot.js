@@ -28,7 +28,7 @@ import * as A from '../render/adapter.js';
 import { createRoom } from '../render/room.js';
 import { createFixtures } from '../render/fixtures.js';
 import { createPanelHost } from '../render/panels/host.js';
-import { KNOB, EXCH } from '../render/panels/draw-c.js';
+import { KNOB, ARC_FIELD, FEED_CELLS } from '../render/panels/draw-c.js';
 import { PATCH_BTN } from '../render/panels/draw-a.js';
 
 import { createRegions } from '../input/regions.js';
@@ -39,7 +39,14 @@ import { createAudio } from '../audio/cues.js';
 import { createBus } from '../core/events.js';
 import { createState } from '../core/sim/state.js';
 import { step } from '../core/sim/step.js';
-import { setTrickle } from '../core/sim/servicing.js';
+import { setTrickle, emptyStations } from '../core/sim/servicing.js';
+/* ALSO AS A NAMESPACE, and only so `window.__scc` can hand the whole module to a
+ * console (_R.1). Deleting the exchange latch left core/sim/servicing.js
+ * `startClip` with no caller in the build; it is still exported and still
+ * correct, and this line is what keeps the breech/carousel animation path
+ * reachable by hand — `__scc.sim.startClip(__scc.S, 0, __scc.bus)` — instead of
+ * being dead code nobody can run. Not used anywhere else in this file. */
+import * as servicing from '../core/sim/servicing.js';
 import { seedFromTime } from '../core/rng.js';
 import { FIXED_DT, MAX_FRAME_DT, TRICKLE_CAPACITY } from '../core/tuning.js';
 import { intensity, TRANSIT_S } from '../core/lane.js';
@@ -92,10 +99,13 @@ export async function boot({ stage }) {
   let S = createState({ seed });
   console.info(`[boot] transit seed ${seed} — reproduce with createState({ seed: ${seed} })`);
 
-  /* The seated feed defaults ON and pointed at PD-1. It is the mechanism the
-   * whole servicing line exists to justify, and starting it off would hide it
-   * behind a control the player has not been told about yet. */
-  setTrickle(S, true, 0);
+  /* The seated feed defaults ON. It is the mechanism the whole servicing line
+   * exists to justify, and starting it off would hide it behind a control the
+   * player has not been told about yet.
+   *
+   * ~~setTrickle(S, true, 0) — "...and pointed at PD-1".~~ There is nothing to
+   * point any more: one trunk, a fork, and a leg per gun (_R.8). */
+  setTrickle(S, true);
 
   /* ── The C.3 opts record ───────────────────────────────────────────────────
    * `gravity` is the room-wide answer three of the four mechanisms branch on.
@@ -109,14 +119,48 @@ export async function boot({ stage }) {
    * the per-frame applyPose in the loop. Two hard-coded `{gravity:'thrust'}`
    * literals used to sit in those two spots and they are one function now, so
    * they cannot drift apart. */
-  const mechOpts = () => ({
-    gravity: 'thrust',
-    trickle: {
-      pd: S.trickle.on ? S.trickle.pd : -1,
-      resident: S.trickle.resident,
-      capacity: TRICKLE_CAPACITY,
-    },
-  });
+  const mechOpts = () => {
+    /* ONE TRUNK, TWO LEGS (_R.8). `legs` is index k is gun k, and every leg is
+     * live at once — the geometry draws BOTH branches occupied and the trunk
+     * carrying whatever backs up behind them.
+     *
+     * ✅ `pd` AND `resident` ARE GONE, as the note that stood here said they
+     * should be "once the mechanism reads `legs`". core/mech/trickle.js pose()
+     * now reads `legs` and nothing else, so the two compatibility fields — `pd`
+     * = the fullest leg, `resident` = its depth — have no reader left. Nothing
+     * else in the build ever set or read them; they existed for one function.
+     *
+     * The route being OFF is reported as legs at zero rather than as a flag:
+     * the chute is a pipe and an unpowered pipe with rounds standing in it looks
+     * exactly like a powered one, so "off" has to reach the geometry as an
+     * empty column or it does not reach it at all. */
+    const legs = S.trickle.legs.map((L, k) => ({
+      pd: k,
+      resident: S.trickle.on ? L.resident : 0,
+    }));
+    return {
+      gravity: 'thrust',
+      trickle: { capacity: TRICKLE_CAPACITY, legs },
+
+      /* ⚠ THE RACK MODEL REQUIRES MODEL 'A' AND IT IS NOT A PREFERENCE.
+       * core/mech/carousel.js opts.empties picks between Fig 3.3's two answers
+       * for where a spent clip goes: A keeps it at its station, B throws it into
+       * a bin. core/sim/state.js is explicit that a clip NEVER LEAVES ITS SLOT
+       * and an emptied one stays in the rack at 0 rounds — that is model A, and
+       * _R.6's popped tab depends on it, because a tab that says WHICH clip is
+       * empty needs the empty clip to still have a location. Under B there would
+       * be nothing at the station to pop a tab on. 'A' is already the default;
+       * it is passed EXPLICITLY here so the dependency is visible at the seam
+       * rather than inferred from a default two files away. Do not switch it. */
+      empties: 'A',
+
+      /* _R.6, THE PHYSICAL HALF. Stations whose clips are spent, so the carousel
+       * pops a tab on each — the object says WHICH, while the panel is
+       * deliberately allowed to say only THAT one is empty. Both readings come
+       * from core/sim/servicing.js so they cannot disagree about the fact. */
+      rack: { emptyStations: emptyStations(S) },
+    };
+  };
 
   /* ── The mechanisms ────────────────────────────────────────────────────────
    * Loaded with PER-MECHANISM error isolation. A mechanism that fails to import
@@ -193,7 +237,9 @@ export async function boot({ stage }) {
    * Regions are DERIVED from the panels' own exported geometry, never retyped.
    * The picker lives in the adapter so Raycaster stays inside the render seam. */
   const pick = A.createPicker(camera, { panels: host.panels, occluders: [] });
-  const regions = createRegions({ geom: { KNOB, EXCH, PATCH_BTN }, getS: () => S, bus });
+  const regions = createRegions({
+    geom: { KNOB, ARC_FIELD, FEED_CELLS, PATCH_BTN }, getS: () => S, bus,
+  });
   const pointer = createPointer({
     el: stage,
     regions,
@@ -219,7 +265,7 @@ export async function boot({ stage }) {
      * sound the discarded run passed through. */
     bus.setMuted(true);
     S = createState({ seed: seedFromTime(Date.now()) });
-    setTrickle(S, true, 0);
+    setTrickle(S, true);
     bus.setMuted(false);
     audio.resync(S.t);
     /* The hull is state the view accumulated from events, and the events for
@@ -394,6 +440,14 @@ export async function boot({ stage }) {
     get S() { return S; },
     bus, room, fixtures, host, mechs, mechFailed, audio, cam, pointer,
     scene, camera, renderer, A,
+    /* The servicing module, whole. It is here for one reason and the reason is
+     * written down at the import: `startClip` lost its only caller when the
+     * exchange latch came off panel C (_R.1), and with it went the only producer
+     * of `S.act.kind === 'clip'` — so the ceiling breech and the carousel drum
+     * have nothing driving them. This makes that path runnable from a console:
+     *   __scc.sim.startClip(__scc.S, 0, __scc.bus)
+     * and `__scc.sim.canExchange(__scc.S, 0)` says whether it will take. */
+    sim: servicing,
     tick: (dt = FIXED_DT * 8) => frameOnce(dt),
   };
 

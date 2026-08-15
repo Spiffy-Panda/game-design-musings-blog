@@ -255,6 +255,49 @@ export function build(A, opts = {}) {
     parts[`st${j}.clipSpent`].rotation.z = Math.PI / 2;
 
     parts[`st${j}.pawl`] = buildRetainPawl(A, g);
+
+    /* ── _R.6 · THE SPENT TAB ────────────────────────────────────────────
+     * «INVENTED» — see DIMS.TAB_* in core/mech/carousel.js for the four bounds
+     * that site it. AMBER, and that is a palette decision with a reason: this
+     * build reserves `warn` red for FAULTS, and Fig 3.1's own red flagging of
+     * spent stations was already rejected on those grounds ("a spent clip is not
+     * a fault"). It is amber because it is a thing a hand is being told to go
+     * and deal with — the same rule that makes the port lip and the hand gates
+     * amber.
+     *
+     * The hinge group is the posed part; the blade hangs off it at +x so a
+     * rotation about the group's own +y folds the blade back toward the
+     * bulkhead. The seat plate stays on the station, so a RELEASED flag reads as
+     * a tab lying in its seat rather than as a stray plate on the rim, and a
+     * stowed one reads as a sliver against it. */
+    {
+      const zHinge = D.Z_CLIP_F + D.TAB_T / 2;
+
+      /* THE OUTRIGGER, and it is not decoration: r 0.306 is outboard of the drum
+       * plate's own 0.280 rim, so without a bracket the tab floats in air. It
+       * stands off the plate's forward face and stops at z -0.157, five
+       * millimetres aft of the shroud's 0.162 inner face, so it sweeps past the
+       * static shroud rather than through it. Held at r 0.286…0.300 for the same
+       * reason — the shroud's OD is 0.300. */
+      const zArmF = -0.157;                    // 0.005 aft of the shroud's 0.162
+      A.box(0.014, 0.026, D.Z_PLATE_F - zArmF, 0.290, D.TAB_Y,
+            (D.Z_PLATE_F + zArmF) / 2, 'hull2', g);
+      A.box(0.038, 0.026, 0.010, 0.271, D.TAB_Y, D.Z_PLATE_F - 0.005, 'hull2', g);
+
+      /* the seat, on the STATION and not on the hinge, so a flat tab reads as a
+       * tab lying in its seat rather than as a stray plate on the rim */
+      A.box(D.TAB_LEN + 0.006, D.TAB_W + 0.006, 0.004,
+            D.TAB_R + D.TAB_LEN / 2, D.TAB_Y, zHinge + 0.005, 'hull2', g);
+      A.cyl(0.0045, D.TAB_W + 0.008, D.TAB_R, D.TAB_Y, zHinge, 'y', 'hull2', g, 8);
+
+      const hinge = A.group(g);
+      hinge.position.set(D.TAB_R, D.TAB_Y, zHinge);
+      parts[`st${j}.tab`] = hinge;
+      A.edged(A.box(D.TAB_LEN, D.TAB_W, D.TAB_T, D.TAB_LEN / 2, 0, 0, 'lamp', hinge));
+      /* a stiffening fold along the free edge — it is what makes the blade read
+       * as standing up rather than as a bright rectangle on the drum */
+      A.box(0.006, D.TAB_W, 0.014, D.TAB_LEN - 0.003, 0, -0.008, 'lamp', hinge);
+    }
   }
 
   /* the loose clip — the one in the hand, between the port and wherever it goes.

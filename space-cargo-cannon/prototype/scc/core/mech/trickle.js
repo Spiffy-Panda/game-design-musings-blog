@@ -20,11 +20,15 @@
  * as `pos += speed*dt` and dies the first time a scrub runs backwards. Two
  * symmetry tricks do all the work instead:
  *
- *   ROUNDS.   Round i sits at arc length d_i = (i + 2·ease(p))·PITCH from the
- *             throat. Over one feed cycle the column advances exactly 2·PITCH,
- *             so at p->1 round i lands on the slot round i+2 held at p=0. Same
- *             parity, same branch, identical picture — the wrap is invisible and
- *             every pose is a closed form in p alone.
+ *   ROUNDS.   Slot i sits at TOTAL ARC D_i = (i + i0 - 2 + 2·ease(p))·PITCH from
+ *             the THROAT — one lattice shared by the trunk and both legs, so a
+ *             round crossing the fork keeps its spacing. Over one feed cycle the
+ *             column advances exactly 2·PITCH, so at p->1 slot i lands on the
+ *             lattice point slot i+2 held at p=0. Same parity, same run,
+ *             identical picture — the wrap is invisible and every pose is a
+ *             closed form in p alone. The `- 2` is what makes that true at the
+ *             BACK of a run as well as inside it; without it the column sheds
+ *             its two rearmost rounds once a cycle.
  *   SPROCKET. The wheel has TEETH-fold rotational symmetry, so spinning through
  *             exactly 2π/TEETH and snapping back to 0 is not a snap: the two
  *             poses are the same object. angle = (2π/TEETH)·ease(p).
@@ -304,8 +308,78 @@ export const ROUTE = {
 ROUTE.LT = ROUTE.trunk.len;
 ROUTE.LS = ROUTE.brS.len;
 ROUTE.LP = ROUTE.brP.len;
-/* how many rounds it takes to fill the longest path, plus two for the wrap */
-ROUTE.N = Math.ceil((ROUTE.LT + Math.max(ROUTE.LS, ROUTE.LP)) / DIMS.PITCH) + 2;
+
+/* ════════════════════════════════════════════════════════════════════════════
+   ONE TRUNK, A FORK, TWO LEGS (_R.8) — THE RUN AS THE SIMULATION SEES IT
+   ═══════════════════════════════════════════════════════════════════════════
+ * Panda: "there are not two trickles but one with two outputs". The waypoints
+ * above already said that — TRUNK ends at the manifold and BOTH branches start
+ * on the same point — but nothing downstream read them that way. This block is
+ * where the geometry is told about it.
+ *
+ * `LEGS[k]` IS GUN k's LEG, index for index with `S.pds` and `S.trickle.legs`.
+ * The order is PORT first because `core/sim/guns.js SIDE(0)` is PD-1 and PD-1 is
+ * the port head at x -0.440; the superseded `opts.trickle.pd` used the same
+ * mapping ("0 -> the PORT branch, 1 -> the STARBOARD branch"), so nothing about
+ * which gun is which changed when the fork arrived.
+ *
+ * ── EVERYTHING IS MEASURED AS TOTAL ARC FROM THE THROAT ─────────────────────
+ * `a0`/`a1` are arc length from the THROAT, not from the run's own start, and
+ * that is the whole trick that makes the fork look like one feed rather than
+ * three pipes with three columns in them. Rounds sit on ONE lattice of PITCH
+ * spacing measured from the throat, so a round crossing the fork keeps its
+ * spacing to the round behind it: leg slots continue the trunk's count instead
+ * of restarting it. Restarting it is what put a visible gap — or a double round
+ * — at the manifold, which is the same class of defect the bench's even/odd
+ * interleave had (see the struck note on pose() below).
+ *
+ * `holds` is how many rounds the run PHYSICALLY takes at the real lug pitch. It
+ * is a geometry fact and it is deliberately NOT core/tuning.js TRICKLE_CAPACITY;
+ * the relationship between the two is argued at length in pose(). */
+const legRun = (pd, side, tag, poly) => ({
+  pd, side, tag, poly,
+  id: `leg${pd}`,                  // the part-id scope: `round.leg0.7`
+  len: poly.len,
+  a0: ROUTE.LT,
+  a1: ROUTE.LT + poly.len,
+  holds: Math.floor(poly.len / DIMS.PITCH),
+});
+
+export const LEGS = [
+  legRun(0, 'P', 'PD-1', ROUTE.brP),      // the overhead crossing, x -0.440
+  legRun(1, 'S', 'PD-2', ROUTE.brS),      // the short branch, x +0.440
+];
+
+/* The trunk, in the same shape as a leg, so one helper poses all three runs. */
+export const TRUNK_RUN = {
+  id: 'trunk', poly: ROUTE.trunk, len: ROUTE.LT,
+  a0: 0, a1: ROUTE.LT,
+  holds: Math.floor(ROUTE.LT / DIMS.PITCH),
+};
+
+/* How many round NODES a run needs. Not the same as `holds`:
+ *   +2  the wrap headroom. A slot's arc is (i - 2 + 2e)·PITCH, so at e = 0 the
+ *       two lowest slots sit BEHIND the run's start and at e = 1 they have
+ *       arrived on it. Without them the column loses its two backmost rounds as
+ *       the cycle closes — the original single-branch code had exactly that,
+ *       hidden because it was only ever visible on a full column.
+ *   +2  slack, so an off-by-one in either direction still has a node to write.
+ * `i0` is the lattice index the run starts on, which is what keeps the three
+ * runs on ONE lattice. */
+const runSlots = (run) => {
+  run.i0 = Math.floor(run.a0 / DIMS.PITCH);
+  run.slots = Math.ceil(run.a1 / DIMS.PITCH) - run.i0 + 4;
+  return run;
+};
+runSlots(TRUNK_RUN);
+LEGS.forEach(runSlots);
+
+/* All three runs, in the order pose() writes them. */
+export const RUNS = [TRUNK_RUN, ...LEGS];
+
+/* Rounds the whole conduit physically holds at the lug pitch — trunk plus both
+ * legs. THE HONEST TOTAL, and the number to compare TRICKLE_CAPACITY against. */
+ROUTE.HOLDS_TOTAL = RUNS.reduce((n, r) => n + r.holds, 0);
 
 /* ════════════════════════════════════════════════════════════════════════════
    THE NUMBERS THIS MODEL EXISTS TO PRODUCE
@@ -342,7 +416,32 @@ export const DERIVED = (() => {
 
   return {
     LT, LS, LP,
+
+    /* ⚠ SUPERSEDED, AND IT IS THE SOURCE OF A LIVE MISMATCH — READ THIS BEFORE
+     * QUOTING IT. `roundsResident` is the AVERAGE of the two full paths,
+     * (LT + (LS+LP)/2) / PITCH = 44.13, and core/tuning.js TRICKLE_CAPACITY = 44
+     * was taken from it. That was a coherent number under ONE CHUTE, ONE GUN,
+     * where `resident` meant "rounds standing between the throat and the one
+     * collar being fed" — a single column that really was trunk + one branch.
+     *
+     * It describes NOTHING under the fork. A leg is a BRANCH ONLY: the trunk in
+     * front of it is shared with the other gun, so 44 is not the depth of any
+     * run in this file. The three real depths are `holds*` below. The averaging
+     * is also why the old geometry drew ~52 rounds for a full port column and
+     * ~36 for a full starboard one against a simulated 44 — right at both ends
+     * and wrong by ~15 % in the middle on whichever branch was being drawn.
+     *
+     * KEPT, NOT DELETED, for two reasons: core/tuning.js names this derivation
+     * in prose, so deleting it would leave that comment pointing at nothing; and
+     * retuning TRICKLE_CAPACITY is a balance decision and balance work is off
+     * the table by standing order. pose() no longer reads it. */
     roundsResident: (LT + (LS + LP) / 2) / DIMS.PITCH,
+
+    /* THE HONEST ANSWERS: what each run physically takes at the lug pitch. */
+    holdsTrunk: TRUNK_RUN.holds,
+    holdsLeg: LEGS.map((l) => l.holds),
+    holdsTotal: ROUTE.HOLDS_TOTAL,
+
     latencyS: ((LT + LS) / DIMS.PITCH) * perRound,
     latencyP: ((LT + LP) / DIMS.PITCH) * perRound,
 
@@ -384,8 +483,16 @@ export const DERIVED = (() => {
  * the one thing that silently breaks between engines. Nested single-axis nodes
  * cannot: Ry(ψ)·Rx(θ)·ŷ = (sinψ sinθ, cosθ, cosψ sinθ), which is order-proof
  * because each node has exactly one non-zero component. */
+/* Round ids are SCOPED BY RUN — `round.trunk.3`, `round.leg0.7`, `round.leg1.2`
+ * — because there are three independent columns now and a flat `round.<i>` gave
+ * no way to say which run a slot belongs to. `leg<k>` is gun k's leg, so the id
+ * carries the same index the simulation uses; there is nothing to look up. */
+export const roundIds = (run) =>
+  Array.from({ length: run.slots }, (_, i) =>
+    [`round.${run.id}.${i}`, `round.${run.id}.${i}.tilt`]).flat();
+
 export const PARTS = [
-  ...Array.from({ length: ROUTE.N }, (_, i) => [`round.${i}`, `round.${i}.tilt`]).flat(),
+  ...RUNS.map(roundIds).flat(),
   'sprocketS', 'sprocketP',
   'flyClip', 'gate.0', 'gate.1',
 ];
@@ -412,94 +519,140 @@ const tiltOf = (t) => Math.acos(clamp(t[1], -1, 1));
  * design.
  *
  * ══ opts.trickle — HOW MANY ROUNDS ARE ACTUALLY IN THE PIPE ═════════════════
- * `{ pd, resident, capacity }`, and it is here rather than in `phase` because
- * C.3 fixes every `phase` value at 0..1: A COUNT CANNOT CROSS AS A PHASE. C.3
- * names `opts` as the pass-through and already carries `gravity` through it, so
- * extending it is the contract-respecting route; ARCHITECTURE.md C.3 records
- * this addition.
+ * `{ capacity, legs }`, and it is here rather than in `phase` because C.3 fixes
+ * every `phase` value at 0..1: A COUNT CANNOT CROSS AS A PHASE. C.3 names `opts`
+ * as the pass-through and already carries `gravity` through it, so extending it
+ * is the contract-respecting route; ARCHITECTURE.md C.3 records this addition.
  *
- *   pd        which PD the chute is serving. 0 -> the PORT branch (x -0.440),
- *             1 -> the STARBOARD branch (x +0.440). ONE CHUTE, ONE GUN: the
- *             column runs down ONE branch, and the old even/odd interleave that
- *             fed both is gone with it. That interleave existed on the bench,
- *             where there was no sim to say which gun was being fed; it also
- *             left the branches at 2·PITCH spacing against the trunk's 1·PITCH,
- *             which was visible as the column thinning at the manifold.
- *   resident  rounds standing in the column.
- *   capacity  what a full column holds (core/tuning.js TRICKLE_CAPACITY).
+ *   capacity  what a full LEG holds in the SIMULATION (core/tuning.js
+ *             TRICKLE_CAPACITY). Read only for the no-opts default; the drawn
+ *             column is a COUNT, not a fraction of this. See below.
+ *   legs      [{ pd, resident }] — ONE PER GUN, index k is gun k, ALL LIVE AT
+ *             ONCE.
  *
- * THE COLUMN IS FRONT-ANCHORED. Occupied slots run back from the collar, so the
- * gap opens at the THROAT end — which is the end the player is sitting next to.
- * Firing removes a round from the far end and the boundary walks toward the
- * chair; a chute advance puts one back. That is the depletion, and it is drawn
- * rather than inferred.
+ * The `pd` and `resident` compatibility fields this function used to read are
+ * GONE from both ends, as app/boot.js said they should be once `legs` was read.
  *
- * A ROUND THAT IS GONE IS EXPLICITLY HIDDEN, never skipped: every one of the N
- * slots gets both of its transforms written on every call, as the note below
+ * ══ WHAT IS DRAWN WHERE — ONE TRUNK, A FORK, TWO LEGS (_R.8) ════════════════
+ * The struck note that used to sit here argued ONE CHUTE, ONE GUN and it is
+ * deleted rather than struck, because the code that made it readable is gone
+ * too; core/sim/servicing.js keeps the reversal in full. One line of it is worth
+ * carrying forward, because it is a warning to whoever touches this next:
+ *
+ *   ~~"the old even/odd interleave that fed both ... left the branches at
+ *   2·PITCH spacing against the trunk's 1·PITCH, which was visible as the column
+ *   thinning at the manifold."~~
+ *
+ * That is NOT how two live legs are drawn. What is done instead: every slot in
+ * all three runs sits on ONE lattice of PITCH spacing MEASURED FROM THE THROAT
+ * (see the LEGS/TRUNK_RUN block above). A leg's slot indices continue the
+ * trunk's count rather than restarting it, so nothing thins or doubles: measured
+ * over a 121-sample cycle, the spacing WITHIN every run is PITCH to 6e-16 m.
+ *
+ * ⚠ ONE PLACE WHERE IT CANNOT BE EXACT, MEASURED RATHER THAN ASSERTED AWAY. The
+ * runs do not end on lattice points — LT/PITCH is 29.43 and (LT+LP)/PITCH is
+ * 51.92 — so a column front-anchored at each collar leaves a sub-pitch remainder
+ * at the fork, and for part of each cycle that remainder swallows one lattice
+ * point. THE GAP ACROSS THE FORK IS THEREFORE 0.070…0.140 m rather than a flat
+ * 0.070. It is not fixable by rearranging the anchors (any arrangement moves the
+ * remainder somewhere; the collar end is the end that has to be right, because
+ * that is the end the depletion is read off). It is also very largely hidden:
+ * the manifold is an opaque 0.098 box centred on the fork. Recorded so the next
+ * reader who measures it knows it was found and left, not missed.
+ *
+ * ══ HOW MANY ROUNDS EACH RUN SHOWS, AND THE MISMATCH IT SETTLES ═════════════
+ * THE COUNT IS DRAWN, NOT A FRACTION. Each run is given an integer occupancy and
+ * shows EXACTLY that many rounds — the boundary is placed by counting slots off
+ * the front, not by scaling a fill fraction onto a run length. The old code
+ * scaled `resident/capacity` onto (LT + branch), which is why a full column drew
+ * ~52 rounds against a simulated 44 and was ~15 % out through the middle. There
+ * is no fraction left to be wrong.
+ *
+ *   LEG k  shows min(resident_k, LEGS[k].holds) rounds, front-anchored at the
+ *          COLLAR. `holds` is what the branch physically takes at the lug pitch:
+ *          22 on the port leg, 6 on the starboard one.
+ *   TRUNK  shows the BACK-PRESSURE — the rounds that belong to the legs and do
+ *          not fit in them, sum_k max(0, resident_k - holds_k), capped at the
+ *          trunk's own 29 — front-anchored at the FORK. The trunk is shared, so
+ *          a round standing in it has not been forked yet and belongs to no
+ *          particular gun, which is exactly what a shared queue backing up is.
+ *
+ * So drawn total == simulated total EXACTLY, at every value, until the conduit
+ * is physically full at DERIVED.holdsTotal = 57 rounds, past which it saturates
+ * looking full. THE REMAINING DISAGREEMENT IS REAL AND IS NOT THIS FILE'S TO
+ * FIX: core/tuning.js TRICKLE_CAPACITY is 44 PER LEG, so two full legs are 88
+ * rounds in a conduit that takes 57. 44 came from DERIVED.roundsResident, which
+ * measured trunk + one branch back when there was one column; it describes no
+ * run that exists now. Changing it is a balance decision and balance work is off
+ * the table by standing order — so the geometry saturates honestly and says so
+ * here instead of quietly inventing spacing to make 88 fit.
+ *
+ * THE COLUMN IS FRONT-ANCHORED, on every run. Occupied slots run back from the
+ * far end, so the gap opens at the end nearest the chair. Firing removes a round
+ * from the collar and the boundary walks back toward the fork; a chute advance
+ * puts one back. That is the depletion, and it is drawn rather than inferred.
+ *
+ * A ROUND THAT IS GONE IS EXPLICITLY HIDDEN, never skipped: every slot of every
+ * run gets both of its transforms written on every call, as the note below
  * insists, and absence is `visible: false` on a transform that is still fully
  * specified. Skipping is how both of the bench's shipped purity bugs happened.
  */
 export function pose(phase = {}, opts = {}) {
   const e = ease(clamp01(phase.feed || 0));
-  const { trunk, brS, brP, LT, LS, LP, N } = ROUTE;
   const out = {};
 
-  /* Defaults describe a FULL column on the port branch, so a caller that knows
-   * nothing about ammunition (the bench, a smoke test) still gets the picture
-   * this file drew before the two-pool change rather than an empty pipe. */
+  /* ── the occupancies, one integer per run ─────────────────────────────────
+   * With no `opts.trickle` at all — the bench, a smoke test — every run is drawn
+   * FULL, so a caller that knows nothing about ammunition gets a loaded chute
+   * rather than an empty pipe. That is the same courtesy the old default paid,
+   * expressed as counts instead of a fraction. */
   const tr = opts.trickle || {};
-  const cap = tr.capacity > 0 ? tr.capacity : 1;
-  const fill = clamp01((tr.resident != null ? tr.resident : cap) / cap);
-  const stbd = tr.pd === 1;
-  const branch = stbd ? brS : brP;
-  const branchLen = stbd ? LS : LP;
-  /* arc length of the whole run the rounds occupy, throat -> collar */
-  const runLen = LT + branchLen;
-  /* the back of the column, measured from the throat. Everything forward of
-   * this is a round; everything behind it is empty pipe.
-   *
-   * The boundary is placed by FRACTION, not by counting slots. A full port run
-   * holds (LT+LP)/PITCH slots and a full starboard run (LT+LS)/PITCH — neither
-   * is exactly TRICKLE_CAPACITY, which core/tuning.js took from
-   * DERIVED.roundsResident, the AVERAGE of the two. So the drawn round count is
-   * within a few of the simulated one and the two ends agree exactly at empty
-   * and at full. Reading a live count off the geometry would be the wrong
-   * direction of dependency; the sim owns the number and this draws it. */
-  const tail = (1 - fill) * runLen;
+  const legsIn = Array.isArray(tr.legs) ? tr.legs : null;
+
+  let overflow = 0;
+  const legOcc = LEGS.map((leg, k) => {
+    if (!legsIn) return leg.holds;
+    const src = legsIn[k];
+    const resident = src && Number.isFinite(src.resident) ? Math.max(0, src.resident) : 0;
+    overflow += Math.max(0, resident - leg.holds);
+    return Math.min(resident, leg.holds);
+  });
+  const trunkOcc = legsIn ? Math.min(overflow, TRUNK_RUN.holds) : TRUNK_RUN.holds;
 
   /* ── rounds: closed form in the phase, no accumulator ─────────────────────
-   * PURITY, AND THIS IS THE SECOND OF THE TWO BUGS THAT SHIPPED. Past the end of
-   * its branch a round is hidden — but its transform is STILL WRITTEN, parked at
-   * the branch end. `continue`-ing without writing left a stale pose from
+   * PURITY, AND THIS IS THE SECOND OF THE TWO BUGS THAT SHIPPED. Off the end of
+   * its run a round is hidden — but its transform is STILL WRITTEN, parked at
+   * the run's end. `continue`-ing without writing left a stale pose from
    * whichever phase ran last, so the same phase gave a different scene depending
    * on scrub direction. Invisible on screen; the contract is "pure in phase",
    * not "pure in phase wherever someone happens to be looking". The bench caught
    * it with a 40-sample forward/reverse/shuffled sweep: 552 transforms diverging
-   * by up to 0.104 m. */
-  for (let i = 0; i < N; i++) {
-    const d = (i + 2 * e) * DIMS.PITCH;
-    let poly, s, visible = true;
-    if (d <= LT) {
-      poly = trunk; s = d;
-    } else {
-      /* ONE branch now — the one serving `opts.trickle.pd`. A round past the
-       * end of it is parked at the end and hidden, transform still written. */
-      const rem = d - LT;
-      poly = branch;
-      if (rem > branchLen) { s = branchLen; visible = false; } else { s = rem; }
+   * by up to 0.104 m.
+   *
+   * `D` is TOTAL ARC FROM THE THROAT and `run.i0` is the lattice index the run
+   * starts on, so all three columns share one lattice — see the LEGS block. The
+   * `- 2` is the wrap headroom: at e -> 1 slot i has landed exactly where slot
+   * i+2 sat at e = 0, on the same lattice point, so the picture at e = 1 and the
+   * picture at e = 0 are the same set of arc lengths and the wrap is invisible.
+   * Without the two extra slots the column silently shed its two backmost rounds
+   * once per cycle.
+   *
+   * Visibility is `back < D <= a1`, and because a1 - back is EXACTLY occ·PITCH
+   * the number of lattice points in that half-open interval is exactly `occ` for
+   * every e. That is what makes the drawn count equal the simulated count rather
+   * than approximate it. */
+  const poseRun = (run, occ) => {
+    const back = run.a1 - occ * DIMS.PITCH;
+    for (let i = 0; i < run.slots; i++) {
+      const D = (i + run.i0 - 2 + 2 * e) * DIMS.PITCH;
+      const visible = D > back && D <= run.a1;
+      const at = atArc(run.poly, clamp(D - run.a0, 0, run.len));
+      out[`round.${run.id}.${i}`] = { pos: at.pos, rot: [0, swingOf(at.tan), 0], visible };
+      out[`round.${run.id}.${i}.tilt`] = { rot: [tiltOf(at.tan), 0, 0] };
     }
-    /* ── OCCUPANCY. Behind the tail there is no round in that slot.
-     * `d` is a closed form in (i, e) and `tail` is a closed form in the opts, so
-     * this stays pure: the same (phase, opts) gives the same visibility in any
-     * order, forwards or backwards. It is also seamless across the 2-PITCH wrap
-     * — at e->1 round i lands exactly where round i+2 sat at e=0, on the same
-     * branch, at the same `d`, so it inherits the same answer. */
-    if (d < tail) visible = false;
-
-    const at = atArc(poly, s);
-    out[`round.${i}`] = { pos: at.pos, rot: [0, swingOf(at.tan), 0], visible };
-    out[`round.${i}.tilt`] = { rot: [tiltOf(at.tan), 0, 0] };
-  }
+  };
+  poseRun(TRUNK_RUN, trunkOcc);
+  LEGS.forEach((leg, k) => poseRun(leg, legOcc[k]));
 
   /* ── sprockets: one tooth per round, TEETH-fold symmetric so it is seamless */
   const a = (TAU / DIMS.TEETH) * ease(clamp01(phase.meter || 0));
