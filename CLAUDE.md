@@ -193,7 +193,8 @@ Applies to **any page**, not just musing-formatted ones.
 ## ✅ Security-audit findings — 2026-08-13, all remediated 2026-08-15
 
 A read-only audit of the Pages deploy pipeline found the items below. **All seven are closed** —
-fixed in one pass on 2026-08-15 with Panda's go-ahead. Handles follow Rule 8 (committed file → no
+fixed in one pass on 2026-08-15 with Panda's go-ahead, including SEC.2's repo-setting half, which
+turned out to be checkable through the GitHub API rather than only by eye in Settings. Handles follow Rule 8 (committed file → no
 leading `_`). Each finding's **headline is struck**; its body is kept unchanged, because the
 reasoning is the durable part and a struck wall of text is unreadable. The **Closed:** line records
 what was actually done — which is not always the fix the audit proposed. Line numbers inside the
@@ -238,8 +239,13 @@ fixes it. The full cross-repo plan lives outside this repo — ask Panda for the
   **Closed:** the header now states that the `if:` on the `deploy` job is the control living in this
   file, in capitals, with the environment rule described as a second and unverifiable layer rather
   than the primary one. The audit's second half — confirming Settings → Environments →
-  `github-pages` has a Deployment branches rule — is a **repo setting, still unconfirmed**; it cannot
-  be done from a checkout. 🐼 Panda: that one is yours to click.
+  `github-pages` has a Deployment branches rule — **is confirmed present**, via
+  `gh api repos/<owner>/<repo>/environments/github-pages/deployment-branch-policies`: one custom
+  policy, `{name: "main", type: "branch"}`, with `protected_branches: false`. Not visible from a
+  checkout, but readable through the API with the `repo` scope, so any agent can re-verify it.
+  **The rule also reports `can_admins_bypass: true`** — so the environment layer is real but
+  overridable, while the job-level `if:` is not. That inverts the original comment completely: it
+  credited the *bypassable* control and dismissed the absolute one.
 - ~~SEC.3 — **Six actions on mutable major tags.**~~ (`:37, 39, 45, 63, 65, 69, 75, 77, 82`). All six are
   first-party `actions/*` — zero third-party, which is the factor that matters most and it is already
   right. Fix: SHA-pin with the tag as a trailing comment; pairs with SEC.7.

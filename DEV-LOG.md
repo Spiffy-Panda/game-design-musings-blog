@@ -28,11 +28,24 @@ token that could publish to the live site), `persist-credentials: false` on both
   `--allow-unlocked-install` is the explicit opt-in. The unsafe path now requires a human to type it,
   which is a stronger guarantee than the finding asked for and simpler to reason about.
 
-**One item is genuinely not closed by this commit and cannot be.** SEC.2's second half — confirming
-Settings → Environments → `github-pages` carries a Deployment-branches rule — is a repo setting, not
-a file. It is flagged in `CLAUDE.md` as Panda's to click. The half that *is* in the file is done: the
-header now names the `if:` on `deploy` as the real gate, in capitals, because the previous comment
-called it redundant and that is precisely how a working control gets deleted in a future cleanup.
+**SEC.2's second half was called unverifiable, and that was wrong.** Both the audit and the first
+fix pass treated "does the `github-pages` environment have a Deployment-branches rule?" as a repo
+setting only a human could eyeball in Settings. It is readable through the API with the `repo` scope
+already on the local `gh`:
+
+    gh api repos/<owner>/<repo>/environments/github-pages/deployment-branch-policies
+
+One custom policy, `{name: "main", type: "branch"}`. The rule exists and the assumption held. The
+lesson worth keeping is the class of error, not this instance: *"that's a repo setting, so I can't
+check it"* is a claim about tooling reach, and it went unexamined because it sounded structural. Repo
+settings are API objects. Try the call before recording something as unknowable.
+
+**And the answer sharpened the finding instead of dissolving it.** The environment reports
+`can_admins_bypass: true` — so that layer is real but overridable, while the job-level
+`if: github.ref == 'refs/heads/main'` is not overridable by anyone. The original header comment
+therefore credited the *bypassable* control and dismissed the absolute one, which is a worse error
+than "misattributed" implied. The rewritten comment names the `if:` in capitals, because that is
+precisely how a working control gets deleted in a future cleanup.
 
 **Verification:** a scrap script (`scrap_scripts/python/07_validate_ci_yaml.py`, gitignored) parses
 both YAML files and asserts twelve invariants — no workflow-scope `permissions:`, the exact per-job
