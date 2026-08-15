@@ -1,0 +1,36 @@
+# Automated dependency + action updates.
+#
+# Two ecosystems, because the repo has exactly two sources of third-party code:
+#
+#   npm            -> /approaches-app, the one framework-built section of the site (React +
+#                     Tailwind via Vite). Its dependency tree is what `build_site.py` installs
+#                     and executes during a Pages build.
+#   github-actions -> /, the six actions/* steps in .github/workflows/pages.yml. Those are
+#                     SHA-pinned with the tag in a trailing comment; Dependabot bumps the SHA
+#                     and rewrites the comment, which is the point of pinning — pins that are
+#                     never updated are just old code with extra steps.
+#
+# See the security-audit block in CLAUDE.md (SEC.3 / SEC.7) for why both are here.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /approaches-app
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # One PR for routine version churn; security fixes still come through individually.
+      npm-minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns:
+          - '*'

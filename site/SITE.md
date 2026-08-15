@@ -107,3 +107,10 @@ Full checklist + the supported Markdown subset + the HTML-first pattern:
 - CI: `.github/workflows/pages.yml` runs the build (no drafts) before uploading `site/`.
 - Frontend: the `approaches/` React app is built automatically by `build_site.py` (needs
   Node/npm). `--no-frontend` skips it. See `../approaches-app/README.md`.
+
+**Two files in this folder are not published.** `README.md` and `SITE.md` are the Rule 2
+deliverable-spec pair for the site tier — documentation *about* the site, not site content —
+so they live here in the repo but are deleted from the runner's copy by the "Stage site for
+upload" step in `pages.yml`, immediately before `upload-pages-artifact` takes `path: site`.
+Everything else in `site/` reaches the public URL. The local preview still shows them, since
+`serve_site.py` serves this folder directly.

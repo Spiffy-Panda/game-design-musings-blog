@@ -190,16 +190,30 @@ Applies to **any page**, not just musing-formatted ones.
 
 ---
 
-## ⚠ Open security-audit findings — 2026-08-13
+## ✅ Security-audit findings — 2026-08-13, all remediated 2026-08-15
 
-A read-only audit of the Pages deploy pipeline found the items below. They are **open**. Handles
-follow Rule 8 (committed file → no leading `_`).
+A read-only audit of the Pages deploy pipeline found the items below. **All seven are closed** —
+fixed in one pass on 2026-08-15 with Panda's go-ahead. Handles follow Rule 8 (committed file → no
+leading `_`). Each finding's **headline is struck**; its body is kept unchanged, because the
+reasoning is the durable part and a struck wall of text is unreadable. The **Closed:** line records
+what was actually done — which is not always the fix the audit proposed. Line numbers inside the
+findings refer to `pages.yml` *as audited*; the file has since been rewritten and they no longer
+resolve.
 
 🐼❗ **Agent directive — check in with Panda before fixing any of these.** Do not remediate
 unprompted. Raise the specific item, get a go-ahead, then act; strike it here in the same commit that
 fixes it. The full cross-repo plan lives outside this repo — ask Panda for the remediation doc.
+*(Nothing here is open, so this directive currently binds only if a finding is reopened.)*
 
-- SEC.1 — **The `build` job holds `pages: write` + `id-token: write` it never uses.**
+**Two things the fix pass established that a future reader should not undo:**
+
+1. `permissions:` in `pages.yml` is **per-job on purpose**. Re-hoisting it to workflow scope to
+   "reduce duplication" reintroduces SEC.1 exactly.
+2. The `if: github.ref == 'refs/heads/main'` on `deploy` is the deploy gate that lives in this repo.
+   The header comment now says so in capitals. It is not redundant with the environment rule; the
+   environment rule is a repo setting nobody can verify from a checkout.
+
+- ~~SEC.1 — **The `build` job holds `pages: write` + `id-token: write` it never uses.**~~
   `pages.yml:21-24` declares `permissions:` once at workflow scope, so both jobs inherit it, but only
   `deploy` calls the Pages actions. Meanwhile `build` runs `build_site.py`, which shells out to
   `npm ci` + `vite build` across 152 packages (`esbuild` executes an install script on ubuntu) and
@@ -210,7 +224,10 @@ fixes it. The full cross-repo plan lives outside this repo — ask Panda for the
   `pull_request` and `workflow_dispatch`. Fork PRs are safe (GitHub force-downgrades the token and
   withholds OIDC for fork events), but same-repo branches get the full declared scope.
   Fix: move `permissions:` per-job — `build: {contents: read}`, `deploy: {pages: write, id-token: write}`.
-- SEC.2 — **The header comment at `:4-6` misattributes the deploy gate.** It credits the
+  **Closed:** the workflow-scope `permissions:` block is gone. `build` declares `contents: read` and
+  nothing else; `deploy` declares `contents: read` + `pages: write` + `id-token: write`. The job that
+  runs third-party code can no longer publish.
+- ~~SEC.2 — **The header comment at `:4-6` misattributes the deploy gate.**~~ It credits the
   `github-pages` environment being branch-protected. The enforcement actually in the file is the
   `if:` at `:56`; whether an environment rule exists is a repo setting, unverifiable from here. The
   outcome is correct today — PR runs evaluate `github.ref` as `refs/pull/N/merge`, dispatch on a
@@ -218,25 +235,47 @@ fixes it. The full cross-repo plan lives outside this repo — ask Panda for the
   the one *real* control as redundant, so a future cleanup could delete it. Fix: correct the comment
   to name `:56`, and separately confirm Settings → Environments → `github-pages` has a Deployment
   branches rule.
-- SEC.3 — **Six actions on mutable major tags** (`:37, 39, 45, 63, 65, 69, 75, 77, 82`). All six are
+  **Closed:** the header now states that the `if:` on the `deploy` job is the control living in this
+  file, in capitals, with the environment rule described as a second and unverifiable layer rather
+  than the primary one. The audit's second half — confirming Settings → Environments →
+  `github-pages` has a Deployment branches rule — is a **repo setting, still unconfirmed**; it cannot
+  be done from a checkout. 🐼 Panda: that one is yours to click.
+- ~~SEC.3 — **Six actions on mutable major tags.**~~ (`:37, 39, 45, 63, 65, 69, 75, 77, 82`). All six are
   first-party `actions/*` — zero third-party, which is the factor that matters most and it is already
   right. Fix: SHA-pin with the tag as a trailing comment; pairs with SEC.7.
-- SEC.4 — **`persist-credentials: true` on both checkouts** (`:36-37`, `:62-63`) writes the
+  **Closed:** all nine `uses:` lines are SHA-pinned with the tag as a trailing comment. SHAs resolved
+  live from the GitHub API at fix time (`gh api repos/actions/<name>/commits/<tag>`), not transcribed
+  from memory. Dependabot (SEC.7) keeps them moving.
+- ~~SEC.4 — **`persist-credentials: true` on both checkouts.**~~ (`:36-37`, `:62-63`) writes the
   `GITHUB_TOKEN` into `.git/config`, where the Python subprocesses and the npm tree can read it off
   disk. Nothing here pushes with git. Fix: `persist-credentials: false`. Widens SEC.1's reach.
-- SEC.5 — **`site/README.md` and `site/SITE.md` publish to the site root** via `path: site`
+  **Closed:** `persist-credentials: false` on both checkouts, with the reason in a comment on the
+  `build` one so it does not read as noise.
+- ~~SEC.5 — **`site/README.md` and `site/SITE.md` publish to the site root.**~~ via `path: site`
   (`:77-79`). No secrets and the repo is public anyway, so this is disclosure of already-public
   information — but note `site/README.md:12-13` states "This folder is a **public surface**:
   everything here is world-readable once pushed," which is exactly why these two shouldn't be in it.
   Fix: move to `docs/`, or have `build_site.py` stage a generated-only output dir.
-- SEC.6 — **Silent `npm ci` → `npm install` downgrade.** `utils/python/build_site.py:156` picks
+  **Closed — but neither proposed fix was used.** Both collide with Rule 2, which *requires*
+  `README.md` + `SITE.md` to be the site tier's deliverable-spec pair living in `site/`; moving them
+  to `docs/` would have broken the production hierarchy to fix a disclosure note about
+  already-public files. Instead a "Stage site for upload" step deletes the two from the **runner's
+  disposable copy** immediately before `upload-pages-artifact`. Repo layout unchanged, local preview
+  unchanged, site root clean. Recorded in `site/SITE.md`.
+- ~~SEC.6 — **Silent `npm ci` → `npm install` downgrade.**~~ `utils/python/build_site.py:156` picks
   `install` when the lockfile is missing rather than failing. Today the lockfile is committed and
   healthy (152 packages, 152/152 integrity hashes, all `registry.npmjs.org`), so CI takes `ci`. If it
   ever disappears the build silently resolves `^19.0.0` / `^6.0.0` / `^4.0.0` ranges live, unpinned,
   inside the job that per SEC.1 holds `pages: write`. Fix: hard-error in CI; gate the fallback behind
   an explicit local-dev flag.
-- SEC.7 — **No `.github/dependabot.yml`.** Neither the 152 npm packages nor the six action pins get
+  **Closed:** a missing lockfile now hard-errors with a message naming the risk. The escape hatch is
+  an explicit `--allow-unlocked-install` flag rather than a CI-environment sniff, so the unsafe path
+  requires someone to type it. CI never passes it — noted in the workflow comment at the build step.
+- ~~SEC.7 — **No `.github/dependabot.yml`.**~~ Neither the 152 npm packages nor the six action pins get
   automated security updates. Fix: add `npm` (path `/approaches-app`) + `github-actions` (path `/`).
+  **Closed:** `.github/dependabot.yml` added with both ecosystems, weekly, minor/patch grouped into
+  one PR so security bumps still arrive on their own. Without it SEC.3's pins would have frozen the
+  actions at their 2026-08-15 SHAs forever, which is worse than the mutable tags were.
 
 **Audited clean, so don't re-litigate:** exactly one `${{ }}` expression in the whole workflow
 (`steps.deployment.outputs.page_url` at `:60`, in `environment.url`) — zero attacker-controllable

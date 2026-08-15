@@ -52,12 +52,17 @@ def _load_musings() -> list[dict]:
     return data.get("musings", [])
 
 
-def build(include_hidden: bool = False, with_frontend: bool = True) -> int:
+def build(
+    include_hidden: bool = False,
+    with_frontend: bool = True,
+    allow_unlocked_install: bool = False,
+) -> int:
     """Render all musings, regenerate the index, and build the approaches app.
 
     Returns the number of failures. ``with_frontend`` also builds the React approaches app
     (``approaches-app/``) and copies it into the site; set it False for a fast
     Markdown-only build. A frontend failure is counted but never aborts the rest.
+    ``allow_unlocked_install`` is a local-dev escape hatch — see ``_build_frontend``.
     """
     musings = _load_musings()
 
@@ -123,7 +128,7 @@ def build(include_hidden: bool = False, with_frontend: bool = True) -> int:
     _write_index(cards)
 
     if with_frontend and (MUSINGS_OUT / FRONTEND_MUSING_SLUG).is_dir():
-        failures += _build_frontend()
+        failures += _build_frontend(allow_unlocked_install=allow_unlocked_install)
 
     summary = f"site: {len(cards)} musing(s) built, index.html regenerated"
     if failures:
@@ -132,7 +137,7 @@ def build(include_hidden: bool = False, with_frontend: bool = True) -> int:
     return failures
 
 
-def _build_frontend() -> int:
+def _build_frontend(allow_unlocked_install: bool = False) -> int:
     """Build the approaches React app (Vite) and copy it into the site.
 
     Returns a failure count; never raises. A missing Node toolchain or a failed build is
@@ -140,6 +145,13 @@ def _build_frontend() -> int:
     preview still work. On success, copies ``approaches-app/dist/`` over
     ``site/musings/<slug>/approaches/`` — adding the hub (index.html), shared assets/, and
     the mutation pages alongside the Markdown approach pages already rendered there.
+
+    Dependency install is ``npm ci`` against the committed lockfile. If the lockfile is
+    missing this FAILS rather than falling back to ``npm install``: the fallback would
+    resolve the ``^``-ranges in package.json live and unpinned, so the exact code executed
+    during the build (npm install scripts included) would stop being reproducible. Pass
+    ``allow_unlocked_install`` — ``--allow-unlocked-install`` on the CLI — to opt into the
+    fallback for local work. CI never passes it.
     """
     if not (FRONTEND_APP / "package.json").is_file():
         return 0  # no app to build
@@ -153,7 +165,16 @@ def _build_frontend() -> int:
         return 1
 
     if not (FRONTEND_APP / "node_modules").is_dir():
-        installer = "ci" if (FRONTEND_APP / "package-lock.json").is_file() else "install"
+        has_lockfile = (FRONTEND_APP / "package-lock.json").is_file()
+        if not has_lockfile and not allow_unlocked_install:
+            print(
+                "error: approaches-app/package-lock.json is missing. Refusing to run "
+                "`npm install`, which would resolve dependency ranges live and unpinned. "
+                "Restore the lockfile, or pass --allow-unlocked-install for local work.",
+                file=sys.stderr,
+            )
+            return 1
+        installer = "ci" if has_lockfile else "install"
         print(f"approaches-app: installing dependencies (npm {installer})...")
         res = subprocess.run([npm, installer], cwd=str(FRONTEND_APP), capture_output=True, text=True)
         if res.returncode != 0:
@@ -325,12 +346,23 @@ def main() -> int:
         action="store_true",
         help="Skip the approaches React app (Markdown pages + index only; fast iteration)",
     )
+    ap.add_argument(
+        "--allow-unlocked-install",
+        action="store_true",
+        help="Local dev only: if approaches-app/package-lock.json is missing, fall back to "
+        "`npm install` instead of failing. Never pass this in CI — it resolves dependency "
+        "ranges live and unpinned.",
+    )
     args = ap.parse_args()
 
     if not CONFIG.is_file():
         print(f"error: {CONFIG} not found", file=sys.stderr)
         return 1
-    return build(include_hidden=args.drafts, with_frontend=not args.no_frontend)
+    return build(
+        include_hidden=args.drafts,
+        with_frontend=not args.no_frontend,
+        allow_unlocked_install=args.allow_unlocked_install,
+    )
 
 
 if __name__ == "__main__":

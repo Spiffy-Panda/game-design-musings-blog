@@ -1,9 +1,21 @@
 # Build and deploy the static site in `site/` to GitHub Pages.
 #
 # Two jobs: `build` validates the full dual-build (Markdown pages + the approaches-app React
-# sub-site) on ANY ref — pushes, PRs, or a manual run on a feature branch. `deploy` publishes,
-# and runs ONLY from the default branch (the github-pages environment is branch-protected, so
-# feature-branch runs stop after `build`).
+# sub-site) on ANY ref — pushes, PRs, or a manual run on a feature branch. `deploy` publishes.
+#
+# The deploy gate is the `if: github.ref == 'refs/heads/main'` on the `deploy` job below —
+# that line is the control that lives in this file, and it is what stops PR and
+# feature-branch runs from publishing. DO NOT DELETE IT AS REDUNDANT. A Deployment-branches
+# rule on the `github-pages` environment is a second, independent layer, but it is a repo
+# setting (Settings -> Environments) and cannot be verified from this file.
+#
+# Permissions are declared PER JOB, never at workflow scope — a workflow-scope block is
+# inherited by every job. `build` executes third-party code (npm install scripts across the
+# approaches-app dependency tree, plus each musing's `build-musing.py` as a subprocess), so it
+# gets `contents: read` and nothing else. Only `deploy` holds `pages: write` + `id-token: write`.
+#
+# Actions are SHA-pinned with the tag in a trailing comment, so a moved tag cannot silently
+# change what runs. Dependabot keeps the pins current — see .github/dependabot.yml.
 #
 # Publishes to: https://<username>.github.io/game-design-musings-blog/
 # One-time setup (repo Settings -> Pages): set "Source" to "GitHub Actions".
@@ -17,12 +29,6 @@ on:
   pull_request:
   workflow_dispatch:
 
-# Least-privilege permissions the Pages deploy needs.
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
 # Allow one concurrent deployment; don't cancel an in-progress one.
 concurrency:
   group: pages
@@ -32,22 +38,31 @@ jobs:
   # Validate the full build on every ref (no Pages environment, so it runs on branches/PRs).
   build:
     runs-on: ubuntu-latest
+    # Read-only. This job runs untrusted third-party code; it must not be able to deploy.
+    permissions:
+      contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        # persist-credentials: false — nothing here pushes with git, so keep GITHUB_TOKEN out
+        # of .git/config, where the npm tree and the Python subprocesses could read it off disk.
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.x'
       - name: Set up Node
         # Builds the approaches React app (approaches-app/); build_site.py runs `npm ci` +
         # `npm run build` for it and copies the output into site/.
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
       - name: Build site
         # Renders every musing + regenerates site/index.html, then builds the approaches app
         # and copies it into site/. No --drafts, so "hidden": true musings are never published.
+        # No --allow-unlocked-install either: a missing package-lock.json is a hard failure in
+        # CI rather than a silent `npm install` that resolves version ranges live.
         run: python utils/python/build_site.py
 
   # Publish to GitHub Pages — default branch only. Feature-branch / PR runs skip this job.
@@ -55,28 +70,41 @@ jobs:
     needs: build
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # The only job that may publish or mint an OIDC token.
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.x'
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
       - name: Build site
         run: python utils/python/build_site.py
+      - name: Stage site for upload (drop repo-facing docs)
+        # site/README.md + site/SITE.md are the Rule 2 deliverable-spec pair for the site tier
+        # and must stay in site/ in the repo — but they are documentation *about* the site, not
+        # site content, and `path: site` below would publish them at the site root. Remove them
+        # from the runner's disposable copy instead of restructuring the repo.
+        run: rm -f site/README.md site/SITE.md
       - name: Configure Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - name: Upload site artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
           path: site
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

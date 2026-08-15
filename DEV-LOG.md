@@ -6,6 +6,45 @@ records *what changed*. Write an entry before every commit (Rule 5).
 
 ---
 
+## 2026-08-15 — All seven Pages findings closed, and the two that were not fixed as proposed
+
+SEC.1–SEC.7 remediated in one pass with Panda's go-ahead. The mechanical ones went as written:
+per-job `permissions:` (the whole point of SEC.1 — a workflow-scope block is inherited by every job,
+so `build`, which executes npm install scripts and each musing's `build-musing.py`, was holding a
+token that could publish to the live site), `persist-credentials: false` on both checkouts, nine
+`uses:` lines SHA-pinned, `.github/dependabot.yml` for npm + actions.
+
+**The audit's proposed fix was wrong twice, and both times the finding was still right.**
+
+- **SEC.5** proposed moving `site/README.md` + `site/SITE.md` to `docs/`. Rule 2 *requires* that pair
+  to be the site tier's deliverable-spec, living in `site/` — so the fix would have broken the
+  production hierarchy to resolve a disclosure note about files that are already public in a public
+  repo. What shipped instead: a `rm -f` step on the **runner's** copy, immediately before
+  `upload-pages-artifact`. The repo keeps its Rule 2 pair, the site root loses two files that were
+  never site content, and the local preview is untouched. This is why the block carried a check-in
+  directive; an agent following the finding literally would have done real damage.
+- **SEC.6** proposed "hard-error in CI." Detecting CI means sniffing an env var an attacker inside
+  the build could unset. The flag went the other way: a missing lockfile *always* fails, and
+  `--allow-unlocked-install` is the explicit opt-in. The unsafe path now requires a human to type it,
+  which is a stronger guarantee than the finding asked for and simpler to reason about.
+
+**One item is genuinely not closed by this commit and cannot be.** SEC.2's second half — confirming
+Settings → Environments → `github-pages` carries a Deployment-branches rule — is a repo setting, not
+a file. It is flagged in `CLAUDE.md` as Panda's to click. The half that *is* in the file is done: the
+header now names the `if:` on `deploy` as the real gate, in capitals, because the previous comment
+called it redundant and that is precisely how a working control gets deleted in a future cleanup.
+
+**Verification:** a scrap script (`scrap_scripts/python/07_validate_ci_yaml.py`, gitignored) parses
+both YAML files and asserts twelve invariants — no workflow-scope `permissions:`, the exact per-job
+permission maps, the `if:` gate present, every `uses:` matching `@[0-9a-f]{40}` with a tag comment,
+both checkouts opting out of credentials, the strip step ordered *before* the upload, and both
+Dependabot ecosystems. All twelve pass. The full `build_site.py` (frontend included) then ran clean:
+8 musings, index regenerated, Vite app built and copied. Action SHAs were resolved live via
+`gh api repos/actions/<name>/commits/<tag>` — not written from memory, which for a pin is the whole
+ballgame.
+
+---
+
 ## 2026-08-15 — The Pages-pipeline audit gets written down before it gets fixed
 
 A read-only audit of `.github/workflows/pages.yml` and the build it invokes produced seven findings
