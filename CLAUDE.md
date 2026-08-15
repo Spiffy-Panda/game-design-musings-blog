@@ -187,3 +187,63 @@ Applies to **any page**, not just musing-formatted ones.
 - **`scrap_scripts/README.md`** — scratch-script convention + promotion rule.
 - **`CLAUDE.local.md`** — *(gitignored)* machine paths + identity rules.
 - **`README.md`** — human entry point.
+
+---
+
+## ⚠ Open security-audit findings — 2026-08-13
+
+A read-only audit of the Pages deploy pipeline found the items below. They are **open**. Handles
+follow Rule 8 (committed file → no leading `_`).
+
+🐼❗ **Agent directive — check in with Panda before fixing any of these.** Do not remediate
+unprompted. Raise the specific item, get a go-ahead, then act; strike it here in the same commit that
+fixes it. The full cross-repo plan lives outside this repo — ask Panda for the remediation doc.
+
+- SEC.1 — **The `build` job holds `pages: write` + `id-token: write` it never uses.**
+  `pages.yml:21-24` declares `permissions:` once at workflow scope, so both jobs inherit it, but only
+  `deploy` calls the Pages actions. Meanwhile `build` runs `build_site.py`, which shells out to
+  `npm ci` + `vite build` across 152 packages (`esbuild` executes an install script on ubuntu) and
+  executes each musing's `build-musing.py` as a subprocess. Any of that code sits in a runner able to
+  publish to the live site and mint an OIDC token.
+  **The `if: github.ref == 'refs/heads/main'` gate at `:56` does not constrain this** — it gates
+  whether the `deploy` *job* runs, not what `build`'s token can do, and `build` runs on every
+  `pull_request` and `workflow_dispatch`. Fork PRs are safe (GitHub force-downgrades the token and
+  withholds OIDC for fork events), but same-repo branches get the full declared scope.
+  Fix: move `permissions:` per-job — `build: {contents: read}`, `deploy: {pages: write, id-token: write}`.
+- SEC.2 — **The header comment at `:4-6` misattributes the deploy gate.** It credits the
+  `github-pages` environment being branch-protected. The enforcement actually in the file is the
+  `if:` at `:56`; whether an environment rule exists is a repo setting, unverifiable from here. The
+  outcome is correct today — PR runs evaluate `github.ref` as `refs/pull/N/merge`, dispatch on a
+  feature branch as `refs/heads/<branch>`, neither matches. The risk is that the comment describes
+  the one *real* control as redundant, so a future cleanup could delete it. Fix: correct the comment
+  to name `:56`, and separately confirm Settings → Environments → `github-pages` has a Deployment
+  branches rule.
+- SEC.3 — **Six actions on mutable major tags** (`:37, 39, 45, 63, 65, 69, 75, 77, 82`). All six are
+  first-party `actions/*` — zero third-party, which is the factor that matters most and it is already
+  right. Fix: SHA-pin with the tag as a trailing comment; pairs with SEC.7.
+- SEC.4 — **`persist-credentials: true` on both checkouts** (`:36-37`, `:62-63`) writes the
+  `GITHUB_TOKEN` into `.git/config`, where the Python subprocesses and the npm tree can read it off
+  disk. Nothing here pushes with git. Fix: `persist-credentials: false`. Widens SEC.1's reach.
+- SEC.5 — **`site/README.md` and `site/SITE.md` publish to the site root** via `path: site`
+  (`:77-79`). No secrets and the repo is public anyway, so this is disclosure of already-public
+  information — but note `site/README.md:12-13` states "This folder is a **public surface**:
+  everything here is world-readable once pushed," which is exactly why these two shouldn't be in it.
+  Fix: move to `docs/`, or have `build_site.py` stage a generated-only output dir.
+- SEC.6 — **Silent `npm ci` → `npm install` downgrade.** `utils/python/build_site.py:156` picks
+  `install` when the lockfile is missing rather than failing. Today the lockfile is committed and
+  healthy (152 packages, 152/152 integrity hashes, all `registry.npmjs.org`), so CI takes `ci`. If it
+  ever disappears the build silently resolves `^19.0.0` / `^6.0.0` / `^4.0.0` ranges live, unpinned,
+  inside the job that per SEC.1 holds `pages: write`. Fix: hard-error in CI; gate the fallback behind
+  an explicit local-dev flag.
+- SEC.7 — **No `.github/dependabot.yml`.** Neither the 152 npm packages nor the six action pins get
+  automated security updates. Fix: add `npm` (path `/approaches-app`) + `github-actions` (path `/`).
+
+**Audited clean, so don't re-litigate:** exactly one `${{ }}` expression in the whole workflow
+(`steps.deployment.outputs.page_url` at `:60`, in `environment.url`) — zero attacker-controllable
+context anywhere, nothing to inject into. No `pull_request_target` / `workflow_run` / `issue_comment`;
+both checkouts are default with no `ref:` override. No `secrets.` reference anywhere in the repo; a
+credential-regex sweep over all tracked files returned only game-domain false positives ("completion
+token", "design token", `JsonTokenType`). No `curl | sh` and no build-time network calls in the Python
+scripts. Rule 6/Rule 7 hygiene held: zero identity hits across all 64 commits, their trailers, every
+blob in history, and the built `site/` — structurally, because `.gitignore:1-4` quarantines
+`CLAUDE.local.md` and it is genuinely untracked.

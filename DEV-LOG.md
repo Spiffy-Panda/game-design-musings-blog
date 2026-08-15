@@ -6,6 +6,28 @@ records *what changed*. Write an entry before every commit (Rule 5).
 
 ---
 
+## 2026-08-15 — The Pages-pipeline audit gets written down before it gets fixed
+
+A read-only audit of `.github/workflows/pages.yml` and the build it invokes produced seven findings
+(SEC.1–SEC.7). They land in `CLAUDE.md` as an open block *before* any of them are remediated, on
+purpose: the findings are the durable artifact. A fix commit that carries no record of what was wrong
+leaves the next reader unable to tell a security control from an arbitrary stylistic choice — and the
+one control in this workflow that actually works (`if: github.ref == 'refs/heads/main'`) is already
+mis-described by a comment that calls it redundant, which is exactly how such a control gets deleted.
+
+The block carries an agent directive to check in before remediating. That is not ceremony: SEC.5's
+suggested fix ("move `site/README.md` + `site/SITE.md` out of `site/`") collides with Rule 2, which
+*requires* that pair to be the site tier's deliverable spec. An agent acting on the finding alone
+would have broken the production hierarchy to satisfy a disclosure note about already-public files.
+
+**Also recorded: what was audited and came back clean**, so it doesn't get re-litigated every time
+someone reads the workflow — one `${{ }}` expression with no attacker-controllable context, no
+`pull_request_target`/`workflow_run`, no `secrets.` reference anywhere in the repo, no build-time
+network calls in the Python, and zero Rule 6/Rule 7 identity hits across all 64 commits and the built
+`site/`. A clean result is only useful if it's written down; otherwise the next audit repeats it.
+
+---
+
 ## 2026-08-15 — SCC: three prototypes became one build, and the merge is where the disagreements surfaced
 
 `prototype/scc/` unifies `tincan-pd.html`, `servicing-viewer.html` and `soundstage/soundstage.html` into
