@@ -1,4 +1,26 @@
-# HANDOFF.md — Space Cargo Cannon, prototype line (INTERNAL, never published)
+# ✅ COMPLETE — HANDOFF.md — Space Cargo Cannon, prototype line (INTERNAL, never published)
+
+> ## ✅ THIS HANDOFF IS COMPLETE — 2026-08-15
+>
+> **Both objectives in §0 were delivered, and the handoff itself has been discharged.** The three
+> prototypes it hands over were subsequently merged into one build — `prototype/scc/`, entry point
+> `prototype/scc/app.html` — which is now the live line. Read
+> **`prototype/scc/ARCHITECTURE.md`** first; it is the current agent-navigation document and it
+> supersedes this file for anything structural.
+>
+> **What this file is now: a record, not a prompt.** Do not paste it as an opening prompt and do not
+> work from its objectives. Two parts of it are still worth reading and remain accurate:
+>
+> - **§3** — the room constants every drawing traces to, with the `REACH` correction.
+> - **§6** — the things that have already cost time. Still true, still worth not rediscovering.
+>
+> **Two parts are now stale — do not act on them:**
+>
+> - **§7's open questions** are pre-unification. Several were answered by the merge itself (§7.8, the
+>   soundstage meeting the build, is done; §7.1's gravity question is still modelled both ways).
+> - **§8** describes an uncommitted `CLAUDE.md` carrying an *unfixed* security audit. That is no
+>   longer the repo state: all seven findings were remediated and committed on 2026-08-15
+>   (`716a1a7`, `50c6c4e`), and the audit block in `CLAUDE.md` is struck through and closed.
 
 **Written 2026-08-15**, at the end of a long session, to hand the prototype work to a fresh agent.
 Paste this whole file as the opening prompt. It is written *to the next agent*, not about it.

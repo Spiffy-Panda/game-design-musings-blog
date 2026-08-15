@@ -6,6 +6,103 @@ records *what changed*. Write an entry before every commit (Rule 5).
 
 ---
 
+## 2026-08-15 — The unified prototype stops looping and starts reacting; ammunition becomes two pools
+
+Panda: the unified build's *"sound and animations just play on loop, not tied to the point defence
+system."* True, and the cause turned out to be one bug repeated in three places, plus a design change
+that had been described but never built.
+
+**The repeated bug: a field read to mean something its emitter never meant.** Four instances, all
+silent, none detectable by `node --check` or by either checker — the syntax is fine and the
+resolution is fine; only the *meaning* diverges.
+
+- `gun.fire.rounds` is emitted per single round as *remaining after this shot*. `audio/cues.js` read
+  it as a **volley length** and played `min(3, rounds)` reports 320–480 ms apart, against a 0.42 s
+  cycle. Measured over one transit: **602 rounds fired, 1607 reports**, 80.5 % of them starting
+  inside the previous one's tail. That overlap *is* the drone Panda heard. One round is now one
+  report. The 320–480 ms cadence came from the soundstage bench, where it was a **two-tube volley**;
+  this build fires single rounds and the two PDs are two events at two panner spots, so the room does
+  the pairing now.
+- `rock.killed.value` is the credit award (4 small / 30 big). The cue tested `value > 1` to pick its
+  "big" multiplier, so it was permanently on and the small/big distinction that cue exists to make
+  had **never once fired**. Size lives in `kind`.
+- `serv.carouselIndex` carries `{ station }`; the cue read `d.pd`, got `undefined`, and fell back to
+  `1` — so every drum index arrived at the **starboard breech head**. There is one drum and it is to
+  port.
+- The trickle's `insert` channel is a 1.4 s one-shot of *a whole clip* being pushed into the port. It
+  was gated on `tr.loose > 0`, which actually means "the clip already in the port still has rounds
+  left" — so it retriggered on **59 of every 60 advances, every 0.70 s, forever**. This one was the
+  loop most visible from the chair.
+
+The lesson is not "be careful". It is that a payload field's *name* is not its contract, and the two
+checkers deliberately do not cover this — so the catalogue in `core/events.js` now records each
+field's **meaning**, not just its name, and `utils/js/scc_gunfire_cue_sync.mjs` replays real events
+through the real cue table so the 1:1 claim is measured rather than asserted.
+
+**Two mechanisms were resting in the wrong pose.** The carousel's `elapsed` fell back to `Infinity`
+with no exchange running, giving a resting phase of 1 — so the drum spent the entire run with a
+**spent clip standing 160 mm out of the presentation port**, snapping back the instant you started an
+exchange. It survived because the drum's own 60° index is invisible on a six-fold drum, which is
+exactly why `utils/js/scc_mech_rest_pose.mjs` checks part-by-part instead of trusting "the cycle is
+seamless."
+
+**Ammunition is now two pools, on Panda's call.** The chute used to push rounds *into* the gun's
+single 60-round pool, so the tube never depleted and the trickle was a top-up. Now `S.trickle.resident`
+**is** the ready ammunition for the gun the chute serves and drains as that gun fires; `pd.mag`
+(renamed from `pd.rounds` — `rounds` became a lie the moment there were two pools, and the rename is
+what let `check-contracts.mjs` police it) is **drain-only**, refilled only by a standing exchange.
+Firing falls through tube → magazine → dry. The prime gate is gone: the gun eats whatever is in the
+tube, so the ~30 s cold start recorded in `HANDOFF.md` §7.11 as an accepted cost is deliberately
+dropped, and `servicing.js` keeps the old prime-then-dump argument **struck in place** rather than
+deleted, because a reader finding that argument standing next to code that contradicts it would
+conclude the code was broken.
+
+**The measurement is more interesting than the feature, and it is not resolved.** Closed form says
+the fed gun runs 46.2 s before touching its magazine. The simulation says it touches it on the
+**first shot, t = 6.31**. Both are right: the chute starts empty, and the fed gun's 82.9 % firing duty
+leaves only ~30.8 s of idle across a transit — exactly 44 rounds of headroom, but in fragments, never
+one block long enough to build the column. **So the 44-round buffer never exists during a transit.**
+The one-line fix (start `resident` at capacity, i.e. the chute is loaded pre-launch as the magazine
+already is) is measured — first magazine draw moves to t = 80–120 — and **deliberately not applied**,
+pending Panda. Walk time falls from §7.2's 73 % to **35.8 %**, not the 17 % that file hoped for; it
+cannot reach 17 % because the chute serves one gun by design and the other still walks five times.
+
+**Hull damage became geometry.** `setFacetDamage` only recoloured a material, so damage was
+locatable in the sim and invisible in the room. Now three pre-built hidden scars per facet, one
+revealed per lost plate — plate-count and geometry are then the same fact, and `SCAR_MAX` is derived
+from `max(PLATES_PER_HIT)` rather than picked. Placement is **measured, not asserted**: a fixed slot
+table put every scar on both wall facets behind their 1.90 × 1.10 instrument panels, so a
+line-of-sight sweep from the seated eye now chooses the slots. Audio reversed its own documented
+nine-spot approximation to one fixed `equalpower` panner per facet. A repositioned shared panner was
+rejected for a specific reason worth keeping: setting an `AudioParam` `.value` applies at *current*
+time, not at the cue's scheduled time, so two strikes in one drain batch would both come from the
+second facet — and `setValueAtTime` instead drags the previous strike's ring-down along with it.
+Fixed spots also stay **data**, which is what keeps `PORTING.md` P.6 true.
+
+**And a live off-by-one nobody was looking for.** `render/room.js` asserted `SECT[0]` was the deck's
+*starboard* corner and that facet `i` spans `SECT[i-1] → SECT[i]`. `core/units.js` says port, and
+`SECT[i] → SECT[i+1]` — and carries a warning block predicting this exact failure, because it had
+happened there once already. Every facet handle was rotated one step: `facets.H1` "deck" was the port
+low chamfer, `H5` "ceiling" was the starboard high chamfer, the dark deck tone was painted on a
+chamfer, and a fixture documented as sitting on the port lower chamfer was on the port **wall** at
+y ≈ 1.0. The sim, `units.js` and `cues.js` all agreed; only `room.js` disagreed. It rendered
+correctly the entire time — a rotated octagon is still the same octagon.
+
+Three agents worked this tree concurrently and each flagged its contended files, which is the only
+reason the `gun.fire` payload survived: the ammo change added `src` beside `rounds` rather than
+repurposing `rounds`, while the audio fix stopped reading `rounds` altogether. Both checkers clean
+(46 modules, 45 modules / 23 state fields), no console errors, `bus.dropped` 0.
+
+Left open on purpose: the buffer fix above; whether the guns should be raised ~4.3 dB, which is how
+much quieter sustained fire is now that two thirds of it is not the same shot played three times (the
+limiter was measured and never engaged, so the old comment claiming saturation was simply wrong);
+a full column drawing ~51 rounds against a simulated 44 because `TRICKLE_CAPACITY` is the *average*
+of two branch lengths; and two bench artefacts now newly visible — the carousel's `outSlide` never
+retracts, and `breech.js` poses both heads from one channel pair, so exchanging PD-1's clip opens
+PD-2's breech.
+
+---
+
 ## 2026-08-15 — All seven Pages findings closed, and the two that were not fixed as proposed
 
 SEC.1–SEC.7 remediated in one pass with Panda's go-ahead. The mechanical ones went as written:

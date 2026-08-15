@@ -121,16 +121,22 @@ Two things to carry over rather than rediscover:
 `audio/` builds a Web Audio graph: a master chain with a **generated** impulse
 response (0.20 s of decaying noise plus ten explicit early-reflection taps,
 synthesised to match a 2.4 × 3.1 × 2.0 m hard box), a resonator bus of five
-bandpass filters standing in for the can's body, nine shared `PannerNode`
+bandpass filters standing in for the can's body, **seventeen** shared `PannerNode`
 positions, and eight ambient layers.
 
 Godot has `AudioStreamPlayer3D`, reverb buses and effect chains, but no
 convolver taking an arbitrary generated buffer and no equivalent of scheduling
 sample-accurate one-shots against an audio clock. The mapping is:
 
-- the nine panner positions become nine `AudioStreamPlayer3D` nodes — these are
-  already **data**, a table of world coordinates in `audio/stage.js`, so they
-  move over directly;
+- the seventeen panner positions become seventeen `AudioStreamPlayer3D` nodes —
+  these are already **data**, a table of world coordinates in `audio/stage.js`,
+  so they move over directly. Nine are the fixed furniture spots; the other
+  eight are the hull facets, and those are *computed* from `SECT` rather than
+  written out, which ports even better — the same arithmetic reproduces them.
+  **Keeping them as fixed nodes was the point.** The alternative considered was
+  one shared damage panner moved per strike, which would need sample-accurate
+  position automation; Godot's `AudioStreamPlayer3D` moves on the frame clock
+  and could not reproduce it. See the reversal note in `audio/stage.js`;
 - the body resonator becomes a bus with band-pass effects;
 - the convolver becomes `AudioEffectReverb`, which is not the same thing and
   will not sound identical;

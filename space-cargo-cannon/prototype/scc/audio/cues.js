@@ -72,22 +72,41 @@ const MAX_BATCH_SPREAD = 0.5;
 const sideOf = (S, pd) => (((pd | 0) % 2) === 0 ? S.spots.tubesPort : S.spots.tubesStbd);
 
 /* ── Which facet ─────────────────────────────────────────────────────────────
- * The catalogue locates hull damage by facet (H1..H8, core/units.js) and the
- * room has nine panner spots, none of which is a facet. This maps a facet onto
- * the nearest spot that already exists rather than adding a tenth: a strike on
- * the starboard wall arrives at the plant, one on the port wall at the desk's
- * port end, everything else at the aft bulkhead — which is where the hull skin
- * layer lives and therefore where the ear already expects the hull to speak.
- * An approximation, and a deliberate one: eight more panners to localise an
- * event that also shakes the whole can is not a trade worth making.
+ *
+ * ⚠ THE PARAGRAPH BELOW WAS OVERTURNED, 2026-08-15, ON PANDA'S DIRECTION. It is
+ * kept because the reasoning is the durable part and because a reader who finds
+ * seventeen panners in stage.js should be able to see that nine was a decision
+ * rather than an earlier draft. What it says is still true; it is simply no
+ * longer what was wanted.
+ *
+ *     The catalogue locates hull damage by facet (H1..H8, core/units.js) and
+ *     the room has nine panner spots, none of which is a facet. This maps a
+ *     facet onto the nearest spot that already exists rather than adding a
+ *     tenth: a strike on the starboard wall arrives at the plant, one on the
+ *     port wall at the desk's port end, everything else at the aft bulkhead —
+ *     which is where the hull skin layer lives and therefore where the ear
+ *     already expects the hull to speak. An approximation, and a deliberate
+ *     one: eight more panners to localise an event that also shakes the whole
+ *     can is not a trade worth making.
+ *
+ * WHAT REPLACED IT. audio/stage.js now builds one panner per facet, positioned
+ * on that facet's own chord and derived from the same SECT / FACET_IDS that
+ * render/room.js builds the facet meshes and the damage scars from. So a strike
+ * on the port chamfer is heard at the port chamfer, and the sound and the hole
+ * you can see are at the same coordinates by construction rather than by two
+ * files agreeing. The CPU case for eight fixed equalpower panners, and why a
+ * single repositioned panner was rejected, are argued in stage.js where the
+ * table lives.
+ *
+ * THREE THINGS THE OLD MAPPING GOT RIGHT SURVIVE. The strike still sends hard
+ * into the body bus, which has no panner and never will — the can you sit
+ * inside is not at a point in the room. The listener still follows the JOLTED
+ * eye (app/boot.js), so the strike moves the ears as well as the picture. And
+ * an unknown facet still falls back to the aft bulkhead, because that is where
+ * the hull-skin bed layer speaks from.
  */
 function facetSpot(S, facet) {
-  switch (facet) {
-    case 'H3': return S.spots.plant;    // starboard wall
-    case 'H7': return S.spots.knob;     // port wall
-    case 'H5': return S.spots.tubesStbd; // ceiling — the breech row is up there
-    default: return S.spots.aft;
-  }
+  return S.spots['facet' + facet] || S.spots.aft;
 }
 
 /* ── THE CUE TABLE ───────────────────────────────────────────────────────────
@@ -123,23 +142,72 @@ export const CUES = {
     S.setPhase(d.to, w);
   },
 
-  /* [soundstage] THE STAR: thunk... thunk, 320-480 ms apart, at the firing
-   * head. The gap is the two-tube volley's own cadence and it is what makes a
-   * burst read as a burst; the RNG draw inside it is why no two volleys are
-   * the same length.
+  /* [remapped] THE STAR: ONE ROUND, ONE REPORT, at that round's own time and at
+   * its own firing head.
    *
-   * `rounds` beyond three is capped: past three impacts in a second the room
-   * cannot resolve them, the body bus saturates, and the limiter turns the
-   * whole mix down to pay for it. A long burst should sound like a long burst,
-   * not like a fault. */
+   * FIXED 2026-08-15, and the failure is worth keeping because it is the exact
+   * shape of mistake the catalogue in core/events.js exists to prevent. The
+   * bench voiced this as a VOLLEY — thunk... thunk, 320-480 ms apart — because
+   * on the soundstage one trigger meant "the battery fired a burst", and it read
+   * `rounds` as the burst length. In this build core/sim/guns.js emits one
+   * `gun.fire` PER ROUND and `rounds` is the count REMAINING AFTER THAT SHOT.
+   * Same field name, opposite meaning, no error anywhere.
+   *
+   * What that produced, measured over one 180 s transit (seed 20260815,
+   * utils/js/scc_gunfire_cue_sync.mjs): 602 rounds fired, 1607 thunks —
+   * 2.67 reports per round. A gun with three or more left played three thunks
+   * spread over 0.64-0.96 s for EVERY SINGLE SHOT, against a CYCLE of 0.42 s, so
+   * the spreads overlapped each other continuously: 49% (port) and 81% (stbd) of
+   * thunks began inside the previous one's 0.34 s tail, peaking at 17 reports in
+   * a one-second window against 6 actual shots. That is not a gun firing, it is
+   * a drone — and being a drone is precisely why it read as a loop untied to the
+   * picture. `(d.rounds|0) || 2` also gave the LAST round of every clip two
+   * thunks, which on the trickle-fed gun (parked at 0 rounds and firing each
+   * round as it arrives) was 158 of the 602 shots.
+   *
+   * WHY ONE THUNK AND NOT A PAIR. The pair was never one tube firing twice — it
+   * was the two-tube battery, and this build has the two tubes as two separate
+   * PDs emitting their own events at their own times into their own panner spots
+   * (tubesPort / tubesStbd, stage.js). When both guns are on a target they still
+   * arrive as two reports from two places; the room does the pairing now instead
+   * of the cue faking it in mono on one side. The per-shot variety the RNG draw
+   * used to give the volley length has not been lost either: voices.js `thunk`
+   * already draws its sub fundamental fresh every call (58-80 Hz), so no two
+   * reports are identical.
+   *
+   * LOAD, AND THE LIMITER — MEASURED, NOT ASSUMED. Two PDs at CYCLE 0.42 s is
+   * 4.76 reports/s sustained, measured peak 6 in any one-second window, and with
+   * one report per shot no report on a given side ever starts inside the
+   * previous one's 0.34 s tail (0% both sides, same run) — a gun cannot fire
+   * faster than its own cycle.
+   *
+   * The old cue's comment claimed a fourth thunk would saturate the body bus and
+   * pull the limiter down. IT DID NOT, AND NEITHER DOES THIS. Rendered offline
+   * through the real graph: bed alone at field 0.9 peaks 0.0165; twelve seconds
+   * of sustained two-gun fire peaks 0.0815 with this cue and 0.1517 with the old
+   * one; and stage.js's own stated worst case — both guns exactly in phase, two
+   * big strikes, a breach, a reseat, a carousel index and the closure tape all
+   * inside 100 ms — peaks 0.1054. The compressor's threshold is -10 dB = 0.3162,
+   * so that worst frame still has 9.55 dB of headroom and ZERO samples reach the
+   * knee in any of those renders. NO LEVEL WAS CHANGED and none needed to be:
+   * the limiter was never the constraint, the pile-up was.
+   *
+   * The honest consequence is that sustained fire is now about 4.3 dB quieter
+   * than the build sounded yesterday, because two thirds of what was there was
+   * the same shot played three times. If the guns want to be louder that is a
+   * mix decision to take deliberately on `thunk`'s own amps in voices.js, not
+   * something to win back by scheduling extra reports.
+   *
+   * `rounds` AND `src` ARE DELIBERATELY NOT READ. They are an ammunition
+   * readout — how much is left in whichever of the two pools fed this shot — and
+   * there is nothing a gun report should do differently because a pool is
+   * nearly empty. `gun.dry` is the cue for running out, and panel C is where the
+   * number belongs. If the tube running low ever wants a sound it should be its
+   * OWN event from core/sim/servicing.js, not a modifier smuggled onto the
+   * report: a cue that changes character for a reason the player cannot see is
+   * the tell that lies. */
   [EVENTS.GUN_FIRE]: (S, d, w) => {
-    const dest = sideOf(S, d.pd).in;
-    const n = Math.max(1, Math.min(3, (d.rounds | 0) || 2));
-    let t = w;
-    for (let i = 0; i < n; i++) {
-      S.v.thunk(t, dest, S.rng);
-      t += 0.32 + S.rng.u() * 0.16;
-    }
+    S.v.thunk(w, sideOf(S, d.pd).in, S.rng);
   },
 
   /* [remapped] The bench's bare `fault` voice: one relay tick on the desk
@@ -174,9 +242,18 @@ export const CUES = {
    * Kept quiet on purpose: kills are the most frequent thing in FIELDS, and a
    * satisfying kill sound becomes a machine gun of satisfaction in ten seconds.
    * The payload's x/y are unused — the room has no exterior panner and the
-   * hull skin is the aft bulkhead's voice. */
+   * hull skin is the aft bulkhead's voice.
+   *
+   * FIXED 2026-08-15. The size test was `d.value > 1`, reading `value` as a
+   * small count where 1 meant "a pebble". At the emit site (core/sim/guns.js
+   * kill()) `value` is the rock's CREDIT AWARD — core/tuning.js KIND gives 4 for
+   * a small rock and 30 for a big one — so it was greater than 1 for every kill
+   * the game can produce and the 1.25 multiplier was permanently on. The
+   * distinction the cue is written to make had never once happened. `kind` is
+   * the field that carries size ('small' | 'big', KIND[].id), so it is what is
+   * tested now. */
   [EVENTS.ROCK_KILLED]: (S, d, w) => {
-    const big = (d && d.value > 1) ? 1.25 : 1;
+    const big = (d && d.kind === 'big') ? 1.25 : 1;
     S.v.nzV(w, S.spots.aft.in, { f: 760, q: 1.3, d: 0.055, amp: 0.10 * big, kind: 'pink', body: 0.16 });
     S.v.ringV(w + 0.004, S.spots.aft.in, { f: 300, amp: 0.035 * big, parts: [[1, 1, 0.07], [2.4, 0.35, 0.03]] });
   },
@@ -260,10 +337,31 @@ export const CUES = {
 
   /* [INVENTED, from the bench's detent] The drum stepping 60 degrees. A
    * detent IS this sound — a spring-loaded ball dropping into the next notch —
-   * so it is the knob's voice moved to the breech and pitched down a little
-   * for the larger mechanism. Same family, different object. */
+   * so it is the knob's voice moved to the drum and pitched down a little for
+   * the larger mechanism. Same family, different object.
+   *
+   * FIXED 2026-08-15 — IT WAS PANNED OFF A FIELD THAT IS NOT IN THE PAYLOAD.
+   * The cue read `d.pd` and fell back to 1, so every index arrived at the
+   * STARBOARD BREECH HEAD, silently and unconditionally. `serv.carouselIndex`
+   * carries `{ station, t }` (core/events.js, core/sim/servicing.js drawClip) —
+   * there is no `pd`, and there should not be: THERE IS ONE DRUM. Both feed
+   * routes draw from the same magazine, so a sound that moved from ear to ear
+   * depending on which gun was being served would be describing a second drum
+   * that does not exist.
+   *
+   * It is panned at the drum instead, using the nearest spot that already
+   * exists rather than adding one for a single cue. The drum axis is
+   * (-0.550, 1.050, +1.550) in room metres (core/mech/carousel.js DIMS
+   * AX/AY/AZ); `aft` is (0.00, 1.05, +1.45) — the same height, 0.10 off in z,
+   * 0.55 off in x. Nothing else in the table is within half a metre, and the
+   * drum is bolted to that bulkhead.
+   *
+   * `station` is available and deliberately unused HERE: a detent is a detent,
+   * and pitching it by station number would be inventing a mechanism in which
+   * the stations differ. Note that it currently has no consumer at all — the
+   * drum is posed from `S.act` by app/mech-driver.js, not from this event. */
   [EVENTS.SERV_CAROUSEL_INDEX]: (S, d, w) => {
-    S.v.detent(w, sideOf(S, d.pd === undefined ? 1 : d.pd).in, { f: 1750, ring: 430, amp: 0.85 });
+    S.v.detent(w, S.spots.aft.in, { f: 1750, ring: 430, amp: 0.85 });
   },
 
   /* [soundstage] The console knobs. The bench drove this straight off the lamp
@@ -500,12 +598,22 @@ const SELFTEST_SCRIPT = [
   [0.30, EVENTS.RUN_START, {}],
   [0.90, EVENTS.SERV_CLIP_START, { pd: 1 }],
   [1.30, EVENTS.SERV_TRICKLE_FEED, { pd: 1 }],
-  [1.55, EVENTS.SERV_CAROUSEL_INDEX, { pd: 1, station: 2 }],
+  /* no `pd` — the payload does not have one, and the script must not invent a
+   * field the sim never emits or it tests a cue nobody will ever run */
+  [1.55, EVENTS.SERV_CAROUSEL_INDEX, { station: 2 }],
   [1.90, EVENTS.GUN_RESEAT, { pd: 1 }],
-  [2.40, EVENTS.GUN_FIRE, { pd: 1, rounds: 2, bearing: 0.2 }],
-  [3.30, EVENTS.ROCK_KILLED, { kind: 'peb', value: 1, x: 3, y: 1 }],
-  [3.60, EVENTS.ROCK_DIVERTED, { kind: 'peb' }],
-  [3.90, EVENTS.GUN_FIRE, { pd: 2, rounds: 1 }],
+  /* both guns firing 0.21 s apart — half a CYCLE — because the two-tube pairing
+   * is now made by two events from two heads and not by one cue playing twice */
+  [2.40, EVENTS.GUN_FIRE, { pd: 0, rounds: 41, bearing: 0.2 }],
+  [2.61, EVENTS.GUN_FIRE, { pd: 1, rounds: 7, bearing: -0.2 }],
+  [2.82, EVENTS.GUN_FIRE, { pd: 0, rounds: 40, bearing: 0.2 }],
+  /* `kind` is KIND[].id from core/tuning.js. It used to say 'peb', a name from a
+   * prototype this build does not contain, which is exactly how the `value > 1`
+   * size test went unnoticed: the script never fired the small case either. */
+  [3.30, EVENTS.ROCK_KILLED, { kind: 'small', value: 4, x: 3, y: 1 }],
+  [3.45, EVENTS.ROCK_KILLED, { kind: 'big', value: 30, x: 2, y: 1 }],
+  [3.60, EVENTS.ROCK_DIVERTED, { kind: 'small' }],
+  [3.90, EVENTS.GUN_FIRE, { pd: 1, rounds: 6 }],
   [4.40, EVENTS.HULL_STRIKE, { facet: 'H3', plates: 2, big: 1 }],
   [5.20, EVENTS.HULL_BREACH, { facet: 'H3' }],
   [6.20, EVENTS.SERV_PATCH_START, { facet: 'H3' }],

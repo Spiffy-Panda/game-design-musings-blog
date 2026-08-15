@@ -400,6 +400,50 @@ export function tube(curve, key = 'hull', parent,
  * agreement is why hit regions can be authored in the same numbers as the draw
  * calls instead of being mirrored by hand.
  */
+/** A line-of-sight test from a fixed point, for placing things where they can
+ *  actually be seen instead of asserting that they can.
+ *
+ *  Returns `unobstructed(points)` — true when EVERY point in the list is
+ *  reachable from `eye` with no solid in the way. `ignore` is a subtree the test
+ *  pretends is not there, which is how a candidate position can be tested
+ *  without the very geometry being placed blocking its own probe.
+ *
+ *  MESHES ONLY. Hairlines and seams are LineSegments and they do not occlude
+ *  anything; counting them would make most of this room look solid.
+ *
+ *  This is a SETUP-TIME tool. It walks the whole scene per point and is far too
+ *  expensive for a frame. */
+export function createVisibility(scene, eye, ignore = null) {
+  const ray = new THREE.Raycaster();
+  const from = new THREE.Vector3(eye.x, eye.y, eye.z);
+  const to = new THREE.Vector3();
+  const dir = new THREE.Vector3();
+  const ignored = (o) => { for (let n = o; n; n = n.parent) if (n === ignore) return true; return false; };
+
+  /* ONCE, HERE, not per call. Refreshing the whole scene's world matrices inside
+   * the predicate made a 250-candidate sweep take 158 ms; hoisting it takes the
+   * same sweep to ~15 ms. Nothing may move between constructing this and
+   * finishing with it — which is true of a setup-time sweep and is the reason
+   * this is a factory rather than a bare function. */
+  scene.updateMatrixWorld(true);
+
+  return function unobstructed(points, slack = 0.008) {
+    for (const p of points) {
+      to.set(p[0], p[1], p[2]);
+      dir.subVectors(to, from);
+      const dist = dir.length();
+      if (dist < 1e-4) continue;
+      ray.set(from, dir.normalize());
+      ray.far = dist;
+      for (const h of ray.intersectObject(scene, true)) {
+        if (h.distance >= dist - slack) break;      // sorted near-to-far
+        if (h.object.isMesh && !ignored(h.object)) return false;
+      }
+    }
+    return true;
+  };
+}
+
 export function createPicker(camera, { panels = [], occluders = [] } = {}) {
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();

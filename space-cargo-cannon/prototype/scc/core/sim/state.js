@@ -84,16 +84,22 @@ export function createState({ seed = 1 } = {}) {
      * along. Both PDs open at their inner stop, arcs crossed ahead. */
     pds: [],
 
-    /* ── the seated feed route ─────────────────────────────────────────────
-     * See servicing.js. Off at the start: the chute is empty and priming it is
-     * the player's decision, not a freebie. */
+    /* ── the seated feed route, AND ONE OF THE TWO AMMUNITION POOLS ────────
+     * See servicing.js. Off at the start: the chute is empty and filling it is
+     * the player's decision, not a freebie.
+     *
+     * `resident` is NOT a buffer waiting to be transferred into the gun — it is
+     * the ready ammunition for PD `pd`, and core/sim/guns.js decrements it
+     * directly when that gun fires. The gun's own `mag` is the other pool and
+     * the two never mix. */
     trickle: {
       on: false,
       pd: 0,
-      resident: 0,       // rounds standing in the chute
+      resident: 0,       // rounds standing in the chute = ready ammo for `pd`
       loose: 0,          // rounds broken out of a clip, queued at the chute head
       feedT: 0,          // seconds to the next advance
-      delivered: 0,      // lifetime rounds out of the bottom; for the panel
+      delivered: 0,      // lifetime rounds the chute has SUPPLIED into the tube
+                         // (not "fired"; see servicing.js advance())
     },
 
     /* The magazine drum. One station per clip; indexing it is what presents the
@@ -126,7 +132,13 @@ export function createState({ seed = 1 } = {}) {
       pri: 0,
       cool: 0,
       flash: 0,
-      rounds: CLIP,
+      /* THE INTERNAL MAGAZINE, and it was `rounds` until the two-pool change.
+       * Renamed on purpose: `rounds` had become a lie the moment a second pool
+       * existed, and a field whose name says "the ammunition" while a sibling
+       * pool is the one actually being fired is exactly the drift
+       * check-contracts.mjs was written for. Drain-only — only a standing
+       * exchange refills it (core/sim/servicing.js tickAction). */
+      mag: CLIP,
       spares: SPARES,
     });
   }

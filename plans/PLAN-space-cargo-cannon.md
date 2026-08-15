@@ -79,7 +79,10 @@ reasoning, not the rules. `prototype/mve/` is kept intact beside the new line.
 forward screen, all control on the console. **`Don't worry about the gdd right now`**: the `SCC.n`
 claims no longer bind this work. Keep the fiction (sealed pod, no exterior view, everything as
 instrumentation, warm and cozy) and drop the rest unless it earns its place. There is no spec
-document for this line; `../space-cargo-cannon/HANDOFF.md` is the closest thing.
+document for this line. `../space-cargo-cannon/HANDOFF.md` was the closest thing; it is **✅ complete
+and discharged as of 2026-08-15** and is now a record rather than a prompt. The current
+agent-navigation document is `../space-cargo-cannon/prototype/scc/ARCHITECTURE.md`, which carries the
+layer law and the four contracts the unified build is held to.
 
 ## In flight — the servicing mechanisms (`SCC.M11`)
 

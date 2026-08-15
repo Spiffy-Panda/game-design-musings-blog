@@ -230,7 +230,13 @@ export const PANEL_RENDER = {
        * CYCLE_PIPS comes from draw-c.js so the two cannot disagree. */
       S.pds.map((p) => Math.round((1 - p.cool / CYCLE) * CYCLE_PIPS)).join(','),
       S.pds.map((p) => (p.flash > 0 ? 1 : 0)).join(','),
-      S.pds.map((p) => p.rounds + '/' + p.spares).join(','),
+      /* BOTH POOLS. The magazine alone would leave the tube bar frozen while
+       * the gun visibly fires out of it — the panel would look broken in
+       * exactly the case the two-pool model exists to show. `on`/`pd` are in
+       * here too because moving the chute to the other gun changes both
+       * blocks and changes neither count. */
+      S.pds.map((p) => p.mag + '/' + p.spares).join(','),
+      (S.trickle.on ? S.trickle.pd : -1) + ':' + S.trickle.resident,
       S.act ? S.act.kind + S.act.k + S.act.t.toFixed(1) : '-',
       v.hoverKey || '-', v.gesture ? v.gesture.reg.id : '-',
       v.caps ? 1 : 0,

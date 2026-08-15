@@ -9,15 +9,22 @@
  *
  * SIM STATE READ (assumptions; core/sim/state.js did not exist when this was
  * written, fields taken from the source prototype's `G`):
- *   S.pds[]  { name, a, pri, cool, rounds, spares, flash }
+ *   S.pds[]  { name, a, pri, cool, mag, spares, flash }
  *              a     arc centreline, radians from straight up, +ve to starboard
  *              pri   priority offset from `a`, clamped |pri| <= HW
  *              cool  seconds remaining on the shot cycle, counts DOWN to 0
+ *              mag   the INTERNAL MAGAZINE, 0..CLIP. Was `rounds` before the
+ *                    two-pool change; drain-only, refilled by the exchange
  *              flash >0 while the muzzle is lit
  *   S.act    null, or { kind:'clip'|'patch', k:number, t, total }
+ *   S.trickle { on, pd, resident } — the OTHER pool. `resident` is the tube's
+ *              ready ammunition for PD `pd`, and this panel is the only place
+ *              the player can watch it against the magazine.
  */
 
-import { CYCLE, CLIP, HW, A_INNER, A_OUTER, PD_COUNT } from '../../core/tuning.js';
+import {
+  CYCLE, CLIP, HW, A_INNER, A_OUTER, PD_COUNT, TRICKLE_CAPACITY,
+} from '../../core/tuning.js';
 import { clamp01 } from '../../core/math.js';
 import { cap, signedDeg, hoverIs, draggingIs } from './host.js';
 
@@ -152,7 +159,15 @@ export function drawC(p, S, view) {
   S.pds.forEach((pd, i) => {
     const y0 = BLOCK_Y(i);
     const reloading = !!S.act && S.act.kind === 'clip' && S.act.k === i;
-    const dry = pd.rounds <= 0;
+
+    /* THE TWO POOLS. `fed` is whether the chute is pointed at THIS gun at all;
+     * `eating` is whether the next shot will actually come out of the tube.
+     * `dry` is now both pools empty — a gun with an empty magazine and a fed
+     * chute is not dry, it is running on the chute. */
+    const fed = !!S.trickle && S.trickle.on && S.trickle.pd === i;
+    const tube = fed ? S.trickle.resident : 0;
+    const eating = fed && tube > 0;
+    const dry = !eating && pd.mag <= 0;
 
     /* no frame `label` — the name is drawn below at reading size, and the kit's
      * label would put a second, smaller copy of it in the corner. */
@@ -175,7 +190,19 @@ export function drawC(p, S, view) {
     p.text(kPri.cx, y0 + 0.012, signedDeg(pd.pri),
            { size: 0.0098, tone: 'ink3', align: 'center' });
 
-    /* RIGHT COLUMN: cycle, clip, exchange — stacked clear of the left column */
+    /* RIGHT COLUMN: cycle, the TWO ammunition pools, exchange — stacked clear
+     * of the left column.
+     *
+     * TWO BARS WHERE THERE WAS ONE, and the second one is the whole point of
+     * the two-pool model: TUBE is what the gun is eating, MAG is the reserve it
+     * falls through to. The player must be able to watch the reserve start
+     * moving, because that is the only warning that the chute has fallen behind
+     * and a standing exchange is coming. Hiding it would delete the pressure.
+     *
+     * The rows fit by dropping the old combined value line: each pool's count
+     * is right-aligned onto its own caption row instead of getting a line of its
+     * own, which buys the 0.078 m the second bar needs between the cycle pips
+     * and the exchange latch. */
     cap(p, view, 0.330, y0 + 0.282, 'CYCLE', 'ink3');
     /* pips, not a continuous bar: the cycle is the one readout you check with
      * peripheral vision, and a count reads faster than a length. */
@@ -184,17 +211,37 @@ export function drawC(p, S, view) {
       p.bar(0.330 + q * 0.0262, y0 + 0.236, 0.0195, 0.0180, q < lit ? 1 : 0,
             { tone: q < lit ? 'phos' : 'line', track: 'line', outline: null });
 
-    cap(p, view, 0.330, y0 + 0.196, 'CLIP', 'ink3');
-    p.bar(0.330, y0 + 0.150, 0.205, 0.0220, pd.rounds / CLIP,
-          { tone: dry ? 'warn' : (pd.rounds < CLIP * 0.25 ? 'lamp' : 'phos'),
+    /* TUBE — the rounds standing in the chute. ONE CHUTE, ONE GUN: the PD the
+     * chute is not on reads NO FEED, which is a statement about the design and
+     * not a fault, so it is drawn in ink3 rather than warn. */
+    cap(p, view, 0.330, y0 + 0.204, 'TUBE', 'ink3');
+    p.text(0.535, y0 + 0.204, fed ? tube + '/' + TRICKLE_CAPACITY : 'NO FEED',
+           { size: 0.0092, align: 'right', upper: true, tracking: 0.10,
+             tone: !fed ? 'ink3' : (tube <= 0 ? 'warn' : 'ink2') });
+    p.bar(0.330, y0 + 0.178, 0.205, 0.0180, fed ? tube / TRICKLE_CAPACITY : 0,
+          { tone: !fed ? 'line' : (tube <= 0 ? 'warn'
+                                 : (tube < TRICKLE_CAPACITY * 0.25 ? 'lamp' : 'phos')),
             track: 'line', outline: 'line2' });
-    p.text(0.330, y0 + 0.116,
-           (dry ? 'EMPTY' : pd.rounds + '/' + CLIP) + '  ·  SPARE ' + pd.spares,
-           { size: 0.0092, tone: dry ? 'warn' : 'ink2', upper: true, tracking: 0.10 });
 
-    /* the exchange latch — a real control, and the only way ammunition moves */
+    /* MAG — the internal magazine. Drawn DIM while the tube is feeding, because
+     * a held reserve is not news; it brightens the moment it starts draining. */
+    cap(p, view, 0.330, y0 + 0.146, 'MAG', 'ink3');
+    p.text(0.535, y0 + 0.146, pd.mag <= 0 ? 'EMPTY' : pd.mag + '/' + CLIP,
+           { size: 0.0092, align: 'right', upper: true, tracking: 0.10,
+             tone: pd.mag <= 0 ? 'warn' : (eating ? 'ink3' : 'ink2') });
+    p.bar(0.330, y0 + 0.120, 0.205, 0.0180, pd.mag / CLIP,
+          { tone: pd.mag <= 0 ? 'warn'
+                : (eating ? 'ink2' : (pd.mag < CLIP * 0.25 ? 'lamp' : 'phos')),
+            track: 'line', outline: 'line2' });
+
+    p.text(0.330, y0 + 0.098, 'SPARE ' + pd.spares,
+           { size: 0.0092, tone: pd.spares > 0 ? 'ink2' : 'warn',
+             upper: true, tracking: 0.10 });
+
+    /* the exchange latch — the only thing that refills the MAGAZINE. It says
+     * nothing about the tube, which the chute fills on its own. */
     const e = EXCH(i);
-    const canExch = free && pd.spares > 0 && pd.rounds < CLIP;
+    const canExch = free && pd.spares > 0 && pd.mag < CLIP;
     const hotE = hoverIs(view, 'C', 'EXCH' + i) && canExch;
     p.frame(e.x, e.y, e.w, e.h, {
       tone: reloading ? 'lamp' : (hotE ? 'lamp' : (canExch ? 'line2' : 'line')),

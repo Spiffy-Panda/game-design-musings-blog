@@ -199,7 +199,10 @@ export function createRegions({ geom, getS, bus }) {
       cursor: 'pointer',
       live: () => {
         const S = getS();
-        return handsFree(S) && S.pds[i].spares > 0 && S.pds[i].rounds < CLIP;
+        /* Gated on the INTERNAL MAGAZINE, never on the tube: the exchange is
+         * the only thing that refills `mag`, and the chute is not loaded by
+         * hand. Mirrors the gate in core/sim/servicing.js startClip. */
+        return handsFree(S) && S.pds[i].spares > 0 && S.pds[i].mag < CLIP;
       },
       onClick: () => { startClip(getS(), i, bus); },
     });

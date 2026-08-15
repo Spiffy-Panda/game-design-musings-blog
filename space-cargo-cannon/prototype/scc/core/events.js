@@ -24,6 +24,16 @@
  * PAYLOADS are plain numbers and strings. Never pass an object the sim owns:
  * the bus outlives the drain, and a held reference to a rock that has since
  * been recycled is a bug that only shows under load.
+ *
+ * A FIELD NAME IS NOT A DEFINITION, and this table is where the definition
+ * lives. Three payload fields were being read at the consumer with a different
+ * meaning than they are written with, all three silently (2026-08-15):
+ * `gun.fire.rounds` as a volley length when it is the clip count remaining,
+ * `rock.killed.value` as a size when it is a credit award, and
+ * `serv.carouselIndex.pd` — a field that does not exist at all, so the reader
+ * took its own fallback every time. None of them threw, none of them logged,
+ * and the first was audible as a permanent drone. If you add a field, say what
+ * it MEANS below, not just what it is called.
  */
 
 /* ── The catalogue ─────────────────────────────────────────────────────────────
@@ -37,7 +47,7 @@
  * run.end              { credits, platesLost, t }       audio, render
  * lane.phase           { from, to, t }                  audio (bed levels)
  *
- * gun.fire             { pd, rounds, bearing, t }       audio, render (lamps)
+ * gun.fire             { pd, rounds, src, bearing, t }  audio, render (lamps)
  * gun.dry              { pd, t }                        audio, render (panel C)
  * gun.reseat           { pd, t }                        audio
  *
@@ -45,17 +55,74 @@
  * rock.diverted        { kind, t }                      audio
  * rock.passed          { kind, t }                      render (ledger)
  *
- * hull.strike          { facet, plates, big, t }        audio, render (jolt)
- * hull.breach          { facet, t }                     audio, render (facet)
- * hull.patched         { facet, t }                     audio, render (facet)
+ * hull.strike          { facet, plates, big, lost, t }  audio, render (jolt + scars)
+ * hull.breach          { facet, lost, t }               audio, render (facet)
+ * hull.patched         { facet, lost, t }               audio, render (facet + scars)
  *
  * serv.clipStart       { pd, t }                        audio, render (mech)
  * serv.patchStart      { facet, t }                     audio, render (mech)
- * serv.trickleFeed     { pd, t }                        audio (a round arrives)
+ * serv.trickleFeed     { pd, t }                        audio (a round joins the tube)
  * serv.carouselIndex   { station, t }                   audio, render (mech)
  *
  * ui.detent            { control, index, t }            audio
  * ──────────────────── ──────────────────────────────── ─────────────────────────
+ *
+ * `lost` on the three hull events is the struck facet's plate counter AFTER the
+ * change, not the delta — `plates` on hull.strike is the delta. It is absolute
+ * on purpose: the view draws one damage scar per lost plate, and a consumer that
+ * accumulated deltas would keep a hole forever the first time an event was
+ * dropped at MAX_QUEUED. An absolute count re-converges on the next event.
+ *
+ * FIELDS WHOSE NAME UNDERSELLS THEM. Each of these has already been misread
+ * once; the note is the fix that outlives the fix.
+ *
+ *   gun.fire.pd          ZERO-BASED index into S.pds. EVEN IS PORT — pd 0 is
+ *                        "PD-1", which is the port gun. The names are 1-based
+ *                        and the payload is not. Same for every other `pd`.
+ *   gun.fire.rounds      what is left in the pool THIS SHOT CAME OUT OF, counted
+ *                        AFTER the shot. One `gun.fire` is emitted PER ROUND
+ *                        FIRED, so it is never a burst length, a rate, or a
+ *                        number of anything about to happen. Read as a volley
+ *                        length it produced 2.67 gun reports per round fired and
+ *                        a continuous drone — the bug that cost this note.
+ *   gun.fire.src         'tube' | 'mag', which pool fed the shot, and therefore
+ *                        which pool `rounds` counts. THE TWO MUST BE READ
+ *                        TOGETHER: `rounds` alone cannot tell a nearly-empty
+ *                        chute from a nearly-empty magazine, and the two mean
+ *                        opposite things to a player.
+ *                        'tube' is S.trickle.resident, the rounds standing in
+ *                        the chute, and it is the gun's FIRST choice; 'mag' is
+ *                        the gun's internal magazine and means the chute was
+ *                        empty, stalled, or pointed at the other gun. Ranges
+ *                        differ with it: `rounds` is 0..TRICKLE_CAPACITY for
+ *                        'tube' and 0..CLIP for 'mag'. A run of 'mag' on a gun
+ *                        the chute is supposedly feeding is the audible form of
+ *                        "you have fallen behind", and is worth a distinct
+ *                        sound.
+ *   serv.trickleFeed.pd  the gun the chute is pointed at. The event means a
+ *                        round has JOINED THE TUBE, which under the two-pool
+ *                        model is the same moment it becomes firable — there is
+ *                        no second hop to the breech to announce. It is emitted
+ *                        at most once per TRICKLE_S = 0.70 s.
+ *   gun.fire.bearing     radians FROM STRAIGHT UP, +ve to starboard, where the
+ *                        gun actually pointed — not atan2's convention. See
+ *                        core/math.js angFromUp.
+ *   rock.killed.value    the CREDIT AWARD for the rock (core/tuning.js KIND:
+ *                        4 small, 30 big), not a size, a count or an index. It
+ *                        is > 1 for every rock the game can spawn, so any test
+ *                        of the form `value > n` for small n is always true.
+ *                        SIZE IS `kind`: 'small' | 'big', the KIND[].id.
+ *   serv.carouselIndex   carries NO `pd`, and must not grow one: there is one
+ *                        drum and both feed routes draw from it. It is `station`
+ *                        — which of CAROUSEL_STATIONS is now at the port.
+ *   ui.detent.index      THE SCALE DEPENDS ON `control`, which is why the two
+ *                        must always be read together. control 'lamp' comes from
+ *                        the dock slider in app/boot.js and is 0..8; controls
+ *                        'ARC0'/'ARC1'/'PRI0'/'PRI1' come from input/regions.js
+ *                        and are 0..DETENTS (16). Only 'lamp' has a consumer
+ *                        that reads the number today (audio/cues.js divides by
+ *                        8); a second reader that ignored `control` would be
+ *                        wrong by 2x on four of the five controls.
  *
  * Two mappings inherited from the soundstage are worth stating, because the
  * name no longer matches the source:

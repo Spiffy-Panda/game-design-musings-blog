@@ -27,20 +27,20 @@ node space-cargo-cannon/prototype/scc/check-contracts.mjs
 | `core/events.js` | `createBus` `EVENTS` | — | The event bus and the catalogue. The catalogue table in its header is the audio layer's requirements document. |
 | `core/sim/state.js` | `createState` | `units` `tuning` `lane` `rng` | State factory. **Data only** — no rules, so a state can be built and inspected without running anything. |
 | `core/sim/field.js` | rock spawn/integrate/despawn, `SHOT_LIFE` `FLOAT_LIFE` `FLOAT_RISE` | `tuning` `math` `events` | Rocks: spawning, motion, the three non-kill exits, pod collision. |
-| `core/sim/guns.js` | `SIDE` `pdLimits` `spreadOf` `setSpread` `priOf` `setPri` `aimPD` `tickCooldowns` `resolveShots` | `tuning` `math` `events` | Arcs, the mirrored knob mapping, targeting, firing, deflection. |
+| `core/sim/guns.js` | `SIDE` `pdLimits` `spreadOf` `setSpread` `priOf` `setPri` `aimPD` `tickCooldowns` `resolveShots` | `tuning` `math` `events` `field` `economy` `servicing` | Arcs, the mirrored knob mapping, targeting, firing, deflection. **Owns the firing order** — tube, then internal magazine, then `gun.dry`. |
 | `core/sim/hull.js` | facet damage, strike location, patching | `units` `tuning` `events` | Eight addressable facets. Restores the damage *location* the game had dropped, which is what sources `hull.breach`. |
-| `core/sim/servicing.js` | `handsFree` `startClip` `startPatch` `tickAction` `setTrickle` `tickTrickle` `trickleFill` `trickleLatency` | `tuning` `events` | Both reload routes: the standing exchange (locks hands) and the seated trickle (does not). |
+| `core/sim/servicing.js` | `handsFree` `startClip` `startPatch` `tickAction` `setTrickle` `tickTrickle` `tubeFeeds` `trickleStalled` `trickleFill` `trickleSustainS` `trickleFillS` | `tuning` `events` `hull` | Both reload routes, and **the two ammunition pools they fill**: the standing exchange refills the gun's internal magazine (`S.pds[k].mag`, drain-only) and the seated trickle fills the tube (`S.trickle.resident`), which is what the gun eats first. `trickleLatency` is gone with the prime gate — there is no cold-start delay to report. |
 | `core/sim/economy.js` | `award` `bill` `net` | `tuning` | Credits and the berth bill. |
 | `core/sim/step.js` | `step(S, dt, bus)` | all of `core/sim/` | **Contract `C.1`.** The single entry point; the stage ordering is commented in-file. |
-| `core/mech/*.js` | `DIMS` `CHANNELS` `PARTS` `pose(phase, opts)` | `units` `math` | **Contract `C.3`, core half.** Dimensions and kinematics, no geometry. `pose()` must be pure in `phase` and write every part every call. |
+| `core/mech/*.js` | `DIMS` `CHANNELS` `PARTS` `pose(phase, opts)` | `units` `math` | **Contract `C.3`, core half.** Dimensions and kinematics, no geometry. `pose()` must be pure in `phase` **and in `opts`**, and write every part every call. `trickle.js` reads `opts.trickle = {pd, resident, capacity}` — a round count cannot ride on a `0..1` phase. |
 | `core/mech/clip.js` | the clip, once | `units` | The three source mechanisms each modelled this same object in a different frame. One model now. |
 
 ## render/ — three.js only
 
 | Module | Exports | Role |
 |---|---|---|
-| `render/adapter.js` | `THREE` (escape hatch) + ~40 named helpers: scene/camera/renderer, material factories, mesh primitives, `applyPose`, `createPicker` | **The seam.** The only file importing three.js. A port replaces this file and rebinds the rest. Reaching for the raw `THREE` export is a signal a named helper is missing. |
-| `render/room.js` | `createRoom(A)` → `{root, hull, grid, facets, lights, mounts, setFacetDamage, …}` | The octagonal hull, seams, grid, the two lights, the eight mounts. Facet handles are addressable so damage can be shown where it happened. |
+| `render/adapter.js` | `THREE` (escape hatch) + ~40 named helpers: scene/camera/renderer, material factories, mesh primitives, `applyPose`, `createPicker`, `createVisibility` | **The seam.** The only file importing three.js. A port replaces this file and rebinds the rest. Reaching for the raw `THREE` export is a signal a named helper is missing. `createVisibility` is a **setup-time** line-of-sight test — never call it from a frame. |
+| `render/room.js` | `createRoom(A)` → `{root, hull, grid, facets, facetList, scarRoot, mounts, facetFrame, chordPlate, setFacetDamage, setFacetScars, placeScars, …}` | The octagonal hull, seams, grid, the two lights, the eight mounts, and **three damage scars per facet** (pre-built, hidden, one revealed per lost plate). Facet handles are addressable so damage can be shown where it happened. `facet i spans SECT[i] → SECT[i+1]` — this was off by one until 2026-08-15; see the corrected block at the top of the file. `placeScars(unobstructed)` is re-run by `app/boot.js` once the scene is whole, because the room cannot see its own furniture. |
 | `render/fixtures.js` | `createFixtures(A, room)` → `{structure, fixtures, handles, setDimmer, setPdLamp, setMugG}` | Chair, desk, rack, plant, restraints, deck kit, PD lamp bar. |
 | `render/panels/host.js` | `createPanelHost` `PANELS` `PANEL_THEME` `cap` `signedDeg` `hoverIs` `draggingIs` `BV_HZ` | Canvas → texture, and the **two-tier dirty scheduler**. Texture upload bandwidth is the performance regime here, not triangles — the measurements are in-file. |
 | `render/panels/draw-*.js` | one draw function each; `draw-c` also exports `KNOB` `EXCH` `BLOCK_Y`, `draw-a` exports `PATCH_BTN` | The nine instrument faces. The exported geometry is what `input/regions.js` derives its hit regions from, so a control and its hitbox cannot drift apart. |
@@ -52,7 +52,7 @@ node space-cargo-cannon/prototype/scc/check-contracts.mjs
 | Module | Exports | Role |
 |---|---|---|
 | `audio/voices.js` | `createVoices` `noiseBuffers` `makeNodeKit` `RNG` | The synthesis primitives. Knows nothing about the game — a voice takes a time and parameters. |
-| `audio/stage.js` | `createStage` `startStage` `getStage` | Master chain, generated convolver IR, the can-body resonator bus, nine panner spots, listener. **No context exists until `start()`** — browsers block one created at load. |
+| `audio/stage.js` | `createStage` `startStage` `getStage` | Master chain, generated convolver IR, the can-body resonator bus, **seventeen** panner spots (nine fixed furniture positions + one per hull facet, computed from `SECT`), listener. **No context exists until `start()`** — browsers block one created at load. |
 | `audio/bed.js` | `createBed` `PUMP_LEAD` | The eight ambient layers, each indexed by lane phase. |
 | `audio/cues.js` | `createAudio` `CUES` `SILENT_EVENTS` `selfTest` | **The only file that knows both the event catalogue and the voices.** Maps one to the other. Schedules against each event's own `t` with a 50 ms lead. |
 

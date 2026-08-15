@@ -41,7 +41,7 @@ import { createState } from '../core/sim/state.js';
 import { step } from '../core/sim/step.js';
 import { setTrickle } from '../core/sim/servicing.js';
 import { seedFromTime } from '../core/rng.js';
-import { FIXED_DT, MAX_FRAME_DT } from '../core/tuning.js';
+import { FIXED_DT, MAX_FRAME_DT, TRICKLE_CAPACITY } from '../core/tuning.js';
 import { intensity, TRANSIT_S } from '../core/lane.js';
 import { CAMERA, EYE } from '../core/units.js';
 
@@ -82,6 +82,42 @@ export async function boot({ stage }) {
     view: { caps: true, lampLvl: 0.62, hover: null, gesture: null },
   });
 
+  /* ── The simulation ────────────────────────────────────────────────────────
+   * BUILT BEFORE THE MECHANISMS, and that ordering is load-bearing now: the
+   * mechanism opts carry live ammunition state (see mechOpts below), so a
+   * mechanism cannot be built before there is a state to read it from. It used
+   * to be constructed after them, when opts was the constant `{gravity}`. */
+  const bus = createBus();
+  const seed = seedFromTime(Date.now());
+  let S = createState({ seed });
+  console.info(`[boot] transit seed ${seed} — reproduce with createState({ seed: ${seed} })`);
+
+  /* The seated feed defaults ON and pointed at PD-1. It is the mechanism the
+   * whole servicing line exists to justify, and starting it off would hide it
+   * behind a control the player has not been told about yet. */
+  setTrickle(S, true, 0);
+
+  /* ── The C.3 opts record ───────────────────────────────────────────────────
+   * `gravity` is the room-wide answer three of the four mechanisms branch on.
+   * `trickle` is the trickle's non-phase input: a COUNT cannot cross as a phase
+   * (C.3 fixes every phase at 0..1), and opts is the contract's pass-through, so
+   * the tube's fill rides here. Built fresh per call from S — mechanisms are
+   * handed values, never the state object, so a pose() cannot reach into the
+   * simulation.
+   *
+   * IT IS USED IN TWO PLACES and both need the fill: the build call below and
+   * the per-frame applyPose in the loop. Two hard-coded `{gravity:'thrust'}`
+   * literals used to sit in those two spots and they are one function now, so
+   * they cannot drift apart. */
+  const mechOpts = () => ({
+    gravity: 'thrust',
+    trickle: {
+      pd: S.trickle.on ? S.trickle.pd : -1,
+      resident: S.trickle.resident,
+      capacity: TRICKLE_CAPACITY,
+    },
+  });
+
   /* ── The mechanisms ────────────────────────────────────────────────────────
    * Loaded with PER-MECHANISM error isolation. A mechanism that fails to import
    * or throws while building must not take the room down with it — the room is
@@ -94,7 +130,7 @@ export async function boot({ stage }) {
     try {
       const core = await import(`../core/mech/${id}.js`);
       const view = await import(`../render/mech/${id}.js`);
-      const built = view.build(A, { gravity: 'thrust' });
+      const built = view.build(A, mechOpts());
       A.add(room.root, built.root);
       mechs.push({ id, core, built });
     } catch (e) {
@@ -107,16 +143,35 @@ export async function boot({ stage }) {
       mechFailed.map((f) => `${f.id} (${f.message})`).join('; '));
   }
 
-  /* ── The simulation ────────────────────────────────────────────────────── */
-  const bus = createBus();
-  const seed = seedFromTime(Date.now());
-  let S = createState({ seed });
-  console.info(`[boot] transit seed ${seed} — reproduce with createState({ seed: ${seed} })`);
-
-  /* The seated feed defaults ON and pointed at PD-1. It is the mechanism the
-   * whole servicing line exists to justify, and starting it off would hide it
-   * behind a control the player has not been told about yet. */
-  setTrickle(S, true, 0);
+  /* ── Place the hull damage scars, now that there is a room to occlude them ──
+   * render/room.js builds the scars but is constructed FIRST, before the
+   * fixtures, the nine panels and the four mechanisms — so it cannot know what
+   * stands in front of a facet. This is the one moment the scene is whole and
+   * nothing is moving, so it is where the line-of-sight sweep runs.
+   *
+   * It matters: the port and starboard walls each carry a 1.90 x 1.10 panel that
+   * covers the entire wall chord from z -1.00 to +0.90, and a fixed slot table
+   * put every scar on those two facets behind one. Two of the seven facets a
+   * rock can reach had damage geometry that could never be seen.
+   *
+   * ONCE, AT BOOT. A few hundred raycasts against the whole scene; it must not
+   * move into the frame loop. The report is logged rather than swallowed,
+   * because "the room hid your damage" is exactly the kind of thing that is
+   * invisible until someone goes looking for it. */
+  {
+    const seen = room.placeScars(A.createVisibility(scene, EYE, room.scarRoot));
+    const blind = Object.entries(seen).filter(([, n]) => n === 0).map(([id]) => id);
+    console.info('[boot] hull scars visible from the seated eye:',
+      Object.entries(seen).map(([id, n]) => `${id}:${n}`).join(' '));
+    /* H1 in this list is expected and not a fault: the deck is under the
+     * walkway, the desk and the deck kit, and core/sim/hull.js cannot direct a
+     * strike there anyway. Any OTHER facet appearing here is damage the player
+     * will never see. */
+    if (blind.length) {
+      console.warn('[boot] no clear line of sight to any scar slot on:', blind.join(', '),
+        '(H1, the deck, is expected — it is furnished over and unreachable by a strike)');
+    }
+  }
 
   /* ── Audio ─────────────────────────────────────────────────────────────────
    * Constructed now, silent until a gesture. No AudioContext exists until
@@ -167,6 +222,11 @@ export async function boot({ stage }) {
     setTrickle(S, true, 0);
     bus.setMuted(false);
     audio.resync(S.t);
+    /* The hull is state the view accumulated from events, and the events for
+     * the discarded run were just muted away — so it has to be reset by hand or
+     * last run's holes stay in this run's hull. */
+    room.setHullDamage(null);
+    room.setHullScars(null);
     host.redrawAll(S);
   };
   $('bAudio').onclick = async () => {
@@ -208,9 +268,27 @@ export async function boot({ stage }) {
    * Audio subscribes itself inside createAudio. These are the render-side
    * reactions: things that flash, shake or recolour. */
   bus.on('gun.fire', ({ pd }) => fixtures.setPdLamp(pd, true));
-  bus.on('hull.strike', ({ facet }) => room.setFacetDamage(facet, 'holed'));
-  bus.on('hull.breach', ({ facet }) => room.setFacetDamage(facet, 'breach'));
-  bus.on('hull.patched', ({ facet }) => room.setFacetDamage(facet, 'sound'));
+
+  /* The tint is the whole-facet wash render/room.js deliberately keeps quiet;
+   * the scars are the geometry that actually shows you where the hole is. Both
+   * take the SAME `lost` count off the payload, so the two channels cannot
+   * disagree about a facet.
+   *
+   * `hull.patched` no longer paints 'sound' unconditionally — it used to, which
+   * meant patching one plate off a facet that had three left told the room the
+   * facet was intact. It is only sound when the counter reaches zero. */
+  bus.on('hull.strike', ({ facet, lost }) => {
+    room.setFacetDamage(facet, 'holed');
+    room.setFacetScars(facet, lost);
+  });
+  bus.on('hull.breach', ({ facet, lost }) => {
+    room.setFacetDamage(facet, 'breach');
+    room.setFacetScars(facet, lost);
+  });
+  bus.on('hull.patched', ({ facet, lost }) => {
+    room.setFacetDamage(facet, lost > 0 ? 'holed' : 'sound');
+    room.setFacetScars(facet, lost);
+  });
 
   /* ── The loop (C.4) ────────────────────────────────────────────────────── */
   const ovClock = $('ovClock'), ovStats = $('ovStats');
@@ -234,7 +312,7 @@ export async function boot({ stage }) {
     /* View follows state. */
     for (const m of mechs) {
       try {
-        m.built.applyPose(m.core.pose(phasesFor(m.id, m.core, S, S.t), { gravity: 'thrust' }));
+        m.built.applyPose(m.core.pose(phasesFor(m.id, m.core, S, S.t), mechOpts()));
       } catch (e) {
         console.error(`[boot] pose failed for '${m.id}', disabling it`, e);
         m.built.applyPose = () => {};

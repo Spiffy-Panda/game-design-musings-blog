@@ -152,7 +152,22 @@ export function pose(phase, opts) { ... }         // -> { partId: Transform }
 ```
 
 where `phase` is `{ channelName: number }` with each value in `0..1`, `opts` is
-`{ gravity: 'thrust' | 'micro-g' }`, and a `Transform` is:
+the pass-through for everything that is **not** a phase, and a `Transform` is:
+
+| `opts` key | value | who reads it |
+|---|---|---|
+| `gravity` | `'thrust' \| 'micro-g'` | breech, carousel, welder |
+| `trickle` | `{ pd, resident, capacity }` | trickle |
+
+**`opts` is where a non-phase input goes, and that is deliberate.** Every `phase`
+value is fixed at `0..1`, so **a count cannot cross as a phase** — the trickle's
+`resident` (how many rounds are standing in the chute) is a count, and it decides
+which rounds are drawn and which are hidden. `app/boot.js` builds the record from
+`S` once per frame and passes values, never the state object: a `pose()` must not
+be able to reach into the simulation. Adding a key here is the sanctioned way to
+give a mechanism an input; adding a fifth contract is not.
+
+`pose()` must be pure in `opts` exactly as it is in `phase`.
 
 ```js
 { pos: [x, y, z], rot: [x, y, z], scale: [x, y, z], visible: true }

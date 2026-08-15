@@ -22,6 +22,7 @@ import { clamp, clamp01, dAng, angFromUp, hypot } from '../math.js';
 import { EVENTS } from '../events.js';
 import { massOf, burst } from './field.js';
 import { award } from './economy.js';
+import { tubeFeeds } from './servicing.js';
 
 /* Muzzle flash dwell. Cosmetic; the renderer reads S.pds[i].flash directly.
  * DELIBERATELY NOT IN tuning.js: it decides how long a lamp stays lit and
@@ -93,6 +94,22 @@ function acquire(S, pd) {
 /* THE SHOT — discrete, on a cycle. A PD with a rock in its wedge fires when its
  * cycle is ready: the rock loses 1 HP and takes an impulse, the cycle resets.
  *
+ * ── WHERE THE ROUND COMES FROM (_AM.3) ──────────────────────────────────────
+ *   1  THE TUBE, if the chute is engaged on this gun and has anything standing
+ *      in it. `S.trickle.resident` is not a buffer waiting to be transferred
+ *      anywhere — it IS this gun's ready ammunition, and firing shortens the
+ *      column you can see through the chute wall.
+ *   2  THE INTERNAL MAGAZINE, `pd.mag`, otherwise. Drain-only: nothing refills
+ *      it except a standing exchange.
+ *   3  `gun.dry` if neither has a round.
+ *
+ * The order is the design and not an optimisation. A gun with a well-fed chute
+ * never touches its magazine, so the reserve sits untouched all transit; a gun
+ * whose chute is starved eats the reserve quietly, and the player's only warning
+ * is the two numbers on panel C diverging. Reversing the order would drain the
+ * reserve first and make the chute a top-up again, which is the model this
+ * replaced.
+ *
  * WHY THE DRY CHECK MOVED. The source skipped the whole PD when `rounds <= 0`,
  * before it had looked for a target, so an empty gun was silent in a way
  * indistinguishable from an idle one. Here the target is acquired first and an
@@ -111,19 +128,21 @@ export function resolveShots(S, bus) {
     const target = acquire(S, pd);
     if (!target) continue;
 
-    if (pd.rounds <= 0) {
+    const fromTube = tubeFeeds(S, i);
+    if (!fromTube && pd.mag <= 0) {
       pd.cool = CYCLE;
       bus.emit(EVENTS.GUN_DRY, { pd: i, t: S.t });
       continue;
     }
-    fire(S, i, pd, target, bus);
+    fire(S, i, pd, target, fromTube, bus);
   }
 }
 
-function fire(S, i, pd, target, bus) {
+function fire(S, i, pd, target, fromTube, bus) {
   pd.cool = CYCLE;
   pd.flash = FLASH_S;
-  pd.rounds--;
+  /* ONE pool is decremented per shot, never both. */
+  if (fromTube) S.trickle.resident--; else pd.mag--;
   target.hp -= 1;
   target.lit = 1;
 
@@ -146,7 +165,19 @@ function fire(S, i, pd, target, bus) {
   S.shots.push({ x: target.x, y: target.y, t: 0 });
   bus.emit(EVENTS.GUN_FIRE, {
     pd: i,
-    rounds: pd.rounds,                        // remaining AFTER this shot
+    /* `rounds` IS DELIBERATELY UNCHANGED IN NAME AND IN KIND: it is still "how
+     * many are left after this shot", now read off whichever of the two pools
+     * actually fed the shot. `src` is the new field that says which one, and it
+     * is the field to branch on — a consumer that wants the magazine reserve
+     * must read `rounds` only when `src === 'mag'`. It is ALSO pool-relative in
+     * its RANGE — 0..TRICKLE_CAPACITY for 'tube', 0..CLIP for 'mag' — so it
+     * cannot be compared across sources without reading `src` first.
+     *
+     * RESOLVED at integration: audio/cues.js used to read this as an impact
+     * count capped at three, and played that many reports per shot. It no
+     * longer reads it at all — one fired round is one report. */
+    rounds: fromTube ? S.trickle.resident : pd.mag,   // remaining AFTER this shot
+    src: fromTube ? 'tube' : 'mag',           // which pool it came out of
     bearing: angTo(target.x, target.y),       // where it actually pointed
     t: S.t,
   });

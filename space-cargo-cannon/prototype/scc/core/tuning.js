@@ -124,22 +124,38 @@ export const V_MAX = 0.70;       // speed clamp, so nothing tunnels
 export const HULL_PLATES = 12;
 export const PATCH_S = 4.0, PATCHES = 4;
 
-/* ══ AMMUNITION ══════════════════════════════════════════════════════════════
- * One round per discharge. Exchanging is a manual action: EXCHANGE_S seconds
- * during which that PD is down AND both consoles are out of reach, because it
- * is the same pair of hands.
+/* ══ AMMUNITION — TWO POOLS ══════════════════════════════════════════════════
+ * One round per discharge, drawn from the TUBE if the chute is on this gun and
+ * has anything in it, otherwise from the gun's INTERNAL MAGAZINE. The order is
+ * core/sim/guns.js resolveShots and the model is core/sim/servicing.js's header.
+ *
+ * CLIP is the internal magazine's size and also the number of rounds a spare
+ * clip carries — one number because they are the same object, a clip, either
+ * seated in the gun or broken into the chute. Exchanging is a manual action:
+ * EXCHANGE_S seconds during which that PD is down AND both consoles are out of
+ * reach, because it is the same pair of hands. IT IS THE ONLY THING THAT REFILLS
+ * THE MAGAZINE — nothing tops it up during a fight.
  *
  * MEASURED: a PD fires ~383 rounds over a 180 s transit. 60 rounds is ~6.4
  * exchanges per PD per transit. 7 clips = 420 rounds against ~383 fired, so a
- * hard transit very nearly empties the locker without guaranteeing it.
+ * hard transit very nearly empties the locker without guaranteeing it. That
+ * figure is for a gun with NO chute; the fed gun spends far less of the locker
+ * on exchanges and more of it through the chute, and the two guns' demands are
+ * now deliberately different.
  */
 export const CLIP = 60, EXCHANGE_S = 2.4, SPARES = 6;
 
 /* The seated feed route, from the servicing bench. Feeds one round every
  * TRICKLE_S against the gun's CYCLE of 0.42 — slower than firing, which is the
- * trade: you stay on the knobs but you never quite keep up. */
+ * trade: you stay on the knobs but you never quite keep up.
+ *
+ * TRICKLE_CAPACITY is now the depth of the READY AMMUNITION the chute holds,
+ * not a delay line to be primed: it is how long the fed gun can fire before it
+ * starts eating its magazine — 44 rounds is 44 x CYCLE = 18.5 s of continuous
+ * fire, or (44 / (1/CYCLE - 1/TRICKLE_S)) = 65.0 s of sustained fire once the
+ * chute's own 1.43 rounds/s is netted off. */
 export const TRICKLE_S = 0.70;
-export const TRICKLE_CAPACITY = 44;   // rounds resident in the chute when primed
+export const TRICKLE_CAPACITY = 44;   // rounds standing in the chute when full
 
 /* ══ ECONOMY ═════════════════════════════════════════════════════════════════
  * PLATE_PRICE is measured, not chosen to look right.

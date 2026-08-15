@@ -99,13 +99,19 @@ export function worstFacet(S) {
  */
 export function strike(S, dx, halfWidth, plates, big, bus) {
   const id = facetForOffset(dx, halfWidth);
+  const f = facetOf(S, id);
   const already = isHoled(S, id);
 
-  facetOf(S, id).lost += plates;
+  f.lost += plates;
   S.platesLost += plates;
 
-  bus.emit(EVENTS.HULL_STRIKE, { facet: id, plates, big, t: S.t });
-  if (already) bus.emit(EVENTS.HULL_BREACH, { facet: id, t: S.t });
+  /* `lost` is the facet's counter AFTER this strike, not the delta — `plates`
+   * already carries the delta. The view needs the absolute, because it draws
+   * one scar per lost plate and a SET converges where an increment drifts: the
+   * bus drops events above its ceiling (core/events.js MAX_QUEUED) and an
+   * increment that never arrived is a hole the hull keeps forever. */
+  bus.emit(EVENTS.HULL_STRIKE, { facet: id, plates, big, lost: f.lost, t: S.t });
+  if (already) bus.emit(EVENTS.HULL_BREACH, { facet: id, lost: f.lost, t: S.t });
   return id;
 }
 
@@ -118,6 +124,6 @@ export function patch(S, id, bus) {
   f.lost -= 1;
   S.platesLost -= 1;
   S.patches -= 1;
-  bus.emit(EVENTS.HULL_PATCHED, { facet: id, t: S.t });
+  bus.emit(EVENTS.HULL_PATCHED, { facet: id, lost: f.lost, t: S.t });
   return true;
 }

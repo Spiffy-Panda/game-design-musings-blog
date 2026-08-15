@@ -30,8 +30,19 @@
  * this file knowing.
  */
 
-import { EXCHANGE_S, PATCH_S, TRICKLE_S, CAROUSEL_INDEX_S } from '../core/tuning.js';
+import { EXCHANGE_S, PATCH_S, TRICKLE_S, CAROUSEL_INDEX_S, CLIP } from '../core/tuning.js';
 import { clamp01 } from '../core/math.js';
+import { trickleStalled } from '../core/sim/servicing.js';
+
+/* A channel's own declared duration, from the mechanism's CHANNELS (C.3), with
+ * a fallback so a mechanism that drops a channel cannot divide by undefined.
+ * Read rather than restated: a duration that lives in two files is a duration
+ * that will disagree with itself, and the driver is the file that would keep
+ * the stale copy. */
+const durOf = (def, name, fallback) => {
+  const ch = (def && Array.isArray(def.CHANNELS)) ? def.CHANNELS.find((c) => c.name === name) : null;
+  return (ch && ch.dur > 0) ? ch.dur : fallback;
+};
 
 /* A phase in 0..1 for a countdown action. `act.t` counts DOWN to zero from
  * `act.total`, so progress is the complement. Guarded against total 0, which
@@ -55,6 +66,16 @@ function breechPhases(S, t) {
    *   eject  the spent clip leaving. Only meaningful during an exchange, so it
    *          is driven off the same progress rather than free-running — a
    *          breech idly ejecting nothing is worse than a still one.
+   *
+   * ⚠ FLAGGED, NOT FIXED — BOTH HEADS MOVE TOGETHER. core/mech/breech.js poses
+   * `pd1.*` and `pd2.*` from this one pair of channels (its PARTS are HEADS
+   * crossed with HEAD_PARTS, and pose() writes both from the same phase), so
+   * exchanging PD-1's clip also opens PD-2's breech. `S.act.k` says which gun it
+   * is and this file knows it; there is simply no channel to put it on. Fixing
+   * it is a C.3 change to the mechanism — either per-head channels, or a head
+   * selector in `opts` — and belongs in core/mech/breech.js, not here. It is a
+   * matched-pair bench artefact: on the bench both heads were meant to
+   * demonstrate the same motion at once.
    */
   const act = S.act && S.act.kind === 'clip' ? S.act : null;
   const u = progressOf(act);
@@ -78,35 +99,104 @@ function carouselPhases(S, t) {
   const act = S.act && S.act.kind === 'clip' ? S.act : null;
   /* An exchange takes EXCHANGE_S; the index takes CAROUSEL_INDEX_S and happens
    * at the START of it, because the clip has to be presented before it can be
-   * carried to the breech. */
-  const elapsed = act ? act.total - act.t : Infinity;
+   * carried to the breech.
+   *
+   * REST IS 0, AND IT USED TO BE 1. `elapsed` fell back to Infinity when there
+   * was no exchange, so the idle phase was clamp01(Infinity / CAROUSEL_INDEX_S)
+   * = 1 — the END of the cycle, held indefinitely. The drum's own `index`
+   * channel survives that (60 degrees on a six-fold drum is the same picture,
+   * which is probably why nobody caught it), but `load` does not: at load = 1
+   * core/mech/carousel.js poses st0.clip at x 0.44000 instead of 0.28000 and
+   * shows clipSpent instead of clipFull. So the drum spent the entire run —
+   * every second the player was not mid-exchange — with A SPENT CLIP STANDING
+   * 160 mm OUT OF THE PRESENTATION PORT, and snapped it back in the instant an
+   * exchange began. Held poses read as animation loops, because the eye cannot
+   * tell a mechanism frozen mid-stroke from one about to move.
+   *
+   * At rest the drum should be what a loaded magazine is: stepped home, a full
+   * clip seated at the port, waiting. That is phase 0. Verified part by part in
+   * utils/js/scc_mech_rest_pose.mjs.
+   *
+   * KNOWN REMAINING ARTEFACT, and it is NOT in this file: carousel.js's
+   * `outSlide` is monotonic in `load` and never retracts, so from load 0.62
+   * (P_BACK1, where the spent clip has been pushed back into the station) to
+   * load 1 the station's clip is still drawn at the fully-withdrawn radius. The
+   * exchange runs 2.4 s and the cycle 1.333 s, so that pose is now on screen for
+   * the last ~1.07 s of every exchange. Fixing it means making that one term a
+   * bump() rather than a smoother() in core/mech/carousel.js — a mechanism
+   * change, deliberately not made from here. */
+  const elapsed = act ? act.total - act.t : 0;
   const u = clamp01(elapsed / CAROUSEL_INDEX_S);
   return { index: u, load: u };
 }
 
-function tricklePhases(S, t) {
+function tricklePhases(S, t, def) {
   /* The seated feed route. Unlike the other three this one is genuinely
    * continuous — it runs whenever the chute is engaged — so its channels are
    * free-running, but only WHILE ENGAGED. A trickle animating with the feed off
    * would say the gun is being fed when it is not.
    *
-   *   insert  a clip being broken into the chute head. Driven off the sim's
-   *           own feed timer so a round visibly enters as one arrives.
-   *   feed    the column advancing.
-   *   meter   the metering sprockets.
+   *   insert  a clip being broken into the chute head. ONE-SHOT (loop:false,
+   *           1.4 s in core/mech/trickle.js), and it is a whole CLIP going in.
+   *   feed    the column advancing. Loops, once per round.
+   *   meter   the metering sprockets. Loops, one tooth per round.
    */
   const tr = S.trickle;
   if (!tr || !tr.on) return { insert: 0, feed: 0, meter: 0 };
 
   /* feedT counts DOWN to the next advance, so the phase is its complement
    * across one TRICKLE_S interval. This makes the sprockets turn in step with
-   * the rounds actually being delivered rather than merely near them. */
-  const u = clamp01(1 - tr.feedT / TRICKLE_S);
-  return {
-    insert: tr.loose > 0 ? u : 0,
-    feed: u,
-    meter: u,
-  };
+   * the rounds actually being delivered rather than merely near them.
+   *
+   * A STALLED COLUMN RESTS AT 0, NOT AT 1. core/sim/servicing.js tickTrickle
+   * parks `feedT` at exactly zero when an advance fails — locker dry, or the
+   * COLUMN itself full at TRICKLE_CAPACITY (that second gate used to be "the
+   * breech is full at CLIP"; under the two-pool model the chute no longer feeds
+   * the breech at all, so the back-pressure is the column's own depth) — so it
+   * can retest cheaply each step. The test is `trickleStalled(S)`, exported by
+   * servicing.js — the sim owns what "stalled" means and this reads it rather
+   * than keeping a second copy of the two stall rules. Read
+   * straight, `feedT` parks the phase at 1: the END of the stroke, held. For
+   * `feed` and `meter` that is nearly harmless (the column and the sprockets
+   * are periodic and a full stroke lands back on itself), but the chute is
+   * push-fed and a stalled chute has NOT moved, so resting it at the far end of
+   * a stroke it did not take is a lie in the direction of "still working". It
+   * matters most on the primed-and-waiting case, which is the steady state the
+   * whole mechanism was designed for. */
+  const u = trickleStalled(S) ? 0 : clamp01(1 - tr.feedT / TRICKLE_S);
+
+  /* THE CLIP GOING IN — a one-shot per CLIP, not a wiggle per round.
+   *
+   * This was `tr.loose > 0 ? u : 0`, which is the same class of mistake as
+   * gun.fire's `rounds`: at the sim `tr.loose > 0` means "the clip that is
+   * ALREADY in the port still has rounds left in it", and it was being read as
+   * "a clip is going in right now". So the 1.4 s one-shot of a whole clip being
+   * lifted off the rack and pushed home was retriggered on 59 of every 60 round
+   * advances — once every 0.70 s, forever. That is a loop, and it is the loop
+   * that is most visible from the chair.
+   *
+   * What it should be: the clip appears at the port over the insert channel's
+   * own duration when a clip is drawn, then STAYS (the channel is loop:false
+   * and clamps at 1 — a clip resident in the port is the steady state), and
+   * disappears when its last round leaves. Time since the draw comes out of the
+   * ammo model exactly: servicing.js advance() sets `loose = CLIP` then
+   * immediately decrements it and refills feedT, so
+   *     elapsed = (CLIP - loose) * TRICKLE_S - feedT
+   * is 0 on the advance that drew the clip and grows by TRICKLE_S per round.
+   *
+   * ⚠ SEAM — THIS READS THE AMMO MODEL. `tr.loose`, `CLIP` and the "a draw
+   * refills loose to a whole CLIP" rule are all core/sim/servicing.js's, and
+   * that file is being reworked. If `loose` stops being clip-quantised this
+   * expression stops firing and the fly clip silently never appears — a
+   * disappearance, not an error. The honest fix at that point is for the sim to
+   * carry the thing this is reconstructing: a "seconds since the last clip was
+   * drawn into the chute" timer, which is one field and removes the guesswork.
+   * Do not extend the reconstruction; replace it. */
+  const insertS = durOf(def, 'insert', 1.4);
+  const sinceDraw = (CLIP - tr.loose) * TRICKLE_S - tr.feedT;
+  const insert = tr.loose > 0 ? clamp01(sinceDraw / insertS) : 0;
+
+  return { insert, feed: u, meter: u };
 }
 
 function welderPhases(S, t) {
@@ -146,7 +236,9 @@ const COMPUTE = {
  */
 export function phasesFor(id, def, S, t) {
   const declared = Array.isArray(def?.CHANNELS) ? def.CHANNELS : [];
-  const wanted = COMPUTE[id] ? COMPUTE[id](S, t) : {};
+  /* `def` is passed through so a compute function can read a channel's own
+   * declared duration instead of keeping a second copy of it (see durOf). */
+  const wanted = COMPUTE[id] ? COMPUTE[id](S, t, def) : {};
   const out = {};
   for (const ch of declared) {
     const v = wanted[ch.name];

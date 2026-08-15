@@ -1,5 +1,5 @@
 /* audio/stage.js — the context lifecycle, the master chain, the can body, and
- * the nine panner positions.
+ * the seventeen panner positions.
  *
  * LAYER: audio. This is the only file that constructs an AudioContext
  * (ARCHITECTURE.md L.5). It imports core/units.js for room coordinates and
@@ -9,7 +9,7 @@
  * WHAT IS IN HERE, and why each piece sits where it does:
  *
  *   dry ──────────────────────────────────┐
- *   spots (9 panners) ─► dry + wetIn      ├─► masterG ─► compressor ─► analyser ─► out
+ *   spots (17 panners) ─► dry + wetIn     ├─► masterG ─► compressor ─► analyser ─► out
  *   bodyOut ──────────► dry + wetIn ──► convolver ──► wet ─┘
  *
  * · THE CONVOLVER IR IS GENERATED, not loaded. The room is 2.4 x 3.1 x 2.0 m of
@@ -31,7 +31,9 @@
  */
 
 import { RNG, noiseBuffers, makeNodeKit, createVoices } from './voices.js';
-import { W, L, H, BREECH_AXIS_X, BREECH_FACE_Y, BREECH_AXIS_Z } from '../core/units.js';
+import {
+  W, L, H, SECT, FACET_IDS, BREECH_AXIS_X, BREECH_FACE_Y, BREECH_AXIS_Z,
+} from '../core/units.js';
 
 /* ── The cabin impulse response ──────────────────────────────────────────────
  * 200 ms, stereo, two parts:
@@ -70,10 +72,80 @@ function satCurve(k) {
   return c;
 }
 
-/* ── The nine spots ──────────────────────────────────────────────────────────
+/* ── THE EIGHT FACET SPOTS ───────────────────────────────────────────────────
+ * One panner per hull facet, at the facet's own chord, derived from SECT and
+ * FACET_IDS — the same two constants render/room.js builds the facet meshes
+ * from (R.8: nothing redeclares a room constant, and deriving the audio spot
+ * from the geometry's own source is the point).
+ *
+ * ⚠ THIS REVERSES A DECISION. cues.js used to fold all eight facets onto three
+ * of the spots below and said so: "eight more panners to localise an event that
+ * also shakes the whole can is not a trade worth making." Panda asked for the
+ * damage sound to be genuinely 3-D anchored, so the trade was re-taken and went
+ * the other way. It is an overturned decision, not an oversight — the old
+ * reasoning is preserved at facetSpot() in cues.js with the reversal noted.
+ *
+ * WHY FIXED PANNERS RATHER THAN A MOVING ONE. Three shapes were possible:
+ *   · a transient panner per strike — a PannerNode built and thrown away inside
+ *     an event handler, which is allocation churn in the one code path that
+ *     already fires during the busiest frames in the game;
+ *   · ONE shared "damage" panner moved to the facet before each cue — cheapest,
+ *     and wrong twice. Setting `.value` applies at the current time, not at the
+ *     cue's scheduled time, so two strikes in the same drain batch would both
+ *     come from the second facet; and automating position with setValueAtTime
+ *     instead drags the previous strike's 0.30 s thump and the breach's 3 s
+ *     hiss along with it as they ring down;
+ *   · eight fixed panners — chosen.
+ * The CPU argument the old comment made is about HRTF, and these are
+ * `equalpower`: a couple of gain multiplies per sample per source, no
+ * convolution, no per-frame JS. Against the convolver and eight ambient layers
+ * already in this graph, eight more equalpower panners do not show up. What
+ * they buy is that the spots stay DATA — PORTING.md P.6's claim that the table
+ * moves to AudioStreamPlayer3D nodes unchanged survives, and it would not
+ * survive a panner whose position is automated on the sample clock.
+ *
+ * INSET, so the source is not welded to the wall: 0.18 m along the facet's
+ * inward normal. The listener sits ~1.1 m from a wall spot and 0.75 m from the
+ * ceiling one; at refDistance 0.7 that is louder than the aft bulkhead the
+ * strike used to arrive at (~1.80 m), which is the trim below.
+ *
+ * Z = 0 IS THE HONEST ANSWER, not a placeholder. core/sim/hull.js is explicit
+ * that a strike carries exactly one positional fact — lateral offset — and no
+ * fore-aft information at all, so the spot sits at the facet's mid-length,
+ * which is also where render/room.js's three damage scars average out.
+ */
+const FACET_INSET = 0.18;
+
+/* Level trim on the facet spots. DERIVED, not dialled: the strike cue used to
+ * land at `aft` (0.00, 1.05, +1.45), 1.80 m from the seated eye — inverse
+ * rolloff 1.1 at refDistance 0.7 puts that at 0.37 of unity. The eight facet
+ * spots sit 0.75-1.15 m out, averaging about 0.70. 0.37 / 0.70 = 0.53, so the
+ * cue keeps roughly the loudness it had while the DIFFERENCES between facets
+ * become real. Round up slightly: a hull strike may be the loudest thing in the
+ * room and the limiter is there for exactly that. */
+const FACET_TRIM = 0.55;
+
+function facetSpotTable() {
+  const t = {};
+  FACET_IDS.forEach((id, i) => {
+    const a = SECT[i], b = SECT[(i + 1) % 8];        // facet i spans SECT[i] -> SECT[i+1]
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len, ny = dx / len;             // CCW outline: left normal is inward
+    t['facet' + id] = [
+      (a[0] + b[0]) / 2 + nx * FACET_INSET,
+      (a[1] + b[1]) / 2 + ny * FACET_INSET,
+      0,
+    ];
+  });
+  return t;
+}
+
+/* ── The nine fixed spots ────────────────────────────────────────────────────
  * Room coordinates in metres, +x starboard, +y up, +z aft (core/units.js).
  * These are DATA — a table of world positions — which is why PORTING.md P.6 can
- * claim they move to nine AudioStreamPlayer3D nodes unchanged.
+ * claim they move to AudioStreamPlayer3D nodes unchanged. The eight facet spots
+ * above join them; seventeen panners in total.
  *
  * Anything with an anchor in core/units.js derives from it (R.8: nothing
  * redeclares a room constant). The rest are the soundstage's measured positions
@@ -183,7 +255,7 @@ export function createStage(ctx) {
   }
 
   /* ── Spatial sources ───────────────────────────────────────────────────────
-   * equalpower by default, not HRTF: nine HRTF panners cost real CPU next to a
+   * equalpower by default, not HRTF: seventeen HRTF panners cost real CPU next to a
    * three.js scene, and the room is a 2.4 m box where interaural time is worth
    * less than distance rolloff. setPanningModel() flips all nine for anyone who
    * wants to hear the difference.
@@ -197,7 +269,7 @@ export function createStage(ctx) {
    * place and a voice never has to know it is being panned at all.
    */
   const panners = [];
-  function spk(x, y, z) {
+  function spk(x, y, z, trim = 1) {
     const p = ctx.createPanner();
     p.panningModel = 'equalpower'; p.distanceModel = 'inverse';
     p.refDistance = 0.7; p.rolloffFactor = 1.1; p.maxDistance = 12;
@@ -206,11 +278,14 @@ export function createStage(ctx) {
     if (p.positionX) { p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z; }
     else p.setPosition(x, y, z);
     p.connect(dry); p.connect(wetIn); panners.push(p);
-    const inG = G(1); inG.connect(p);
+    const inG = G(trim); inG.connect(p);
     return { in: inG, p, pos: [x, y, z] };
   }
   const spots = {};
   for (const [name, [x, y, z]] of Object.entries(spotTable())) spots[name] = spk(x, y, z);
+  for (const [name, [x, y, z]] of Object.entries(facetSpotTable())) {
+    spots[name] = spk(x, y, z, FACET_TRIM);
+  }
 
   /* ── The listener ──────────────────────────────────────────────────────────
    * Polled every rendered frame from the camera, not event-driven: head

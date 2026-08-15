@@ -163,7 +163,7 @@ export function makeNodeKit(ctx, bufs, rng) {
 /* ── The voice library ───────────────────────────────────────────────────────
  * `createVoices(stage)` binds the library to one stage: it needs the stage's
  * node kit, its one-shot registry (so a resync can hard-kill everything
- * scheduled), the can-body send, the nine panner spots, and the looseness the
+ * scheduled), the can-body send, the seventeen panner spots, and the looseness the
  * coziness dial sets.
  *
  * Every voice takes (when, dest, params). `dest` is an AudioNode — normally

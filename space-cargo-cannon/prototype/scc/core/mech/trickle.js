@@ -401,19 +401,71 @@ const swingOf = (t) => Math.atan2(t[0], t[2]);
 const tiltOf = (t) => Math.acos(clamp(t[1], -1, 1));
 
 /**
- * C.3 pose. Pure in `phase`; returns a FRESH record every call.
+ * C.3 pose. Pure in `phase` AND in `opts`; returns a FRESH record every call.
  *
- * `opts` is accepted and IGNORED. The whole argument for this mechanism is that
- * a positively driven chute reads the same under thrust and micro-g — it is
- * sprocket-driven end to end and the ready rack is strapped, not shelved. The
- * one part that would have needed the answer is that strap, and it is static
- * geometry. Three of the four bench mechanisms branch on gravity; this one
- * deliberately does not, and adding a branch here would be undoing the design.
+ * `opts.gravity` is accepted and IGNORED. The whole argument for this mechanism
+ * is that a positively driven chute reads the same under thrust and micro-g —
+ * it is sprocket-driven end to end and the ready rack is strapped, not shelved.
+ * The one part that would have needed the answer is that strap, and it is
+ * static geometry. Three of the four bench mechanisms branch on gravity; this
+ * one deliberately does not, and adding a branch here would be undoing the
+ * design.
+ *
+ * ══ opts.trickle — HOW MANY ROUNDS ARE ACTUALLY IN THE PIPE ═════════════════
+ * `{ pd, resident, capacity }`, and it is here rather than in `phase` because
+ * C.3 fixes every `phase` value at 0..1: A COUNT CANNOT CROSS AS A PHASE. C.3
+ * names `opts` as the pass-through and already carries `gravity` through it, so
+ * extending it is the contract-respecting route; ARCHITECTURE.md C.3 records
+ * this addition.
+ *
+ *   pd        which PD the chute is serving. 0 -> the PORT branch (x -0.440),
+ *             1 -> the STARBOARD branch (x +0.440). ONE CHUTE, ONE GUN: the
+ *             column runs down ONE branch, and the old even/odd interleave that
+ *             fed both is gone with it. That interleave existed on the bench,
+ *             where there was no sim to say which gun was being fed; it also
+ *             left the branches at 2·PITCH spacing against the trunk's 1·PITCH,
+ *             which was visible as the column thinning at the manifold.
+ *   resident  rounds standing in the column.
+ *   capacity  what a full column holds (core/tuning.js TRICKLE_CAPACITY).
+ *
+ * THE COLUMN IS FRONT-ANCHORED. Occupied slots run back from the collar, so the
+ * gap opens at the THROAT end — which is the end the player is sitting next to.
+ * Firing removes a round from the far end and the boundary walks toward the
+ * chair; a chute advance puts one back. That is the depletion, and it is drawn
+ * rather than inferred.
+ *
+ * A ROUND THAT IS GONE IS EXPLICITLY HIDDEN, never skipped: every one of the N
+ * slots gets both of its transforms written on every call, as the note below
+ * insists, and absence is `visible: false` on a transform that is still fully
+ * specified. Skipping is how both of the bench's shipped purity bugs happened.
  */
-export function pose(phase = {}, opts = {}) {   // eslint-disable-line no-unused-vars
+export function pose(phase = {}, opts = {}) {
   const e = ease(clamp01(phase.feed || 0));
   const { trunk, brS, brP, LT, LS, LP, N } = ROUTE;
   const out = {};
+
+  /* Defaults describe a FULL column on the port branch, so a caller that knows
+   * nothing about ammunition (the bench, a smoke test) still gets the picture
+   * this file drew before the two-pool change rather than an empty pipe. */
+  const tr = opts.trickle || {};
+  const cap = tr.capacity > 0 ? tr.capacity : 1;
+  const fill = clamp01((tr.resident != null ? tr.resident : cap) / cap);
+  const stbd = tr.pd === 1;
+  const branch = stbd ? brS : brP;
+  const branchLen = stbd ? LS : LP;
+  /* arc length of the whole run the rounds occupy, throat -> collar */
+  const runLen = LT + branchLen;
+  /* the back of the column, measured from the throat. Everything forward of
+   * this is a round; everything behind it is empty pipe.
+   *
+   * The boundary is placed by FRACTION, not by counting slots. A full port run
+   * holds (LT+LP)/PITCH slots and a full starboard run (LT+LS)/PITCH — neither
+   * is exactly TRICKLE_CAPACITY, which core/tuning.js took from
+   * DERIVED.roundsResident, the AVERAGE of the two. So the drawn round count is
+   * within a few of the simulated one and the two ends agree exactly at empty
+   * and at full. Reading a live count off the geometry would be the wrong
+   * direction of dependency; the sim owns the number and this draws it. */
+  const tail = (1 - fill) * runLen;
 
   /* ── rounds: closed form in the phase, no accumulator ─────────────────────
    * PURITY, AND THIS IS THE SECOND OF THE TWO BUGS THAT SHIPPED. Past the end of
@@ -430,15 +482,20 @@ export function pose(phase = {}, opts = {}) {   // eslint-disable-line no-unused
     if (d <= LT) {
       poly = trunk; s = d;
     } else {
-      /* at the manifold the column interleaves: even indices go starboard, odd
-       * go port. Index parity survives the 2-pitch wrap, so the split is stable
-       * under a scrub. */
+      /* ONE branch now — the one serving `opts.trickle.pd`. A round past the
+       * end of it is parked at the end and hidden, transform still written. */
       const rem = d - LT;
-      const even = i % 2 === 0;
-      poly = even ? brS : brP;
-      const len = even ? LS : LP;
-      if (rem > len) { s = len; visible = false; } else { s = rem; }
+      poly = branch;
+      if (rem > branchLen) { s = branchLen; visible = false; } else { s = rem; }
     }
+    /* ── OCCUPANCY. Behind the tail there is no round in that slot.
+     * `d` is a closed form in (i, e) and `tail` is a closed form in the opts, so
+     * this stays pure: the same (phase, opts) gives the same visibility in any
+     * order, forwards or backwards. It is also seamless across the 2-PITCH wrap
+     * — at e->1 round i lands exactly where round i+2 sat at e=0, on the same
+     * branch, at the same `d`, so it inherits the same answer. */
+    if (d < tail) visible = false;
+
     const at = atArc(poly, s);
     out[`round.${i}`] = { pos: at.pos, rot: [0, swingOf(at.tan), 0], visible };
     out[`round.${i}.tilt`] = { rot: [tiltOf(at.tan), 0, 0] };
