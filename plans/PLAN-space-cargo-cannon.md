@@ -67,6 +67,54 @@ idea. An MVE of a game about being promoted off the trigger is the part where yo
 It tests §0's gate (does the central verb exist?) and is silent on §6's (does losing it feel like
 promotion?).
 
+## Superseded — the MVE line is set aside (`SCC.M10`)
+
+**2026-08-14.** Panda called it after the MVE worked: *"I feel like the game is still too
+complicated… it should be very simple to see it and know instantly what to do."* Reading a closure
+rate off a paper tape is an interesting verb and a flight sim. `_S.6`–`_S.8` above are **parked, not
+cancelled**; `MVE-SPEC.md` and `ONRAMP-SPEC.md` are **history now, not requirements** — read for the
+reasoning, not the rules. `prototype/mve/` is kept intact beside the new line.
+
+**The replacement** is `prototype/tincan-pd.html` — the same room, a 9:16 point-defence field on the
+forward screen, all control on the console. **`Don't worry about the gdd right now`**: the `SCC.n`
+claims no longer bind this work. Keep the fiction (sealed pod, no exterior view, everything as
+instrumentation, warm and cozy) and drop the rest unless it earns its place. There is no spec
+document for this line; `../space-cargo-cannon/HANDOFF.md` is the closest thing.
+
+## In flight — the servicing mechanisms (`SCC.M11`)
+
+**2026-08-14/15.** The three things that get you out of the chair, drawn and then built.
+
+- [x] **`_V.1` The plates.** `prototype/sketches-servicing.html` — the welder and hull cracks, the
+      ceiling breech heads with clip eject, the six-station carousel. Page mnemonic `SKS`;
+      `SKS.1`–`SKS.10` are the questions the drawings raise and do not answer.
+- [x] **`_V.2` The model bench.** `prototype/servicing-viewer.html` + `prototype/servicing/` — all
+      four mechanisms as three.js geometry at room scale, one ES module each, with a scrubbable
+      clock and a **thrust / micro-g** toggle because `SKS.3` is deliberately still open. Building
+      them found what reading the plates did not: the rib clash at `z +0.340` is real in 3-D and not
+      marginal; the catch stirrup as dimensioned arrests the clip with 0.107 still up the bore; the
+      carousel's `LOOKING AFT` caption contradicts its own withdrawal arrow.
+- [x] **`_V.3` The seated reload route — "the trickle."** Panda's direction: reloading specifically
+      must have a seated path, because it is what you need while the guns are firing. **Standing
+      gives you a magazine; seated gives you a drip** — a clip pushed into a console feed port
+      trickles rounds up a chute at 0.70 s each against the gun's native 0.42 s, so the gun is never
+      dead and never full-rate. Costed in `utils/python/scc_trickle_budget.py`.
+- [ ] **`_V.4` Decide `SKS.3` — does the pod have gravity?** Deliberately held open; the bench models
+      both. Still "the biggest one".
+- [ ] **`_V.5` The cold-start latency.** The chute holds ~44 rounds, so first-round arrival is
+      12.6 s (stbd) / 18.0 s (port). The pipe is itself a magazine. **Accepted by Panda 2026-08-15**;
+      left as a known cost rather than designed away.
+- [ ] **`_V.6` The pressure boundary.** The trickle route connects cabin air to the pumped-down
+      breech chamber. **Deliberately handwaved by Panda 2026-08-15** and stays handwaved until they
+      say otherwise. Not an open problem — a recorded decision.
+
+**What the bench changed about the reach argument.** `REACH = 0.75` is **not a build constant** —
+`tincan-pd.html` has no such value; it is an assumption from the plates, like the 1.010 shoulder.
+Measured against it, every control the game already requires you to work from the chair sits
+**1.16–1.32 m** from that shoulder, so lateral distance was never what decided anything. And at the
+**breech face** (y 1.800, the plane a hand actually touches — not the ceiling) the standing reach
+clears comfortably. See `utils/python/scc_reach_audit.py`.
+
 ## What a fourth draft would address
 
 Nothing here blocks anything; these are the open items the chain left visible rather than tidy.

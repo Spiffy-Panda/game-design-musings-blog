@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Space Cargo Cannon — servicing mechanisms, three sketches</title>
-<meta name="description" content="Draughtsman's sketches for three physical servicing mechanisms inside the 2.4 x 3.1 x 2.0 m cargo pod: the seam welder and hull cracks, the overhead PD breech heads with clip eject, and the clip carousel.">
+<title>Space Cargo Cannon — servicing mechanisms, four sketches</title>
+<meta name="description" content="Draughtsman's sketches for four physical servicing mechanisms inside the 2.4 x 3.1 x 2.0 m cargo pod: the seam welder and hull cracks, the overhead PD breech heads with clip eject, the clip carousel, and the seated trickle feed.">
 <style>
   /* ── page chrome: follows the reader's colour scheme ───────────────────────
      The SKETCH PLATES do not. Like the room itself, they are a windowless pod
@@ -190,7 +190,9 @@
   <a class="back" href="./index.html">&larr; SCC prototypes</a>
 
   <p class="eyebrow">Design sketch &middot; <b>servicing mechanisms</b> &middot; proposals, not art</p>
-  <h1>Three things you get out of the chair for <span class="dim">— welder, breech, carousel</span></h1>
+  <h1>Three things you get out of the chair for <span class="dim">— and one you do not</span></h1>
+  <p class="eyebrow" style="margin:2px 0 0"><b>welder</b> &middot; <b>breech</b> &middot;
+  <b>carousel</b> &middot; <b>trickle</b></p>
 
   <p class="sub">Three physical mechanisms for the inside of the pod, drawn rather than specified.
   They are one set, not three features: each replaces a button that currently stands in for an act.
@@ -200,11 +202,21 @@
   spent clip leaves the machine into your hand. <b>The carousel</b> is where the fresh clips come
   from, and it exists to keep a person in the loop: it presents, it does not load.</p>
 
+  <p class="sub"><b>Section 04 adds a fourth thing, and it is the exception.</b> The
+  <b>trickle</b> is a feed port at the seated console that drip-feeds one round every
+  <span class="m">0.70 s</span> up a chute to the breech — the one route on this page you do
+  <i>not</i> get out of the chair for. It exists because the reach study that ruled the chair out
+  (Fig 2.1) ruled it out on a number that turned out not to be a build constant. Standing still buys
+  the full rate; seated buys a degraded one. So: three things you get out of the chair for, and one
+  that lets you stay in it and pay for the privilege.</p>
+
   <p class="sub">The room is fixed and everything here is measured against it:
   <span class="m">2.400 &times; 3.100 &times; 2.000 m</span>, octagonal section, <span class="m">0.420</span>
-  chamfer, one seat facing forward, seated eye at <span class="m">1.160</span>, comfortable seated
-  reach <span class="m">0.750</span>. Every dimension on these plates is in metres and consistent
-  with those. Where the geometry says a thing cannot be done from the chair, the drawing says so
+  chamfer, one seat facing forward, seated eye at <span class="m">1.160</span>. A comfortable seated
+  reach of <span class="m">0.750</span> is used throughout — but see <span class="k">SKS.1</span>:
+  it is an assumption made on these plates, not a constant taken from the build, and the built
+  console breaks it six times over. Every dimension on these plates is in metres and consistent
+  with the room. Where the geometry says a thing cannot be done from the chair, the drawing says so
   rather than shrinking the room to be polite.</p>
 
   <div class="flags">
@@ -1587,7 +1599,15 @@
       <rect x="0" y="0" width="820" height="520" fill="url(#grid)" opacity=".55"/>
       <rect x="0" y="0" width="820" height="520" fill="url(#lampWash)"/>
       <text class="ttl" x="18" y="26">FIG 3.1 — CAROUSEL, FACE-ON</text>
-      <text class="ts" x="18" y="40">AFT BULKHEAD, LOOKING AFT · 620 px = 1.000 m · 6 STATIONS AT 60°</text>
+      <!-- Caption corrected 2026-08-15. It read "LOOKING AFT", which the drawing
+           does not support: read that way the presentation port swings to
+           x ≈ −0.844, outboard of the flat deck, and points the withdrawn clip
+           into the port hull — contradicting Fig 3.4's own withdrawal arrow.
+           Read as LOOKING FORWARD (from outside the pod, through the bulkhead)
+           the port sits at θ 30° and the clip comes out toward the centreline,
+           landing its tip at x −0.2556 against Fig 3.4's drawn tail at −0.250.
+           The arrow and the port agree; only the caption was wrong. -->
+      <text class="ts" x="18" y="40">AFT BULKHEAD, LOOKING FORWARD · 620 px = 1.000 m · 6 STATIONS AT 60°</text>
 
       <g transform="translate(270,280)">
         <!-- mounting lugs -->
@@ -2138,9 +2158,721 @@
   </figure>
 
   <!-- ═══════════════════════════════════════════════════════════════════════
+       4 — THE SEATED ROUTE (THE TRICKLE)
+       ═══════════════════════════════════════════════════════════════════ -->
+  <h2><span class="n">04</span>The seated route — a drip, not a magazine</h2>
+  <p class="sub">A fourth mechanism, drawn after the other three, and the only one on this page you
+  do not stand up for. A 60-round clip goes into a <b>feed port</b> on the outboard cheek of the
+  starboard console wing. A <b>feed chute</b> carries the rounds up one at a time — up the starboard
+  wall, onto the F4 upper chamfer, aft along it to a manifold, and out to the two breech heads, where
+  a <b>metering sprocket</b> ticks them into the gun at one round every <span class="m">0.70 s</span>
+  against the gun's native <span class="m">0.42 s</span> cycle. The gun is never dead and never at
+  full rate. It is <b>live and degraded</b> — to get the rate back you still stand.</p>
+
+  <p class="sub">It is positively driven end to end, which is the point of the sprocket: it reads the
+  same under thrust and in micro-g, so it does not quietly settle <span class="k">SKS.3</span> on the
+  way past. The first plate is the reach study, for the same reason Fig 2.1 came first — everything
+  else depends on whether a seated hand can get there. The answer is not the one Fig 2.1 implied,
+  and the reason is instructive.</p>
+
+  <figure class="plate">
+    <svg viewBox="0 0 900 730" role="img" aria-label="Transverse section at the seated shoulder with ranked true-3D reach arcs to the proposed feed ports, the console knobs and the ceiling breech, a linear rank scale of all nine distances, and a magnified detail of the twenty millimetres separating the ports from the breech.">
+      <rect x="0" y="0" width="900" height="730" fill="var(--s-bg)"/>
+      <rect x="0" y="0" width="900" height="730" fill="url(#grid)" opacity=".55"/>
+      <rect x="0" y="0" width="900" height="730" fill="url(#lampWash)"/>
+      <text class="ttl" x="18" y="26">FIG 4.1 — SECTION E–E: IS THE FEED PORT REACHABLE?</text>
+      <text class="ts" x="18" y="40">CUT AT THE SEATED SHOULDER, LOOKING FORWARD · 125 px = 1.000 m · ARCS ARE TRUE 3-D RADII</text>
+
+      <!-- hull plating, cut: same octagon as Fig 1.1, centred on x 260 -->
+      <path fill="url(#hD)" fill-rule="evenodd" stroke="none"
+        d="M159.2 358 L360.8 358 L418 300.8 L418 149.2 L360.8 92 L159.2 92 L102 149.2 L102 300.8 Z
+           M162.5 350 L357.5 350 L410 297.5 L410 152.5 L357.5 100 L162.5 100 L110 152.5 L110 297.5 Z"/>
+      <path class="ln" d="M159.2 358 L360.8 358 L418 300.8 L418 149.2 L360.8 92 L159.2 92 L102 149.2 L102 300.8 Z"/>
+      <path class="ln" d="M162.5 350 L357.5 350 L410 297.5 L410 152.5 L357.5 100 L162.5 100 L110 152.5 L110 297.5 Z"/>
+
+      <!-- deck grating -->
+      <g class="ln3">
+        <line x1="174" y1="342" x2="174" y2="350"/><line x1="194" y1="342" x2="194" y2="350"/>
+        <line x1="214" y1="342" x2="214" y2="350"/><line x1="234" y1="342" x2="234" y2="350"/>
+        <line x1="254" y1="342" x2="254" y2="350"/><line x1="274" y1="342" x2="274" y2="350"/>
+        <line x1="294" y1="342" x2="294" y2="350"/><line x1="314" y1="342" x2="314" y2="350"/>
+        <line x1="334" y1="342" x2="334" y2="350"/>
+      </g>
+      <line class="ln2" x1="162.5" y1="342" x2="357.5" y2="342"/>
+      <g class="ts" fill="var(--s-ink4)">
+        <text x="260" y="86" text-anchor="middle">F5 OVHD</text>
+        <text x="393" y="126" text-anchor="middle">F4</text>
+        <text x="404" y="196" text-anchor="end">F3 STBD</text>
+      </g>
+
+      <!-- ── the console wing stub and the two feed ports (amber: a hand's work) ── -->
+      <rect class="fillB" x="372" y="220.6" width="16" height="53.8" stroke="var(--s-ink3)" stroke-width="1"/>
+      <text class="ts" x="366" y="213" text-anchor="end" fill="var(--s-ink3)">STBD CONSOLE WING</text>
+      <g>
+        <rect class="amb" fill="#241d19" x="370.6" y="226.3" width="18.8" height="16.3"/>
+        <rect class="amb" fill="#241d19" x="370.6" y="244.4" width="18.8" height="16.3"/>
+        <circle class="amb2" cx="380" cy="234.4" r="6.5"/>
+        <circle class="amb2" cx="380" cy="252.5" r="6.5"/>
+        <circle cx="380" cy="252.5" r="2.6" fill="var(--s-lamp)"/>
+      </g>
+      <!-- ready rack: two rows of two clips, strapped -->
+      <g>
+        <circle class="ln3" fill="#241d19" cx="373.5" cy="267.5" r="5.6"/>
+        <circle class="ln3" fill="#241d19" cx="386.5" cy="267.5" r="5.6"/>
+        <circle class="ln3" fill="#241d19" cx="373.5" cy="282.5" r="5.6"/>
+        <circle class="ln3" fill="#241d19" cx="386.5" cy="282.5" r="5.6"/>
+        <path class="amb2" d="M366 261.2 L394 261.2 M366 276.2 L394 276.2 M366 288.8 L394 288.8"/>
+      </g>
+
+      <!-- ── the two ceiling breech heads, dropping 0.200 out of the overhead ── -->
+      <g>
+        <rect class="fillA" x="196.7" y="100" width="16.6" height="25" stroke="var(--s-ink)" stroke-width="1.4"/>
+        <rect class="fillA" x="306.7" y="100" width="16.6" height="25" stroke="var(--s-ink)" stroke-width="1.4"/>
+        <line class="ln2" x1="196.7" y1="120" x2="213.3" y2="120"/>
+        <line class="ln2" x1="306.7" y1="120" x2="323.3" y2="120"/>
+        <text class="ts" x="205" y="140" text-anchor="middle" fill="var(--s-phos)">PD-1</text>
+        <text class="ts" x="315" y="140" text-anchor="middle" fill="var(--s-phos)">PD-2</text>
+      </g>
+
+      <!-- ── the seated manikin, seen from behind, reaching outboard ─────────── -->
+      <g>
+        <rect class="fillA" x="226" y="294" width="68" height="9" stroke="var(--s-ink)" stroke-width="1.2"/>
+      </g>
+      <g class="ln2" stroke="var(--s-lamp)" opacity=".95" fill="none">
+        <circle cx="260" cy="202" r="15"/>
+        <path d="M260 217 L260 224"/>
+        <path d="M236 226 L284 226"/>
+        <path d="M238 226 L243 292 L277 292 L282 226"/>
+        <path d="M282 226 L330 252 L376 253"/>
+        <path d="M238 226 L222 262 L228 288"/>
+        <path d="M245 300 L243 342 M275 300 L277 342"/>
+        <path d="M234 346 L252 346 M270 346 L288 346"/>
+      </g>
+      <circle cx="260" cy="223.8" r="3.4" fill="var(--s-phos)"/>
+      <line class="ghost" stroke="var(--s-phos)" x1="112" y1="223.8" x2="366" y2="223.8"/>
+      <text class="td" x="232" y="219" text-anchor="end">SHOULDER 1.010</text>
+      <line class="ghost" stroke="var(--s-ink3)" x1="112" y1="130" x2="290" y2="130"/>
+      <path class="lead" d="M150 152 L150 133"/>
+      <text class="ts" x="116" y="164" fill="var(--s-ink3)">HIGHEST SEATED HAND · 1.760 — FIG 2.1</text>
+      <text class="ts" x="116" y="176" fill="var(--s-ink3)">FACE AT 1.800. THAT PART HELD.</text>
+
+      <!-- ── the ranked arcs ──────────────────────────────────────────────────
+           All struck from the seated shoulder at TRUE 3-D radius, so each one
+           overshoots its own fixture in this view by that fixture's z offset.
+           The fixtures are plotted where they really are; the arcs say how far
+           away they really are. Both are true, and they do not coincide. ───── -->
+      <circle cx="260" cy="223.8" r="93.75" fill="none" stroke="var(--s-phos)"
+        stroke-width="1.1" stroke-dasharray="6 5" opacity=".8"/>
+      <text class="td" x="222" y="326" text-anchor="end">R 0.750</text>
+      <path class="lead" d="M226 322 L233 313"/>
+
+      <!-- The three inner arcs are 1.100 / 1.114 / 1.120 and they very nearly
+           coincide — 2.5 px apart at this scale. That is not a drawing failure,
+           it is the finding; the magnified detail at the foot of the plate is
+           where the 0.020 between them is legible. -->
+      <g fill="none">
+        <path class="amb2" stroke-width="1.5" opacity="1" d="M264.8 86.4 A137.5 137.5 0 0 1 352.0 121.6"/>
+        <path class="dimln" stroke-width="1.4" opacity="1" d="M264.9 84.6 A139.25 139.25 0 0 1 353.2 120.3"/>
+        <path class="amb2" stroke-width="1.5" opacity="1" d="M264.9 83.9 A140 140 0 0 1 353.7 119.8"/>
+        <path class="dimln" stroke-dasharray="7 5" d="M265.1 78.8 A145.1 145.1 0 0 1 398.0 179.0"/>
+        <path class="dimln" stroke-dasharray="7 5" d="M265.4 69.7 A154.25 154.25 0 0 1 413.4 239.9"/>
+        <path class="dimln" stroke-width="1.4" opacity="1" d="M265.8 58.8 A165.1 165.1 0 0 1 400.0 311.3"/>
+      </g>
+
+      <!-- the two radials that carry the argument -->
+      <g class="dimln">
+        <line x1="260" y1="223.8" x2="315" y2="127" marker-end="url(#ahP)"/>
+      </g>
+      <path class="amb" d="M260 223.8 L376 252" marker-end="url(#ahA)"/>
+      <path class="lead" d="M392 306 L388 262"/>
+      <text class="td" x="396" y="310">y 0.780</text>
+
+      <!-- ── the label ladder, off the arc ends ───────────────────────────── -->
+      <g class="lead">
+        <path d="M353.2 120.3 L436 124"/>
+        <path d="M398.0 179.0 L436 176"/>
+        <path d="M413.4 239.9 L436 238"/>
+        <path d="M400.0 311.3 L436 308"/>
+      </g>
+      <g>
+        <text class="t" x="442" y="112" fill="var(--s-lamp)">R 1.100 · PD-2 FEED PORT</text>
+        <text class="t" x="442" y="125" fill="var(--s-phos)">R 1.114 · CEILING BREECH</text>
+        <text class="t" x="442" y="138" fill="var(--s-lamp)">R 1.120 · PD-1 FEED PORT</text>
+        <text class="ts" x="442" y="151" fill="var(--s-ink4)">A TIE — 0.020 ACROSS ALL THREE</text>
+        <text class="t" x="442" y="174">R 1.161 · PD-2 ARC KNOB</text>
+        <text class="ts" x="442" y="186">WORKED SEATED, EVERY RUN</text>
+        <text class="t" x="442" y="236">R 1.234 · PD-1 ARC KNOB</text>
+        <text class="ts" x="442" y="248">WORKED SEATED, EVERY RUN</text>
+        <text class="t" x="442" y="306">R 1.321 · PD-1 CLIP LATCH</text>
+        <text class="ts" x="442" y="318">THE BOUND — CLEARED BY 0.201</text>
+      </g>
+      <text class="ts" x="442" y="344" fill="var(--s-ink4)">THE ARCS OVERRUN THE HULL —</text>
+      <text class="ts" x="442" y="356" fill="var(--s-ink4)">THE ROOM IS SMALLER THAN</text>
+      <text class="ts" x="442" y="368" fill="var(--s-ink4)">THE ARM. SO THE ORDERING,</text>
+      <text class="ts" x="442" y="380" fill="var(--s-ink4)">NOT THE RADIUS, IS THE CASE.</text>
+
+      <!-- ── dimensions + scale ──────────────────────────────────────────── -->
+      <g class="dimln">
+        <line x1="260" y1="370" x2="380" y2="370" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+        <line x1="260" y1="352" x2="260" y2="374"/><line x1="380" y1="292" x2="380" y2="374"/>
+      </g>
+      <text class="td" x="320" y="384" text-anchor="middle">0.960 OUTBOARD</text>
+      <g transform="translate(120,372)">
+        <rect x="0" y="0" width="62.5" height="6" fill="var(--s-ink3)"/>
+        <rect x="0" y="0" width="31.25" height="6" fill="var(--s-bg2)" stroke="var(--s-ink3)" stroke-width=".7"/>
+        <text class="ts" x="0" y="20">0</text><text class="ts" x="54" y="20">0.5 m</text>
+      </g>
+
+      <!-- ── right column: the ranking, and what it does and does not prove ── -->
+      <g>
+        <text class="tb" x="620" y="78">FROM THE SEATED SHOULDER</text>
+        <text class="ts" x="620" y="92">(0, 1.010, −0.350) · TRUE 3-D DISTANCES</text>
+        <line class="ln3" x1="620" y1="100" x2="884" y2="100"/>
+        <text class="ts" x="620" y="118">COMFORTABLE REACH — ASSUMED      0.750</text>
+        <text class="ts" x="620" y="132" fill="var(--s-lamp)">PD-2 FEED PORT                   1.100  ← NEW</text>
+        <text class="ts" x="620" y="146">CEILING BREECH FACE              1.114</text>
+        <text class="ts" x="620" y="160" fill="var(--s-lamp)">PD-1 FEED PORT                   1.120  ← NEW</text>
+        <text class="ts" x="620" y="174" fill="var(--s-lamp)">READY RACK ROW A                 1.151  ← NEW</text>
+        <text class="ts" x="620" y="188">PD-2 ARC KNOB                    1.161  ✓ SEATED</text>
+        <text class="ts" x="620" y="202" fill="var(--s-lamp)">READY RACK ROW B                 1.193  ← NEW</text>
+        <text class="ts" x="620" y="216">PD-1 ARC KNOB                    1.234  ✓ SEATED</text>
+        <text class="ts" x="620" y="230">PD-1 CLIP LATCH                  1.321  ✓ SEATED</text>
+        <line class="ln3" x1="620" y1="244" x2="884" y2="244"/>
+        <text class="t" x="620" y="262" fill="var(--s-lamp)">THE 0.750 IS NOT A CONSTANT.</text>
+        <text class="ts" x="620" y="278">IT APPEARS NOWHERE IN THE BUILT CONSOLE. IT IS</text>
+        <text class="ts" x="620" y="292">AN ASSUMPTION MADE ON THESE PLATES, LIKE THE</text>
+        <text class="ts" x="620" y="306">1.010 SHOULDER — AND THE CONSOLE BREAKS IT SIX</text>
+        <text class="ts" x="620" y="320">TIMES OVER.</text>
+        <text class="t" x="620" y="340" fill="var(--s-phos)">THE PORT IS ARGUED FROM PRECEDENT,</text>
+        <text class="t" x="620" y="353" fill="var(--s-phos)">NOT FROM A SPHERE.</text>
+        <text class="ts" x="620" y="370">IT CLEARS THE PD-1 CLIP LATCH BOUND BY 0.201,</text>
+        <text class="ts" x="620" y="384">AND SITS LEVEL WITH THE BREECH TO WITHIN 0.006.</text>
+      </g>
+
+      <!-- ══ the rank scale: every distance on one line, so the ordering is
+           not a matter of opinion ════════════════════════════════════════ -->
+      <line class="ln3" x1="40" y1="402" x2="600" y2="402"/>
+      <text class="tb" x="40" y="422">THE ORDERING, ON ONE SCALE</text>
+      <text class="ts" x="232" y="422">METRES FROM THE SEATED SHOULDER · 1152 px = 1.000 m</text>
+
+      <g class="lead">
+        <path d="M127.6 495 L127.6 502"/>
+        <path d="M530.6 495 L530.6 502" stroke="var(--s-lamp)"/>
+        <path d="M546.7 451 L546.7 502"/>
+        <path d="M553.6 473 L553.6 502" stroke="var(--s-lamp)"/>
+        <path d="M589.3 495 L589.3 502" stroke="var(--s-lamp)"/>
+        <path d="M600.8 473 L600.8 502"/>
+        <path d="M637.6 495 L637.6 502" stroke="var(--s-lamp)"/>
+        <path d="M684.9 473 L684.9 502"/>
+        <path d="M785.0 495 L785.0 502"/>
+      </g>
+      <g>
+        <circle class="bub" cx="127.6" cy="486" r="9"/><text class="tn" x="127.6" y="490" text-anchor="middle">1</text>
+        <circle class="bub" cx="530.6" cy="486" r="9"/><text class="tn" x="530.6" y="490" text-anchor="middle">2</text>
+        <circle class="bub" cx="546.7" cy="442" r="9"/><text class="tn" x="546.7" y="446" text-anchor="middle">3</text>
+        <circle class="bub" cx="553.6" cy="464" r="9"/><text class="tn" x="553.6" y="468" text-anchor="middle">4</text>
+        <circle class="bub" cx="589.3" cy="486" r="9"/><text class="tn" x="589.3" y="490" text-anchor="middle">5</text>
+        <circle class="bub" cx="600.8" cy="464" r="9"/><text class="tn" x="600.8" y="468" text-anchor="middle">6</text>
+        <circle class="bub" cx="637.6" cy="486" r="9"/><text class="tn" x="637.6" y="490" text-anchor="middle">7</text>
+        <circle class="bub" cx="684.9" cy="464" r="9"/><text class="tn" x="684.9" y="468" text-anchor="middle">8</text>
+        <circle class="bub" cx="785.0" cy="486" r="9"/><text class="tn" x="785.0" y="490" text-anchor="middle">9</text>
+      </g>
+      <line class="dimln" stroke-width="1.2" x1="70" y1="510" x2="830" y2="510"/>
+      <g class="dimln" stroke-width="1.1">
+        <line x1="127.6" y1="502" x2="127.6" y2="518"/>
+        <line x1="546.7" y1="502" x2="546.7" y2="518"/>
+        <line x1="600.8" y1="502" x2="600.8" y2="518"/>
+        <line x1="684.9" y1="502" x2="684.9" y2="518"/>
+        <line x1="785.0" y1="502" x2="785.0" y2="518"/>
+      </g>
+      <g stroke="var(--s-lamp)" stroke-width="1.3" fill="none">
+        <line x1="530.6" y1="502" x2="530.6" y2="518"/>
+        <line x1="553.6" y1="502" x2="553.6" y2="518"/>
+        <line x1="589.3" y1="502" x2="589.3" y2="518"/>
+        <line x1="637.6" y1="502" x2="637.6" y2="518"/>
+      </g>
+      <g class="ln3" opacity=".7">
+        <line x1="70" y1="510" x2="70" y2="516"/><line x1="185.2" y1="510" x2="185.2" y2="516"/>
+        <line x1="300.3" y1="510" x2="300.3" y2="516"/><line x1="415.5" y1="510" x2="415.5" y2="516"/>
+        <line x1="530.6" y1="510" x2="530.6" y2="516"/><line x1="645.8" y1="510" x2="645.8" y2="516"/>
+        <line x1="760.9" y1="510" x2="760.9" y2="516"/>
+      </g>
+      <g class="ts" text-anchor="middle" fill="var(--s-ink4)">
+        <text x="70" y="532">0.700</text><text x="300.3" y="532">0.900</text>
+        <text x="530.6" y="532">1.100</text><text x="760.9" y="532">1.300</text>
+      </g>
+
+      <g class="ts">
+        <text x="70" y="552"><tspan class="tn">1</tspan>  0.750  "COMFORTABLE" SEATED REACH — ASSUMED HERE</text>
+        <text x="70" y="568"><tspan class="tn">2</tspan>  1.100  PD-2 FEED PORT — PROPOSED   ×1.47</text>
+        <text x="70" y="584"><tspan class="tn">3</tspan>  1.114  CEILING BREECH FACE, TRUE 3-D   ×1.48</text>
+        <text x="70" y="600"><tspan class="tn">4</tspan>  1.120  PD-1 FEED PORT — PROPOSED   ×1.49</text>
+        <text x="70" y="616"><tspan class="tn">5</tspan>  1.151  READY RACK ROW A — PROPOSED   ×1.53</text>
+        <text x="470" y="552"><tspan class="tn">6</tspan>  1.161  PD-2 ARC KNOB — WORKED SEATED   ×1.55</text>
+        <text x="470" y="568"><tspan class="tn">7</tspan>  1.193  READY RACK ROW B — PROPOSED   ×1.59</text>
+        <text x="470" y="584"><tspan class="tn">8</tspan>  1.234  PD-1 ARC KNOB — WORKED SEATED   ×1.65</text>
+        <text x="470" y="600"><tspan class="tn">9</tspan>  1.321  PD-1 CLIP LATCH — WORKED SEATED   ×1.76</text>
+      </g>
+
+      <!-- ══ magnified detail: the arcs above are 2.5 px apart, so the ordering
+           they carry is not readable at 1152 px/m. It is readable here. ═════ -->
+      <line class="ln3" x1="40" y1="636" x2="860" y2="636"/>
+      <text class="tb" x="40" y="656">DETAIL — THE 0.020 THAT DECIDES IT</text>
+      <text class="ts" x="290" y="656" fill="var(--s-ink4)">×3.5 ON THE SCALE ABOVE · 4000 px = 1.000 m</text>
+      <line class="dimln" stroke-width="1.2" x1="300" y1="694" x2="540" y2="694"/>
+      <g class="lead">
+        <path d="M380 677 L380 686" stroke="var(--s-lamp)"/>
+        <path d="M436 677 L436 686"/>
+        <path d="M460 677 L460 686" stroke="var(--s-lamp)"/>
+      </g>
+      <g class="dimln" stroke-width="1.1">
+        <line x1="436" y1="686" x2="436" y2="702"/>
+      </g>
+      <g stroke="var(--s-lamp)" stroke-width="1.3" fill="none">
+        <line x1="380" y1="686" x2="380" y2="702"/>
+        <line x1="460" y1="686" x2="460" y2="702"/>
+      </g>
+      <g>
+        <circle class="bub" cx="380" cy="668" r="9"/><text class="tn" x="380" y="672" text-anchor="middle">2</text>
+        <circle class="bub" cx="436" cy="668" r="9"/><text class="tn" x="436" y="672" text-anchor="middle">3</text>
+        <circle class="bub" cx="460" cy="668" r="9"/><text class="tn" x="460" y="672" text-anchor="middle">4</text>
+      </g>
+      <g class="dimln">
+        <line x1="380" y1="710" x2="436" y2="710" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+        <line x1="436" y1="710" x2="460" y2="710" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+        <line x1="460" y1="710" x2="476" y2="716"/>
+      </g>
+      <text class="td" x="408" y="706" text-anchor="middle">0.014</text>
+      <text class="td" x="480" y="719">0.006</text>
+      <g class="ts">
+        <text x="560" y="660">THE SEATED FEED PORT AND THE STANDING BREECH ARE THE</text>
+        <text x="560" y="674">SAME DISTANCE FROM THE SEATED SHOULDER, TO WITHIN 0.006.</text>
+        <text x="560" y="688">PD-2'S PORT IS 0.014 NEARER THAN THE BREECH; PD-1'S IS</text>
+        <text x="560" y="702">0.006 FURTHER. AT THIS SCALE THAT IS A TIE, AND CALLING</text>
+        <text x="560" y="716">IT ANYTHING ELSE WOULD BE OVERCLAIMING IT.</text>
+      </g>
+    </svg>
+    <figcaption>
+      <p><span class="tag dec">DECIDES</span><b>Precedent, not a reach sphere.</b> The
+      <span class="m">0.750</span> "comfortable seated reach" is an assumption these plates made, not a
+      number taken from the build — and the built console breaks it six times over. Ranked honestly,
+      the feed port at <span class="m">1.120</span> clears the PD-1 CLIP latch — the control the game
+      already requires you to work from the chair — by <span class="m">0.201</span>, and comes in
+      ahead of both ARC knobs as well. And it lands somewhere better than expected: <b>the seated feed
+      port and the standing ceiling breech are the same distance from the seated shoulder</b>, to
+      within <span class="m">0.006</span>. Not nearer — level. The port sits
+      <span class="m">0.230</span> below the shoulder on the outboard cheek of the wing, near armrest
+      height, so the clip goes in on a push along the wing rather than a reach up and over it.</p>
+      <p><span class="tag opn">LEAVES OPEN</span>What the real comfortable-reach figure is once
+      somebody measures one, and whether the <span class="m">1.010</span> shoulder is right at all
+      (Fig 2.1 already flagged it as the softest number in the chain). The ranking survives any value
+      that leaves the existing knobs reachable — but ranking is <i>all</i> it establishes. It does not
+      claim the port is comfortable, only that it is no worse than what the player already does every
+      run. Nor does it settle whether a port-side console block is wanted: both PDs' ports are stacked
+      on the starboard wing only because both PDs' controls already are.</p>
+    </figcaption>
+  </figure>
+
+
+
+
+  <figure class="plate">
+    <svg viewBox="0 0 900 760" role="img" aria-label="The feed chute in starboard elevation from the console port up to the overhead manifold, a plan of the overhead crossing routed forward of the starboard breech housing, and three details of the metering head and the round column.">
+      <rect x="0" y="0" width="900" height="760" fill="var(--s-bg)"/>
+      <rect x="0" y="0" width="900" height="760" fill="url(#grid)" opacity=".55"/>
+      <rect x="0" y="0" width="900" height="760" fill="url(#lampWash)"/>
+      <text class="ttl" x="18" y="26">FIG 4.2 — THE CHUTE, THE CROSSING, THE METERING HEAD</text>
+      <text class="ts" x="18" y="40">ELEVATION + PLAN 150 / 130 px = 1.000 m · DETAILS ×600 AND ×900 · GEOMETRY AS BUILT IN THE VIEWER</text>
+
+      <!-- ══ MAIN ELEVATION — starboard side, looking to port, forward at left ══ -->
+      <text class="tb" x="40" y="54">ELEVATION — LOOKING TO PORT · FORWARD AT LEFT</text>
+      <path fill="url(#hD)" fill-rule="evenodd" stroke="none"
+        d="M52 62 L533 62 L533 378 L52 378 Z M60 70 L525 70 L525 370 L60 370 Z"/>
+      <path class="ln" d="M52 62 L533 62 L533 378 L52 378 Z"/>
+      <path class="ln" d="M60 70 L525 70 L525 370 L60 370 Z"/>
+      <g class="ln3">
+        <line x1="90" y1="362" x2="90" y2="370"/><line x1="120" y1="362" x2="120" y2="370"/>
+        <line x1="150" y1="362" x2="150" y2="370"/><line x1="180" y1="362" x2="180" y2="370"/>
+        <line x1="210" y1="362" x2="210" y2="370"/><line x1="240" y1="362" x2="240" y2="370"/>
+        <line x1="270" y1="362" x2="270" y2="370"/><line x1="300" y1="362" x2="300" y2="370"/>
+        <line x1="330" y1="362" x2="330" y2="370"/><line x1="360" y1="362" x2="360" y2="370"/>
+        <line x1="390" y1="362" x2="390" y2="370"/><line x1="420" y1="362" x2="420" y2="370"/>
+        <line x1="450" y1="362" x2="450" y2="370"/><line x1="480" y1="362" x2="480" y2="370"/>
+      </g>
+      <text class="ts" x="68" y="84" fill="var(--s-ink4)">FWD</text>
+      <text class="ts" x="517" y="84" text-anchor="end" fill="var(--s-ink4)">AFT</text>
+
+      <!-- frame ribs, z −1.020 / −0.400 / +0.340 / +1.060 -->
+      <g>
+        <rect class="fillB" x="137" y="70" width="5" height="300" stroke="var(--s-ink4)" stroke-width=".8"/>
+        <rect class="fillB" x="230" y="70" width="5" height="300" stroke="var(--s-ink4)" stroke-width=".8"/>
+        <rect class="fillB" x="341" y="70" width="5" height="300" stroke="var(--s-ink4)" stroke-width=".8"/>
+        <rect class="fillB" x="449" y="70" width="5" height="300" stroke="var(--s-ink4)" stroke-width=".8"/>
+        <text class="ts" x="139" y="360" text-anchor="middle" fill="var(--s-ink4)">−1.020</text>
+        <text class="ts" x="232" y="360" text-anchor="middle" fill="var(--s-ink4)">−0.400</text>
+        <text class="ts" x="343" y="360" text-anchor="middle" fill="var(--s-ink4)">+0.340</text>
+        <text class="ts" x="451" y="360" text-anchor="middle" fill="var(--s-ink4)">+1.060</text>
+        <text class="ts" x="62" y="346" fill="var(--s-ink4)">FRAME RIBS AT z</text>
+      </g>
+
+      <!-- datums: the chamfer contact line and the chute centreline stood off it -->
+      <line class="ghost" x1="60" y1="101.5" x2="525" y2="101.5"/>
+      <text class="ts" x="521" y="98" text-anchor="end" fill="var(--s-ink4)">F4 y 1.790</text>
+
+      <!-- ── the conduit: rib envelope, then bore, then rib ticks ─────────────
+           Trunk from the PD-1 port up the starboard wall, onto the chamfer at
+           the 0.038 stand-off, and aft to the manifold at z +0.280. ────────── -->
+      <path fill="none" stroke="var(--s-phos)" stroke-width="9" opacity=".16"
+        stroke-linecap="round" stroke-linejoin="round"
+        d="M160.5 241.8 L162.3 227.5 L162.3 187 L168 142 L187.5 105.5 L262.5 105.5 L334.5 105.5"/>
+      <path fill="none" stroke="var(--s-phos)" stroke-width="3.4" opacity=".65"
+        stroke-linecap="round" stroke-linejoin="round"
+        d="M160.5 241.8 L162.3 227.5 L162.3 187 L168 142 L187.5 105.5 L262.5 105.5 L334.5 105.5"/>
+      <!-- the route this replaced: forward to z −1.050 to climb, then aft again.
+           From a port at z −0.880 that is a backtrack, so it went. -->
+      <path class="ghost" fill="none" d="M115.5 232 L117.3 206.5 L135 160 L157.5 124 L187.5 105.5"/>
+      <path class="lead" d="M120 152 L133 159"/>
+      <text class="ts" x="66" y="150" fill="var(--s-ink4)">SUPERSEDED</text>
+      <text class="ts" x="66" y="162" fill="var(--s-ink4)">ROUTE</text>
+      <g class="ln3" stroke="var(--s-phos)" opacity=".5">
+        <line x1="187.5" y1="100" x2="187.5" y2="111"/><line x1="207" y1="100" x2="207" y2="111"/>
+        <line x1="226.5" y1="100" x2="226.5" y2="111"/><line x1="246" y1="100" x2="246" y2="111"/>
+        <line x1="265.5" y1="100" x2="265.5" y2="111"/><line x1="285" y1="100" x2="285" y2="111"/>
+        <line x1="304.5" y1="100" x2="304.5" y2="111"/><line x1="324" y1="100" x2="324" y2="111"/>
+      </g>
+
+
+      <!-- the breech head is INBOARD of the chute, so it is a hidden outline -->
+      <rect class="hid" fill="none" x="327.75" y="70" width="19.5" height="30"/>
+
+      <!-- manifold + the two branch rises to the collars -->
+      <path fill="none" stroke="var(--s-phos)" stroke-width="7" opacity=".16" stroke-linecap="round"
+        d="M334.5 105.5 L336.8 93.3 L337.5 81.3"/>
+      <path fill="none" stroke="var(--s-phos)" stroke-width="3" opacity=".65" stroke-linecap="round"
+        d="M334.5 105.5 L336.8 93.3 L337.5 81.3"/>
+      <path class="hid" stroke="var(--s-phos)" d="M334.5 105.5 L330 92 L322.5 80.4"/>
+      <rect class="ln" fill="#241d19" x="326" y="95" width="17" height="21"/>
+
+      <!-- the overhead crossing, y 1.930, and what it has to clear -->
+      <line class="ghost" stroke="var(--s-phos)" x1="240" y1="80.5" x2="340" y2="80.5"/>
+      <line class="ghost" stroke="var(--s-ink3)" x1="240" y1="85" x2="440" y2="85"/>
+
+      <!-- standing manikin at z +0.550 — the head the crossing must miss -->
+      <g class="ln2" stroke="var(--s-ink)" opacity=".9" fill="none">
+        <circle cx="375" cy="124.8" r="17.2"/>
+        <path d="M375 142 L375 222"/><path d="M357 155 L393 155"/>
+        <path d="M375 222 L366 300 L364 366 M375 222 L384 300 L386 366"/>
+        <path d="M375 155 L366 120 L349 98"/>
+      </g>
+      <g class="dimln">
+        <line x1="434" y1="85" x2="434" y2="107.5" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+        <line x1="358" y1="107.5" x2="440" y2="107.5"/>
+        <line x1="310.5" y1="82" x2="310.5" y2="100"/><line x1="360.3" y1="90" x2="360.3" y2="100"/>
+        <line x1="310.5" y1="96" x2="360.3" y2="96" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+        <line x1="360.3" y1="96" x2="379" y2="96"/>
+      </g>
+      <text class="td" x="440" y="100">0.150</text>
+      <text class="td" x="383" y="99">0.332</text>
+
+      <!-- the console wing, the two ports, the gate and the ready rack -->
+      <rect class="fillB" x="108.75" y="214.75" width="37.5" height="64.5" stroke="var(--s-ink3)" stroke-width="1"/>
+      <g>
+        <rect class="amb" fill="#241d19" x="146.25" y="221.5" width="28.5" height="19.5"/>
+        <rect class="amb" fill="#241d19" x="146.25" y="243.25" width="28.5" height="19.5"/>
+        <path class="amb2" d="M148.5 253 L172.5 253"/>
+        <path class="amb" d="M172.5 246 L180.5 237"/>
+      </g>
+      <g>
+        <rect class="ln3" fill="#241d19" x="148.5" y="264.25" width="24" height="13.5" rx="6.7"/>
+        <rect class="ln3" fill="#241d19" x="148.5" y="282.25" width="24" height="13.5" rx="6.7"/>
+        <path class="amb2" d="M145 262 L176 262 M145 279 L176 279 M145 297 L176 297"/>
+      </g>
+
+      <!-- seated manikin, pushing a clip in -->
+      <g>
+        <rect class="fillA" x="202" y="300" width="62" height="8" stroke="var(--s-ink)" stroke-width="1.2"/>
+        <rect class="fillA" x="256" y="258" width="8" height="44" stroke="var(--s-ink)" stroke-width="1.2"/>
+      </g>
+      <g class="ln2" stroke="var(--s-lamp)" opacity=".95" fill="none">
+        <circle cx="240" cy="196" r="17"/>
+        <path d="M240 213 L242 220"/>
+        <path d="M242 220 L250 300"/>
+        <path d="M242 222 L200 244 L166 250"/>
+        <path d="M250 300 L212 302 L206 366"/>
+      </g>
+      <circle cx="240" cy="196" r="2.6" fill="var(--s-lamp)"/>
+
+      <!-- ── numbered callouts, so the overhead does not fill up with type ── -->
+      <g class="lead">
+        <path d="M188 214 L176 226"/>
+        <path d="M118 297 L146 290"/>
+        <path d="M240 130 L246 112"/>
+        <path d="M300 146 L326 118"/>
+        <path d="M223 79 L290 80.5"/>
+        <path d="M412 202 L392 196"/>
+      </g>
+      <g>
+        <circle class="bub" cx="196" cy="210" r="9"/><text class="tn" x="196" y="214" text-anchor="middle">1</text>
+        <circle class="bub" cx="110" cy="300" r="9"/><text class="tn" x="110" y="304" text-anchor="middle">2</text>
+        <circle class="bub" cx="240" cy="139" r="9"/><text class="tn" x="240" y="143" text-anchor="middle">3</text>
+        <circle class="bub" cx="296" cy="152" r="9"/><text class="tn" x="296" y="156" text-anchor="middle">4</text>
+        <circle class="bub" cx="214" cy="78" r="9"/><text class="tn" x="214" y="82" text-anchor="middle">5</text>
+        <circle class="bub" cx="421" cy="204" r="9"/><text class="tn" x="421" y="208" text-anchor="middle">6</text>
+      </g>
+      <g class="ts">
+        <text x="40" y="390"><tspan class="tn">1</tspan>  FEED PORTS PD-1 y 0.780 / PD-2 y 0.925 AT z −0.880 · THROAT −0.798 … −0.962, AFT-FACING</text>
+        <text x="40" y="404"><tspan class="tn">2</tspan>  READY RACK y 0.660 / 0.540, 2 CLIPS PER GUN, STRAPPED · NOTHING ABOVE y 1.010 IS TOUCHED</text>
+        <text x="40" y="418"><tspan class="tn">3</tspan>  ARMOURED HOSE, BORE 0.045 · RIB OD 0.060 AT 0.130 · CENTRELINE 0.038 OFF THE CHAMFER</text>
+        <text x="40" y="432"><tspan class="tn">4</tspan>  MANIFOLD z 0.225 … 0.335 — ALTERNATES HEADS, 0.35 s PER ROUND HERE</text>
+        <text x="40" y="446"><tspan class="tn">5</tspan>  THE CROSSING, y 1.930 · RIB UNDERSIDE 1.900 · PD-2 HEAD 0.523 INBOARD, HIDDEN</text>
+        <text x="40" y="460"><tspan class="tn">6</tspan>  STANDING SPOT z +0.550, HEAD TOP 1.750 — WHAT THE CROSSING HAS TO MISS</text>
+      </g>
+
+      <g transform="translate(430,326)">
+        <rect x="0" y="0" width="75" height="6" fill="var(--s-ink3)"/>
+        <rect x="0" y="0" width="37.5" height="6" fill="var(--s-bg2)" stroke="var(--s-ink3)" stroke-width=".7"/>
+        <text class="ts" x="0" y="20">0</text><text class="ts" x="62" y="20">0.5 m</text>
+      </g>
+
+
+      <!-- ══ PLAN — the overhead, looking up, forward at top ═══════════════════
+           The one place the briefed waypoint list could not be taken as given:
+           run the crossing at z +0.300 and it goes through the starboard breech
+           housing. It keeps its height and moves forward instead. ─────────── -->
+      <text class="tb" x="574" y="96">PLAN — WHY THE CROSSING GOES FORWARD</text>
+      <text class="ts" x="574" y="108">LOOKING UP · FORWARD AT TOP · 130 px = 1.000 m</text>
+      <line class="ln3" x1="574" y1="116" x2="890" y2="116"/>
+
+      <text class="ts" x="574" y="132" fill="var(--s-phos)">CROSSING CENTRELINE z +0.120 · HOUSING CENTRE z +0.300</text>
+      <text class="ts" x="574" y="144" fill="var(--s-ink3)">HOUSING FACE z +0.235 · RIB OD 0.060 → 0.085 OF DAYLIGHT</text>
+      <g class="ln3" stroke="var(--s-ink4)" stroke-dasharray="5 4">
+        <line x1="628.6" y1="164" x2="628.6" y2="276"/>
+        <line x1="831.4" y1="164" x2="831.4" y2="276"/>
+      </g>
+      <text class="ts" x="624" y="162" text-anchor="end" fill="var(--s-ink4)">FLAT OVHD ±0.780</text>
+
+      <!-- frame rib at z +0.340 -->
+      <rect class="fillB" x="574" y="222.25" width="316" height="3.9" stroke="var(--s-ink4)" stroke-width=".7"/>
+      <text class="ts" x="886" y="234" text-anchor="end" fill="var(--s-ink4)">RIB z +0.340</text>
+
+      <!-- the route that was rejected -->
+      <path class="ghost" d="M855.2 216.4 L787.2 219 L672.8 219"/>
+      <text class="ts" x="574" y="236" fill="var(--s-ink4)">BRIEFED CROSSING AT z +0.300 —</text>
+      <text class="ts" x="574" y="248" fill="var(--s-ink4)">THROUGH THE STBD HOUSING</text>
+
+      <!-- branch S and branch P as built -->
+      <path fill="none" stroke="var(--s-phos)" stroke-width="8" opacity=".16" stroke-linecap="round"
+        d="M855.2 216.4 L844.4 218.4 L828.8 219 L800.2 219"/>
+      <path fill="none" stroke="var(--s-phos)" stroke-width="3" opacity=".7" stroke-linecap="round"
+        d="M855.2 216.4 L844.4 218.4 L828.8 219 L800.2 219"/>
+      <path fill="none" stroke="var(--s-phos)" stroke-width="8" opacity=".16" stroke-linecap="round"
+        stroke-linejoin="round"
+        d="M855.2 216.4 L844.4 209.9 L828.8 202.1 L769 195.6 L704 193 L678 191.7 L672.8 199.5 L672.8 206"/>
+      <path fill="none" stroke="var(--s-phos)" stroke-width="3" opacity=".7" stroke-linecap="round"
+        stroke-linejoin="round"
+        d="M855.2 216.4 L844.4 209.9 L828.8 202.1 L769 195.6 L704 193 L678 191.7 L672.8 199.5 L672.8 206"/>
+
+      <!-- the two heads, Ø0.130 -->
+      <circle class="ln" fill="#241d19" cx="787.2" cy="219" r="8.45"/>
+      <circle class="ln" fill="#241d19" cx="672.8" cy="219" r="8.45"/>
+      <text class="ts" x="787.2" y="206" text-anchor="middle" fill="var(--s-phos)">PD-2</text>
+      <text class="ts" x="660" y="219" text-anchor="end" fill="var(--s-phos)">PD-1</text>
+      <circle class="ln3" fill="none" cx="808" cy="214.3" r="5.4"/>
+      <circle class="ln3" fill="none" cx="668.1" cy="196.9" r="5.4"/>
+      <rect class="ln3" fill="#241d19" x="853" y="214" width="7" height="7"/>
+
+      <!-- the clearance the move buys -->
+      <g class="dimln">
+        <line x1="769" y1="189.5" x2="769" y2="200.55" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+        <line x1="760" y1="189.5" x2="800" y2="189.5"/>
+        <line x1="760" y1="200.55" x2="796" y2="200.55"/>
+      </g>
+      <text class="td" x="756" y="182" text-anchor="end">0.085</text>
+
+      <!-- the standing head, projected -->
+      <ellipse class="ghost" cx="730" cy="251.5" rx="12.7" ry="12.7"/>
+      <text class="ts" x="574" y="272" fill="var(--s-ink4)">STANDING HEAD, z 0.452…0.648 — 0.332 AFT OF THE CROSSING</text>
+
+      <!-- ══ what the model prints ═════════════════════════════════════════ -->
+      <text class="tb" x="574" y="308">WHAT THE MODEL PRINTS</text>
+      <text class="ts" x="726" y="308" fill="var(--s-ink4)">— NOT WHAT THE BRIEF GUESSED</text>
+      <line class="ln3" x1="574" y1="318" x2="890" y2="318"/>
+      <g class="ts">
+        <text x="574" y="334">TRUNK · PORT TO MANIFOLD                 2.060</text>
+        <text x="574" y="347">BRANCH S · TO THE STBD HEAD              0.484</text>
+        <text x="574" y="360">BRANCH P · THE OVERHEAD CROSSING         1.574</text>
+        <text x="574" y="373">ROUNDS RESIDENT IN THE PIPE               44.1</text>
+        <text x="574" y="386">FEED STEPS TO THE HEADS           36.3 / 51.9</text>
+        <text x="574" y="399">FIRST ROUND, COLD             12.72 s / 18.17 s</text>
+      </g>
+      <text class="t" x="574" y="419" fill="var(--s-phos)">TWO CLEARANCES, DERIVED AT BUILD TIME</text>
+      <g class="ts">
+        <text x="574" y="435">COLLAR BOTTOM 1.9020 OVER LEVER TOP 1.8795  0.0225</text>
+        <text x="574" y="448">…AND OVER THE BALL AT 1.8412                0.0608</text>
+        <text x="574" y="461">CROSSING UNDERSIDE 1.900 OVER A 1.750 HEAD   0.150</text>
+      </g>
+
+
+      <!-- ══ DETAIL A — the metering head in plan ══════════════════════════ -->
+      <line class="ln3" x1="40" y1="470" x2="884" y2="470"/>
+      <text class="ttl" x="40" y="486">DETAIL A — METERING HEAD, PLAN</text>
+      <text class="ts" x="40" y="498">600 px = 1.000 m</text>
+      <circle class="cl" cx="150" cy="585" r="70"/>
+      <circle class="ln" fill="#1f1a16" cx="150" cy="585" r="39"/>
+      <path class="ghost" fill="none" d="M150 529.8 A55.2 55.2 0 1 1 149.9 529.8"/>
+      <path class="hid" fill="none" d="M116.6 557 A43.6 43.6 0 0 0 116.6 613"/>
+      <path fill="none" stroke="var(--s-phos)" stroke-width="5" stroke-linecap="round"
+        d="M177.6 537.2 A55.2 55.2 0 0 1 177.6 632.8"/>
+      <g class="ln3" fill="#241d19">
+        <rect x="172.6" y="528.2" width="11" height="18"/>
+        <rect x="172.6" y="623.8" width="11" height="18"/>
+      </g>
+      <rect class="ln3" fill="var(--s-bg2)" x="183.6" y="573" width="31.2" height="24"/>
+      <rect x="215" y="571.5" width="85" height="27" fill="var(--s-phos)" opacity=".14"/>
+      <line class="ln3" stroke="var(--s-phos)" x1="215" y1="571.5" x2="300" y2="571.5"/>
+      <line class="ln3" stroke="var(--s-phos)" x1="215" y1="598.5" x2="300" y2="598.5"/>
+      <circle class="ln2" fill="#241d19" cx="246" cy="585" r="15.6"/>
+      <g class="ln2" stroke="var(--s-phos)">
+        <line x1="264.6" y1="585" x2="269.4" y2="585"/>
+        <line x1="262.1" y1="575.7" x2="266.3" y2="573.3"/>
+        <line x1="255.3" y1="568.9" x2="257.7" y2="564.7"/>
+        <line x1="246" y1="566.4" x2="246" y2="561.6"/>
+        <line x1="236.7" y1="568.9" x2="234.3" y2="564.7"/>
+        <line x1="229.9" y1="575.7" x2="225.7" y2="573.3"/>
+        <line x1="227.4" y1="585" x2="222.6" y2="585"/>
+        <line x1="229.9" y1="594.3" x2="225.7" y2="596.7"/>
+        <line x1="236.7" y1="601.1" x2="234.3" y2="605.3"/>
+        <line x1="246" y1="603.6" x2="246" y2="608.4"/>
+        <line x1="255.3" y1="601.1" x2="257.7" y2="605.3"/>
+        <line x1="262.1" y1="594.3" x2="266.3" y2="596.7"/>
+      </g>
+      <rect class="ln3" fill="#3a322c" x="276" y="578.4" width="18" height="13.2" rx="4"/>
+      <path class="amb2" stroke="var(--s-phos)" marker-end="url(#ahP)" d="M300 560 L232 560"/>
+      <g class="ts">
+        <text x="40" y="530" fill="var(--s-phos)">120° SADDLE</text>
+        <text x="40" y="542" fill="var(--s-ink4)">DASHED RING = A RING</text>
+        <text x="40" y="554" fill="var(--s-ink4)">WOULD FOUL THE INTERLOCK</text>
+        <text x="40" y="640" fill="var(--s-ink3)">HOUSING Ø0.130</text>
+        <text x="40" y="652" fill="var(--s-ink3)">COLLAR r 0.092</text>
+        <text x="200" y="640" fill="var(--s-phos)">SPROCKET, 12 TEETH,</text>
+        <text x="200" y="652" fill="var(--s-phos)">VERTICAL AXIS, 0.160 OUT</text>
+        <text x="200" y="664" fill="var(--s-ink3)">ONE TOOTH PER ROUND</text>
+        <text x="236" y="556" fill="var(--s-phos)">FEED</text>
+      </g>
+
+      <!-- ══ DETAIL B — section F–F, the vertical stack ════════════════════ -->
+      <text class="ttl" x="320" y="486">DETAIL B — SECTION F–F</text>
+      <text class="ts" x="320" y="498">900 px = 1.000 m</text>
+      <rect x="410" y="492" width="260" height="9" fill="url(#hR)"/>
+      <line class="ln2" x1="330" y1="501" x2="670" y2="501"/>
+      <text class="ts" x="406" y="514" text-anchor="end" fill="var(--s-ink4)">OVHD 2.000</text>
+      <rect class="ln" fill="url(#hL)" x="381.5" y="501" width="117" height="180"/>
+      <line class="ln" x1="381.5" y1="681" x2="498.5" y2="681"/>
+      <text class="ts" x="378" y="678" text-anchor="end" fill="var(--s-ink3)">BREECH FACE 1.800</text>
+      <rect class="hid" fill="none" x="357.2" y="535.2" width="24.3" height="54"/>
+      <rect x="498.5" y="535.2" width="24.3" height="54" fill="var(--s-phos)" opacity=".3"/>
+      <rect class="ln2" fill="none" stroke="var(--s-phos)" x="498.5" y="535.2" width="24.3" height="54"/>
+      <rect x="619" y="543.75" width="51" height="40.5" fill="var(--s-phos)" opacity=".14"/>
+      <line class="ln3" stroke="var(--s-phos)" x1="619" y1="543.75" x2="670" y2="543.75"/>
+      <line class="ln3" stroke="var(--s-phos)" x1="619" y1="584.25" x2="670" y2="584.25"/>
+      <rect class="ln2" fill="#241d19" stroke="var(--s-phos)" x="548.9" y="553.2" width="70.2" height="18"/>
+      <line class="ln3" x1="584" y1="535" x2="584" y2="553"/>
+      <text class="ts" x="622" y="528" fill="var(--s-phos)">CHUTE IN</text>
+      <text class="ts" x="622" y="540" fill="var(--s-phos)">AT 1.930</text>
+      <g>
+        <circle class="ln2" fill="#241d19" cx="498.5" cy="619.8" r="10.3"/>
+        <line class="ln" x1="498.5" y1="619.8" x2="564.7" y2="658.05"/>
+        <circle class="ln" fill="#241d19" cx="564.7" cy="658.05" r="14.1"/>
+        <path class="ghost" fill="none" d="M564.7 658.05 A76.5 76.5 0 0 1 545 678"/>
+        <text class="ts" x="586" y="668" fill="var(--s-ink3)">EJECT LEVER — FIG 2.4</text>
+        <text class="ts" x="586" y="680" fill="var(--s-ink3)">SHOWN AT REST, 30°.</text>
+        <text class="ts" x="586" y="692" fill="var(--s-ink3)">IT ONLY PULLS AWAY.</text>
+      </g>
+      <g class="dimln">
+        <line x1="522.8" y1="589.2" x2="654" y2="589.2"/>
+        <line x1="508.8" y1="609.5" x2="646" y2="609.5"/>
+        <line x1="578.8" y1="643.9" x2="660" y2="643.9"/>
+        <line x1="640" y1="589.2" x2="640" y2="609.5" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+        <line x1="654" y1="589.2" x2="654" y2="643.9" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+      </g>
+      <text class="td" x="636" y="604" text-anchor="end">0.0225</text>
+      <text class="td" x="650" y="628" text-anchor="end">0.0608</text>
+      <text class="ts" x="320" y="716" fill="var(--s-ink3)">COLLAR BAND 1.902 … 1.962 · SPROCKET 1.922 … 1.942 · NEITHER ENTERS THE LEVER'S SWEPT ENVELOPE.</text>
+
+      <!-- ══ DETAIL C — the column ═════════════════════════════════════════ -->
+      <text class="ttl" x="700" y="486">DETAIL C — THE COLUMN</text>
+      <text class="ts" x="700" y="498">600 px = 1.000 m</text>
+      <rect x="700" y="571.5" width="180" height="27" fill="var(--s-phos)" opacity=".14"/>
+      <line class="ln3" stroke="var(--s-phos)" x1="700" y1="571.5" x2="880" y2="571.5"/>
+      <line class="ln3" stroke="var(--s-phos)" x1="700" y1="598.5" x2="880" y2="598.5"/>
+      <g class="ln2" stroke="var(--s-phos)" fill="#241d19">
+        <rect x="700" y="567" width="6" height="36" rx="2"/>
+        <rect x="778" y="567" width="6" height="36" rx="2"/>
+        <rect x="856" y="567" width="6" height="36" rx="2"/>
+      </g>
+      <g class="ln3" fill="#3a322c">
+        <rect x="712" y="578.4" width="18" height="13.2" rx="4"/>
+        <rect x="754" y="578.4" width="18" height="13.2" rx="4"/>
+        <rect x="796" y="578.4" width="18" height="13.2" rx="4"/>
+        <rect x="838" y="578.4" width="18" height="13.2" rx="4"/>
+      </g>
+      <g class="dimln">
+        <line x1="721" y1="618" x2="763" y2="618" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+        <line x1="721" y1="594" x2="721" y2="622"/><line x1="763" y1="594" x2="763" y2="622"/>
+        <line x1="694" y1="571.5" x2="694" y2="598.5" marker-start="url(#ahP)" marker-end="url(#ahP)"/>
+      </g>
+      <text class="td" x="742" y="634" text-anchor="middle">0.070 PITCH</text>
+      <text class="td" x="690" y="588" text-anchor="end">0.045</text>
+      <text class="ts" x="856" y="558" text-anchor="middle" fill="var(--s-ink3)">RIB 0.060 / 0.130</text>
+      <g class="ts">
+        <text x="700" y="656" fill="var(--s-phos)">ONE ROUND PASSES HERE EVERY 0.35 s</text>
+        <text x="700" y="668" fill="var(--s-phos)">EACH HEAD GETS ONE EVERY 0.70 s</text>
+        <text x="700" y="686" fill="var(--s-lamp)">44.1 RESIDENT — THE PIPE IS ITSELF</text>
+        <text x="700" y="698" fill="var(--s-lamp)">A MAGAZINE. SEE SKS.11.</text>
+      </g>
+
+      <text class="ts" x="40" y="730" fill="var(--s-phos)">THE SLEEVE IS DRAWN TRANSLUCENT ON PURPOSE — AN OPAQUE Ø0.045 HOSE HIDES THE ONE THING THIS MECHANISM EXISTS TO SHOW.</text>
+      <text class="ts" x="40" y="744" fill="var(--s-ink3)">THE TRUNK STILL CROSSES THE FRAME RIB AT z −0.400 — A NOTCH OR A STANDOFF CLIP THERE, NEITHER OF THEM DRAWN. SEE SKS.13.</text>
+    </svg>
+    <figcaption>
+      <p><span class="tag dec">DECIDES</span><b>The route exists in three dimensions, and it had to
+      move to get there.</b> Port throat at <span class="m">(0.960, 0.780, −0.880)</span>, up the
+      starboard wall, onto the F4 chamfer — centreline stood <span class="m">0.038</span> off the
+      plating so the ribs clear it by <span class="m">0.008</span> rather than sinking into it — aft
+      to a manifold at <span class="m">z +0.280</span>, then one short branch to the starboard head and
+      one crossing the overhead to the port head. The crossing keeps the briefed
+      <span class="m">y 1.930</span> and gives up its <span class="m">z</span>: run at
+      <span class="m">+0.300</span> it goes through the starboard breech housing, so it is routed
+      forward to <span class="m">≈ +0.120</span>, which leaves <span class="m">0.085</span> of daylight
+      at the housing face and <span class="m">0.150</span> over a standing head. At the head the collar
+      is a <b>120° saddle, not a ring</b> — a ring at that height sits straight through the interlock
+      bar — and it clears the eject lever by <span class="m">0.0225</span> at the pivot boss.
+      <b>The trunk was re-routed when the port moved</b> down <span class="m">0.140</span> and aft
+      <span class="m">0.300</span>: the ghosted line is the old run, which went <i>forward</i> to
+      <span class="m">z −1.050</span> to climb the wall and then came aft again. From a port at
+      <span class="m">z −0.880</span> that is a backtrack, so the new waypoints are monotonic in
+      <span class="m">z</span> — outboard, climb in place, then run aft. <b>It is not shorter:</b>
+      <span class="m">2.060</span> against about <span class="m">2.02</span>. Aft shortened the run,
+      down lengthened the climb by slightly more, and the move cost roughly
+      <span class="m">0.1 s</span> of latency. It was made for reach and posture, and it paid for
+      them.</p>
+      <p><span class="tag opn">LEAVES OPEN</span>Where the pipe is <i>opened</i>. A positively driven
+      chute that jams is a jam nobody can reach: the trunk runs behind the starboard wall and along a
+      chamfer, and no access panel is drawn. The frame-rib crossing at
+      <span class="m">z −0.400</span> wants a notch or a standoff clip
+      and gets neither here (<span class="k">SKS.13</span>), and the starboard collar saddle reaches
+      <span class="m">z +0.380</span> against the <span class="m">+0.340</span> rib — inherited from the
+      head's own housing, not created by the chute, but still unresolved. And the route crosses the
+      cabin/breech pressure boundary, which is deliberately handwaved
+      (<span class="k">SKS.12</span>).</p>
+    </figcaption>
+  </figure>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
        OPEN QUESTIONS
        ═══════════════════════════════════════════════════════════════════ -->
-  <h2><span class="n">04</span>What the drawings raise and do not answer</h2>
+  <h2><span class="n">05</span>What the drawings raise and do not answer</h2>
   <p class="sub">Page mnemonic <span class="k">SKS</span> — items below are referenceable as
   <span class="k">SKS.1</span>, <span class="k">SKS.2</span>, and so on. They are ordered roughly by
   how much else depends on them.</p>
@@ -2153,7 +2885,27 @@
     and the real one is <span class="m">1.023</span> away. The welder bracket is
     <span class="m">1.50</span> from the same shoulder. <b>Every one of the three mechanisms is
     standing work.</b> That may be exactly right — it makes leaving the knobs a real cost — or it may
-    mean the game is now mostly about walking. Nothing here settles which.</li>
+    mean the game is now mostly about walking. Nothing here settles which.
+    <br><br><b>Amended 2026-08-15 — the conclusion survives; two of the premises do not.</b>
+    <b>(a) The <span class="m">0.750</span> is not a build constant.</b> It appears nowhere in the
+    built console; it is an assumption made on these plates, exactly like the
+    <span class="m">1.010</span> shoulder. The console breaks it six times over — every knob and latch
+    the player already works from the chair sits <span class="m">1.16 … 1.32</span> from the same
+    shoulder, and the ceiling breech at a true <span class="m">1.114</span> is the <i>nearest</i>
+    thing on that list, not the furthest. (The <span class="m">1.023</span> printed above is a y–z
+    projection; it drops the breech's <span class="m">0.440</span> lateral offset.) So lateral
+    distance settles nothing here, and the reach circle on Fig 2.1 proves less than it looks like it
+    proves. <b>(b) The vertical case survives, and it survives cleanly.</b> Measured at the
+    <b>breech face</b>, <span class="m">y 1.800</span>, rather than at the ceiling plane, a standing
+    hand has <span class="m">0.678</span> of reach against a breech <span class="m">0.506</span>
+    away — it clears comfortably, on the comfortable figure as well as the maximum. The plates were
+    right that servicing is standing work; they were right for a weaker reason than they gave.
+    <b>(c) Reloading now has a seated route.</b> Figs 4.1 and 4.2 add a feed port
+    <span class="m">1.120</span> from the seated shoulder — clearing the PD-1 CLIP latch bound by
+    <span class="m">0.201</span>, and level with the ceiling breech itself to within
+    <span class="m">0.006</span> — trickling one round every <span class="m">0.70 s</span> against a
+    <span class="m">0.42 s</span> cycle. The heading of this item should now be read as "no
+    <i>fast</i> version from the seat," not "no seated version."</li>
 
     <li><span class="h">SKS.2</span><b>The walk breaks the existing time budget.</b> The current
     fiction bills a clip exchange at <span class="m">2.4 s</span> and a patch at
@@ -2207,6 +2959,40 @@
     <li><span class="h">SKS.10</span><b>Does the clip need a spent/full tell in the hand?</b> The
     drum flags it (Fig 3.1) and the section gives the clip one orientation drum-to-gun (Fig 3.2), but
     nothing stops you carrying a spent clip back to the breech and discovering it there.</li>
+
+    <li><span class="h">SKS.11</span><b>The chute is itself a magazine, and a cold start costs
+    12.72 s / 18.17 s.</b> The route holds <span class="m">44.1</span> rounds — nearly three quarters
+    of a 60-round clip is inside the plumbing before the gun sees any of it — and a round entering the
+    throat is <span class="m">36.3</span> feed steps from the starboard head and
+    <span class="m">51.9</span> from the port one, because branch P runs
+    <span class="m">1.574</span> against branch S's <span class="m">0.484</span>. Push the first clip
+    of a run into an empty chute and the starboard head fires <span class="m">12.72 s</span> later,
+    the port head <span class="m">18.17 s</span> later. Between transits this is free: the pipe stays
+    loaded. On a genuinely cold start it is a real silence, and an asymmetric one — the two guns come
+    alive <span class="m">5.45 s</span> apart. Priming the chute at spawn hides it entirely; leaving
+    it exposed makes the first clip of a run mean something and makes the two guns visibly different
+    animals. Nothing here picks.</li>
+
+    <li><span class="h">SKS.12</span><b>The route crosses the pressure boundary — handwaved, on
+    purpose.</b> The breech lock chamber is pumped down before the shutter opens (Fig 2.2). The chute
+    runs from cabin air straight into it, so somewhere between the feed port and the collar the
+    mechanism passes from one pressure regime to the other. The model gestures at it with two gates at
+    the port — an outer hand gate and an inner machine gate with a lock volume between — but a
+    sprocket-driven pipe full of rounds is not a seal, and nobody should pretend otherwise.
+    <b>Ruling, 2026-08-15: deliberately handwaved until that call is revisited.</b> This is recorded
+    as a <i>known handwave</i>, not as an open problem: the mechanism is not waiting on it, and
+    nothing downstream should be designed as though it were.</li>
+
+    <li><span class="h">SKS.13</span><b>The chute crosses a frame rib, and the saddle overlaps
+    another.</b> The trunk crosses the rib at <span class="m">z −0.400</span> — it used to cross
+    <span class="m">−1.020</span> as well, and the port moving aft to <span class="m">z −0.880</span>
+    took that one off the list. The remaining crossing wants a notch in the rib or a standoff clip on
+    the hose, and Fig 4.2 draws neither. Aft, the starboard collar saddle reaches
+    <span class="m">z +0.380</span>
+    against the <span class="m">+0.340</span> rib — but the breech head's own
+    <span class="m">Ø0.130</span> housing already reaches <span class="m">+0.365</span>, so that
+    overlap is inherited from the head rather than created by the chute. Whichever way the head's
+    clash is settled settles this one too.</li>
   </ul>
 
   <div class="note">
@@ -2217,7 +3003,8 @@
     <p style="margin:0"><b>What these plates are not.</b> They are not art direction and not a
     modelling spec. Dimensions are real and internally consistent — every number is measured against
     the same <span class="m">2.400 &times; 3.100 &times; 2.000 m</span> room, the same
-    <span class="m">1.160</span> eye and the same <span class="m">0.750</span> reach — but they are
+    <span class="m">1.160</span> eye and the same <i>assumed</i> <span class="m">0.750</span> reach
+    (an assumption, not a given — see <span class="k">SKS.1</span>) — but they are
     proposals a person can argue with, which is the whole point of drawing them instead of writing
     them down.</p>
   </div>

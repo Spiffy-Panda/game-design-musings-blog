@@ -7,6 +7,14 @@ Paste this whole file as the opening prompt. It is written *to the next agent*, 
 
 ## 0. Your first two objectives
 
+> ### ✅ BOTH DONE — 2026-08-15. Do not redo them.
+> **A** is `prototype/servicing-viewer.html` + `prototype/servicing/` (see §2). **B** is *the
+> trickle*, modelled in `servicing/mech-trickle.js` and drawn into `sketches-servicing.html`.
+> §3 and §7 below have been corrected and extended with what building them changed — in
+> particular **the reach figure objective B was told to overturn was never a build constant**
+> (§3's warning), and the walk is worse than §7.2 originally said (73 % of a transit).
+> The objectives are kept below unedited, as the record of what was asked.
+
 Do these in order. Everything below §0 is context you will need to do them well.
 
 ### A — Build a **servicing-model viewer**
@@ -87,7 +95,8 @@ bench listing every build; **keep it current when you add one.**
 | File | What it is |
 |---|---|
 | **`tincan-pd.html`** | **The live build.** The room, with a 9:16 point-defence field on the forward screen. |
-| `sketches-servicing.html` | Thirteen draughtsman's plates for the three servicing mechanisms. Proposals, not built. |
+| **`servicing-viewer.html`** + `servicing/` | **The model bench** (added 2026-08-15). All four servicing mechanisms as three.js geometry at room scale — orbit, isolate, section-cut, a scrubbable clock, a **thrust / micro-g** toggle, and a manikin + metre rule + reach rings. One ES module per mechanism in `servicing/`, each default-exporting a `def` with `build`/`update`/named channels; the shell owns the stage and imports them with per-module error isolation. **`update` must be pure in `t`** — the scrub hands it any `t` in any order, and two mechanisms shipped with that broken before it was caught. |
+| `sketches-servicing.html` | Draughtsman's plates for the servicing mechanisms, plus the seated feed route. Proposals; the viewer is where they got built. |
 | `pd-field.html` | The same game with no room — full-window 2D, radial. Opens from `file://`. Readability reference. |
 | `mve/mve-run.html` | **Earlier direction.** The instrument game: aiming by reading a closure rate off a paper tape. Set aside as too complicated; kept because the verb is interesting. |
 | `run-view.html` | **Frozen.** The pass-2 room every later build inherits. Never edit it. |
@@ -119,8 +128,16 @@ W = 1.2      half-width   → 2.4 m across
 H = 2.0      deck to ceiling
 L = 1.55     half-length  → 3.1 m fore-aft
 EYE = (0, 1.16, −0.35)    seated eye
-REACH = 0.75              comfortable seated reach
+CHAM = 0.42               chamfer
 ```
+
+> **⚠ Corrected 2026-08-15.** This block used to list `REACH = 0.75` as a fifth room constant.
+> **It is not one** — there is no `REACH` in `tincan-pd.html`. It is an assumption inherited from
+> the plates, exactly like the 1.010 shoulder in the table below, and the built console violates it
+> six times over: every knob and latch the game requires you to work *from the chair* sits
+> **1.16–1.32 m** from that shoulder. Do not use 0.750 to prove something is out of reach without
+> first checking it against a control the player already operates.
+> Re-run `utils/python/scc_reach_audit.py`.
 
 Octagonal section with 0.42 chamfers. Two light sources only: a dimmable amber cabin lamp and the
 panels' own backlight. It is dim and warm; everything reads as relief and outline.
@@ -232,9 +249,16 @@ Nothing here is blocked; these are the honest loose ends.
 1. **Does the pod have gravity?** Undecided, and it changes all three servicing mechanisms. "The
    spent clip drops into your hand" wants thrust; the room's tethers and cargo net say micro-g. The
    sketches hedge with a kicker spring and flag it. **This is the biggest one.**
-2. **The walk breaks the time budget.** 3.54 m per clip exchange × ~13 exchanges = 46 m of pacing a
-   transit, and the 2.4 s exchange figure was sized for a console latch, not a round trip. Objective
-   B changes this — re-derive it.
+   **2026-08-15 — deliberately held open by Panda.** The bench models *both*: `ctx.gravity` is
+   `'thrust' | 'micro-g'`, mechanisms branch on it, and the trickle was designed positively-driven
+   precisely so it does not need the answer. Deciding it is still outstanding; nothing is blocked.
+2. **The walk breaks the time budget.** ~~3.54 m per clip exchange × ~13 exchanges~~
+   **Re-derived 2026-08-15** (`utils/python/scc_trickle_budget.py`), and it is worse than
+   this said. Itemised against the *drawn* loop: 3.482 m at 0.90 m/s = 3.87 s walking, + 2.40 s
+   up/down, + 1.50 s at the drum, + 2.40 s at the breech = **10.17 s hands-off per 60 rounds**
+   (inside the 8–11 s this file guessed, so the loop figure is sound). Thirteen of those is
+   **132 s of a 180 s transit — 73 % of the run on your feet.** Played exactly as drawn, this is a
+   walking simulator. The trickle takes it to ~2 walks and 17 %.
 3. **Six carousel stations against ~13 exchanges does not cover a run.** Either the drum reloads from
    stores mid-transit, or 13 is the wrong number, or the drum is only a ready rack in front of a
    deeper magazine. Six is set by hub geometry: at eight, clips foul at r 0.120.
@@ -256,7 +280,30 @@ Nothing here is blocked; these are the honest loose ends.
    `soundstage/vendor/`. Deduping means editing import paths in working builds; nobody has judged it
    worth the risk.
 10. **The seated shoulder height (1.010) is an assumption**, not a measurement, and the entire reach
-    chain hangs off it.
+    chain hangs off it. **So is the 0.750 reach** — see the warning in §3. Both are still unmeasured.
+
+### Added 2026-08-15
+
+11. **The trickle's chute is itself a magazine.** It holds ~44 rounds, so a cold start is **12.6 s**
+    (starboard) / **18.0 s** (port) before the first round reaches the gun. The 1.40 s hands-off
+    figure is steady-state only. **Accepted by Panda as a cost, not a defect** — a primed pipe is
+    also ~30 s of buffer. Left alone deliberately.
+12. **The trickle route crosses the pressure boundary.** The breech chamber is pumped down; a chute
+    from the cabin connects cabin air to vacuum. The feed port has two gates as a gesture at this.
+    **Deliberately handwaved by Panda, and it stays handwaved until they say it is time to work on
+    it.** This is a recorded decision, not an open problem — do not "fix" it unprompted.
+13. **The walk area is going to be linear.** Panda's direction. Whether it is *forced* linear or a
+    2.5-D space is a playtesting question, not a design one, and is deliberately unanswered.
+14. **Three defects the plates carry, found only by modelling them.** The rib clash at `z +0.340` is
+    real in 3-D and not marginal — the head's full 0.130 OD passes through the rib's whole 0.050 web.
+    The bracket cradle's V-notch faces forward and cannot cradle a fore-aft cylinder. Fig 3.2's
+    shroud skirt, at the radius drawn, saws through the grab ring of every stowed clip — and without
+    it, the plate's own "cannot come out at all" claim is false. **Neither plate can have both.**
+15. **`update(t)` in the viewer must be pure in `t`.** Two of the four mechanisms shipped with a part
+    whose transform was written only while it was *visible*, so hidden parts kept stale poses and the
+    same `t` gave different scenes depending on scrub direction. Invisible, and still wrong. Both
+    agents' own purity checks passed because they sampled three and ten `t`-values; the bug needed
+    sixty, forward, backward and shuffled. **If you add a mechanism, sample densely.**
 
 **Box3D** is named as an eventual engine target. It matters **only** if it supports three.js out of
 the box. **Do not port, do not restructure, and do not spend any effort in pursuit of it.**

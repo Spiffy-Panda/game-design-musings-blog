@@ -6,6 +6,99 @@ records *what changed*. Write an entry before every commit (Rule 5).
 
 ---
 
+## 2026-08-15 — SCC: the servicing plates got built, and the reach argument they rest on does not hold
+
+The plates were drawn but never modelled, so they were judged on paper. `prototype/servicing-viewer.html`
+builds all of them as three.js geometry at the room's real scale, one ES module per mechanism under
+`prototype/servicing/`. Four agents modelled in parallel; **they wrote four separate files and the shell
+was edited only by the supervisor**, because four writers on one HTML file is a merge conflict with extra
+steps. The shell imports each module with per-module error isolation — during the parallel build that was
+the difference between "the carousel is broken" and "the page is white".
+
+**The finding that matters: `REACH = 0.75` is not a room constant.** `HANDOFF.md` §3 lists it beside
+`W/H/L/EYE` as though it came from the build. It does not — `grep -c REACH tincan-pd.html` finds nothing.
+It is an assumption from the plates, exactly like the 1.010 shoulder that §7.10 already flags. Measured
+against the built console (`utils/python/scc_reach_audit.py`), **every control the game
+requires you to work from the chair sits 1.16–1.32 m from that same shoulder** — the PD-1 clip latch at
+1.321 m, 1.76× the "comfortable reach". Under a 0.750 reach the player cannot touch their own knobs. So
+lateral distance never decided anything, and Fig 2.1's conclusion that servicing "cannot be done seated"
+was resting on a figure the room already violates six times over.
+
+**And then the same trap caught me.** Having found that, I had the bench draw a reach ring and concluded
+the standing breech was a fingertip-stretch job — 0.506 against a 0.522 sweep. Wrong, because I drew the
+ring at the **ceiling** (y 2.000), and no hand presses flat on a ceiling. The hand goes to the **breech
+face** at y 1.800, where the sweep is 0.678 (max) / 0.647 (comfortable) against the same 0.506 — clears
+both, comfortably. *The plane is the whole answer.* The bench now draws rings at both planes so the trap
+is visible rather than hidden. This is the second time on this project a number has been checked against
+the wrong denominator and looked fine; the mitigation that actually worked was an independent
+measurement from a subagent that disagreed with me.
+
+**Objective B — the seated reload.** Panda's direction, framed as overturning the plates. It doesn't need
+to: the geometry never supported them in that direction. What *does* survive is the vertical case —
+leaning forward buys reach but not height — so the trade is built on **hands and eyes, not distance**:
+
+> Standing gives you a magazine. Seated gives you a drip.
+
+A clip pushed into a console feed port trickles rounds up a chute at 0.70 s each against the gun's native
+0.42 s. The gun is never dead and never full-rate. Chosen over the handoff's offered "slow indirect path
+to the breech" for three reasons: a delay is a punishment you wait out while a degraded rate is a
+condition you play through; a positively-driven chute is **gravity-agnostic**, which respects `SKS.3`
+being deliberately open instead of quietly answering it; and it turns running out into a slowdown rather
+than a silence, which `SKS.5` named as the problem. Costed in `utils/python/scc_trickle_budget.py`: standing costs
+**7.3× the hands-off time** for the same 60 rounds, seated costs **40 % of the gun**. Across a transit,
+13 walks → ~2, and 73 % of the run on your feet → 17 %. **That 73 % is the real argument for the whole
+mechanism** and it came out of the existing numbers — `HANDOFF` §7.2 guessed "more than half"; itemised
+against the drawn 3.482 m loop it is nearly three quarters.
+
+**Two determinism bugs the modelling agents' own checks missed**, both the same shape: a part whose
+transform was written *only when it was visible*, so a hidden object kept a stale pose and the same `t`
+gave different scenes depending on scrub direction. Invisible on screen; a straight violation of the
+bench's "pure in `t`" contract. Found by sweeping 60 `t`-values forward, backward and shuffled — the
+agents had sampled three and ten. **Sample density was the whole difference**, which is worth remembering
+the next time a purity check passes. All four now verify bit-exact across 60 × 3 orders × 2 gravity modes.
+
+**Panda's rulings this pass:** the chute's 12.6/18.0 s cold-start latency is **accepted** (the pipe is
+itself a magazine); the pressure boundary between cabin and pumped-down chamber is **deliberately
+handwaved** until they say otherwise; the catch stirrup **hangs lower** (0.220 below the face, not
+0.0567 — as dimensioned it arrested the clip with 0.107 still up the bore); Fig 3.1's `LOOKING AFT`
+caption is **corrected to LOOKING FORWARD**, since read as captioned the presentation port points the
+withdrawn clip into the port hull and contradicts Fig 3.4's own arrow.
+
+**Docs resynced under Rule 3.** `tincan-pd.html`, `pd-field.html`, `sketches-servicing.html`,
+`soundstage/` and `HANDOFF.md` had all landed with no row in the nav spec or the plan — the spec still
+described `run-view.html` as the current build. Fixed here along with the new viewer, rather than adding
+a seventh unlisted file to the pile.
+
+**Late in the session, three more things.**
+
+*The console went into the bench.* Panda asked where the three display panels sit relative to the
+mock-up, and the honest answer was that the bench could not show it. Panels A/B/C are now a measuring
+aid beside the manikin and the metre rule, built from `tincan-pd.html`'s own mount transforms rather
+than eyeballed — panel C renders at `(0.742, 1.280, −1.305)`, matching what the reach audit computed
+offline, so the ±15° cant maths now agrees across two implementations. Noted while doing it: the
+cluster is **0.03 m off-centre to starboard** (A's local x is −0.75, C's is +0.78). Almost certainly
+unintentional in the original build. Left exactly as built and flagged rather than silently squared up.
+
+*The feed port moved* — down 0.140 and aft 0.300, Panda's call, judged in the bench. Aft is toward the
+shoulder, so reach improved **1.272 → 1.120** against the 1.321 latch bound: it clears by 0.201 instead
+of 0.049, and lands within 6 mm of the ceiling breech's 1.114. The whole assembly now hangs off one
+`PORT_Z` anchor instead of sixteen scattered z literals, so the next nudge is one number. **And a
+correction: I wrote into the module that moving aft would buy back cold-start latency. It does not** —
+moving down lengthened the climb by slightly more than moving aft shortened the run, so the move
+*costs* ~0.1 s (12.6 → 12.72 s stbd, 18.0 → 18.17 s port). The claim is struck in place with the
+derivation, because a comment asserting a benefit nobody measured is how the plates got into this
+state in the first place.
+
+*The plates were drawn twice.* The port moved while the drawing agent was working, so its first pass
+was internally perfect and 17 numbers stale. The revision was **not** a text substitution: FIG 4.1
+strikes its arcs at radii proportional to the distances, so relabelling alone would have produced
+precisely the defect this page exists to catch — a printed number contradicting its own geometry.
+Arcs, rank scale and fixtures all moved, and decoding the drawn SVG back through 125 px/m returns
+1.100 / 1.114 / 1.120 / 1.161 / 1.234 / 1.321, matching the labels. **`SKS.13` got shorter as a side
+effect**: aft of z −0.880 the trunk no longer crosses the −1.020 rib, so that clash is simply gone.
+
+---
+
 ## 2026-08-14 — SCC: the instrument game was too complicated, and the replacement is a screen in the same room
 
 Panda called it after the MVE was working: *"I feel like the game is still too complicated… it should be

@@ -1,0 +1,1100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SCC — servicing model bench</title>
+<meta name="description" content="A model bench for the three servicing mechanisms: the real room at its real dimensions, an orbit rig, a 1.750 m manikin, a metre rule, and three empty registration slots for the welder, the breech and the carousel.">
+<style>
+  /* Dev-page chrome, same palette as prototype/index.html. This page is a TOOL,
+     not a build of the game: the controls are HTML over the canvas, not panels
+     inside the room. Nothing under prototype/ is published. */
+  :root{
+    --bg:#14171a; --panel:#1b2023; --line:#2c3438;
+    --ink:#d8ded9; --ink2:#98a49e;
+    --phos:#7fd4b8; --lamp:#ffb46e; --warn:#ff8a70;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0; background:var(--bg); color:var(--ink); overflow:hidden;
+       font:13px/1.5 ui-monospace,'Cascadia Code',Consolas,monospace}
+
+  #stage{position:fixed; inset:0; background:#070a09; cursor:grab; touch-action:none}
+  #stage.drag{cursor:grabbing}
+  #stage.pan{cursor:move}
+  #stage canvas{display:block; width:100%; height:100%}
+
+  /* ── the bench dock ─────────────────────────────────────────────────────── */
+  #dock{position:fixed; left:14px; top:14px; width:270px; max-height:calc(100% - 28px);
+        overflow:auto; background:rgba(27,32,35,.94); border:1px solid var(--line);
+        border-radius:6px; padding:.75rem .8rem .85rem; backdrop-filter:blur(3px)}
+  #dock h1{font-size:.78rem; font-weight:600; letter-spacing:.1em; text-transform:uppercase;
+           color:var(--lamp); margin:0 0 .15rem}
+  #dock .sub{margin:0 0 .7rem; color:var(--ink2); font-size:.72rem}
+  #dock a.back{color:var(--phos); text-decoration:none; font-size:.72rem}
+  #dock a.back:hover{text-decoration:underline}
+  h2{font-size:.63rem; font-weight:600; letter-spacing:.14em; text-transform:uppercase;
+     color:var(--ink2); margin:.9rem 0 .4rem; border-top:1px solid var(--line); padding-top:.55rem}
+  .row{display:flex; flex-wrap:wrap; gap:.3rem; align-items:center}
+  button{font:600 11px/1 ui-monospace,'Cascadia Code',Consolas,monospace;
+         color:var(--ink2); background:#12171a; border:1px solid var(--line);
+         border-radius:3px; padding:.4rem .5rem; cursor:pointer}
+  button:hover{border-color:var(--phos); color:var(--ink)}
+  button[aria-pressed="true"]{border-color:var(--lamp); color:var(--lamp);
+         background:rgba(255,180,110,.10)}
+  button:focus-visible{outline:2px solid var(--phos); outline-offset:1px}
+  /* Wraps. The isolate row grows by one button per mechanism, and at four
+     mechanisms a single non-wrapping flex row overflowed the 270px dock — the
+     last button was unreachable behind a horizontal scrollbar. Segmented-joined
+     styling does not survive wrapping, so these are separate chips instead. */
+  .seg{display:flex; flex-wrap:wrap; gap:4px}
+  .seg button{border-radius:3px}
+  input[type=range]{accent-color:var(--lamp); width:100%; margin:.45rem 0 0}
+  .note{color:var(--ink2); font-size:.68rem; line-height:1.5; margin:.45rem 0 0}
+  .note b{color:var(--ink); font-weight:600}
+  .k{color:var(--phos)}
+
+  /* ── the readout ────────────────────────────────────────────────────────── */
+  #readout{position:fixed; right:14px; bottom:14px; background:rgba(27,32,35,.94);
+           border:1px solid var(--line); border-radius:6px; padding:.55rem .7rem;
+           font-size:.72rem; color:var(--ink2); text-align:right; pointer-events:none}
+  #readout .big{display:block; font-size:1.05rem; font-weight:600; color:var(--lamp);
+                letter-spacing:.04em; line-height:1.3}
+  #readout .lbl{font-size:.6rem; letter-spacing:.14em; text-transform:uppercase; opacity:.8}
+  #readout .g{color:var(--phos)}
+
+  #hint{position:fixed; left:50%; transform:translateX(-50%); bottom:14px;
+        color:var(--ink2); font-size:.68rem; opacity:.75; pointer-events:none}
+
+  #err{position:fixed; inset:auto 14px 14px 14px; display:none; background:var(--panel);
+       border-left:3px solid var(--warn); color:var(--warn); padding:.7rem .9rem;
+       font-size:.78rem; white-space:pre-wrap; border-radius:4px}
+</style>
+</head>
+<body>
+
+<div id="stage"></div>
+
+<div id="dock">
+  <a class="back" href="index.html">&larr; prototype bench</a>
+  <h1>Servicing model bench</h1>
+  <p class="sub">the room, a body, a rule — and three empty slots</p>
+
+  <h2>Isolate</h2>
+  <div class="row" id="rowIso"></div>
+
+  <h2>Section cut</h2>
+  <div class="row">
+    <div class="seg" id="segCut">
+      <button data-cut="off" aria-pressed="true">off</button>
+      <button data-cut="x" aria-pressed="false">x = 0</button>
+      <button data-cut="z" aria-pressed="false">z = 0</button>
+    </div>
+    <button id="bFlip" aria-pressed="false">flip</button>
+  </div>
+
+  <h2>Measuring aids</h2>
+  <div class="row">
+    <button id="bMan" aria-pressed="true">manikin</button>
+    <button id="bSeat" aria-pressed="true">seated</button>
+    <button id="bRule" aria-pressed="true">metre rule</button>
+    <button id="bGrid" aria-pressed="true">floor grid</button>
+    <button id="bSeam" aria-pressed="true">seams</button>
+    <button id="bCons" aria-pressed="true">console</button>
+  </div>
+
+  <h2>Gravity</h2>
+  <div class="row">
+    <div class="seg" id="segGrav">
+      <button data-grav="thrust" aria-pressed="true">thrust</button>
+      <button data-grav="micro-g" aria-pressed="false">micro-g</button>
+    </div>
+  </div>
+  <p class="note">Read by mechanisms as <span class="k">ctx.gravity</span>. Nothing here
+  animates it yet &mdash; under thrust a spent clip falls; in micro-g a kicker throws it.</p>
+
+  <h2>Clock</h2>
+  <div class="row">
+    <div class="seg">
+      <button id="bPlay" aria-pressed="true">play</button>
+      <button id="bZero">0</button>
+    </div>
+    <span class="k" id="vT" style="font-size:.72rem">0.00 s</span>
+  </div>
+  <input type="range" id="rT" min="0" max="1000" value="0" aria-label="Animation scrub">
+
+  <h2>View</h2>
+  <div class="row">
+    <button id="bFrame">frame room</button>
+    <button id="bTop">top</button>
+    <button id="bSide">side</button>
+    <button id="bEye">seated eye</button>
+  </div>
+  <p class="note"><b>drag</b> orbit &middot; <b>right/shift-drag</b> pan &middot;
+  <b>scroll</b> dolly. Reach rings about the standing manikin's shoulder axis,
+  drawn at the <b>breech face</b> (<span class="k">y&nbsp;1.800</span>) &mdash; the
+  plane a hand actually works at: amber solid <span class="k">r&nbsp;0.678</span>
+  full stretch, amber faint <span class="k">r&nbsp;0.647</span> comfortable,
+  phosphor <span class="k">r&nbsp;0.506</span> where the breech is. <b>It clears
+  both.</b> The two grey rings at the ceiling (<span class="k">0.522</span> /
+  <span class="k">0.475</span>) show the trap: measure at a surface no hand
+  touches and the same body barely reaches.</p>
+</div>
+
+<div id="readout">
+  <span class="lbl">target height</span>
+  <span class="big" id="roY">1.000 m</span>
+  <span id="roXZ">x 0.000 &middot; z 0.000</span><br>
+  <span id="roD">dist 4.00 m</span> &middot; <span class="g" id="roG">thrust</span>
+</div>
+
+<div id="hint">model bench &mdash; massing only, no art</div>
+<div id="err"></div>
+
+<script type="module">
+/* ════════════════════════════════════════════════════════════════════════════
+   servicing-viewer.html  —  a model bench for the three servicing mechanisms
+
+   WHAT THIS IS
+   A scaffold. It builds the cargo pod at its real dimensions, lights it the way
+   the game lights it, hangs an orbit rig off it, and drops in the measuring aids
+   you need to answer "is this thing the right size for a person": a 1.750 m
+   blocked-out manikin (standing and seated), a graduated metre rule, a 0.100 m
+   floor grid, and a readout of the orbit target's height. On top of that sits a
+   registration table — MECHANISMS — with exactly three slots reserved: the
+   welder, the breech and the carousel.
+
+   WHAT THIS IS NOT
+   · Not the game. There is no simulation, no interaction layer, no panel
+     raycasting, no sound. tincan-pd.html is the game build; this is the ruler.
+   · Not the mechanisms. All three registrations here are labelled wireframe
+     bounding boxes standing in for geometry that is being extracted from
+     sketches-servicing.html in parallel. Each is a drop-in replacement site —
+     see §7 for the contract.
+   · Not art. Boxes, cylinders, lathes, extrusions, MeshLambertMaterial off
+     surf(). No custom shaders, no textures, no post-processing. The one canvas
+     texture in the file is a static label plate drawn once: a continuously
+     redrawn world-space canvas halved the frame rate in the MVE build and is
+     not worth it for a bench.
+
+   COORDINATE CONVENTIONS  (the same as every other file in prototype/)
+     x  across the pod, +x to starboard, hull at ±W
+     y  UP FROM THE DECK — the deck is y = 0, the overhead is y = H. Not centred.
+     z  fore-aft, with −z FORWARD. The forward bulkhead is z = −L, the aft
+        bulkhead z = +L. The seated eye looks down −z.
+   Every dimension in this file is metres. Angles are radians.
+
+   VENDORING
+   three.js and gui-wireframe.js are shared BY REFERENCE out of ./mve/ — the same
+   copies tincan-pd.html and mve-run.html use. Nothing is copied into this
+   folder. ES modules are CORS-blocked on file://, so this page must be served
+   over http (the scc-prototype launch config, port 8123).
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+const errBox = document.getElementById('err');
+const fail = (m) => { errBox.style.display='block'; errBox.textContent = 'Bench failed to start:\n' + m; };
+
+let THREE, GUI;
+try {
+  THREE = await import('./mve/vendor/three.module.min.js');
+  GUI   = await import('./mve/gui-wireframe.js');
+} catch (e) {
+  fail('a module did not load — this page must be served over http, not opened from disk (ES modules are CORS-blocked on file://).\n\n' + e.message);
+  throw e;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   0.  ROOM CONSTANTS  —  lifted verbatim from tincan-pd.html §0
+   ═══════════════════════════════════════════════════════════════════════════ */
+const W = 1.2, H = 2.0, L = 1.55;
+const CHAM = 0.42;                       // chamfer — makes the 8-facet count work
+const EYE  = new THREE.Vector3(0, 1.16, -0.35);
+
+/* The ROOM's palette does NOT follow the page theme: it is a windowless pod lit
+   by one dimmed amber lamp, so it is dark at noon. Verbatim from tincan-pd. */
+const ROOM = {
+  hull:'#4a534f', hull2:'#3e4744', deck:'#333b38', void:'#070a09',
+  panel:'#1e2523', panelwall:'#181e1c',
+  ink:'#e6ede9', ink2:'#a9b4b0', ink3:'#8b9893',
+  line:'#2a3331', line2:'#46524e',
+  lamp:'#ff9a4d', phos:'#55c99f', warn:'#ff8a70',
+  lampLight:'#ffd8b4', phosLight:'#c6e9da',
+  felt:'#554a41', canvas:'#6a6156', tape:'#7a7266',
+  slugCap:'#a4642e', canCap:'#3d8770',
+  /* bench-only tones — measuring aids are not part of the room */
+  manikin:'#8d9490', rule:'#b9c2bd',
+};
+const T = ROOM;
+const theme = () => ({ surface:T.panel, ground:T.panelwall, line:T.line, line2:T.line2,
+                       ink:T.ink, ink2:T.ink2, ink3:T.ink3,
+                       lamp:T.lamp, phos:T.phos, warn:T.warn });
+
+/* Colour convention, held across the whole file:
+     lamp  (#ff9a4d) — human things: the manikin, reach, the cabin light
+     phos  (#55c99f) — machine things: mechanisms, their labels, their channels
+     warn  (#ff8a70) — RESERVED FOR FAULTS. Nothing in this scaffold uses it. */
+
+/* ════════════════════════════════════════════════════════════════════════════
+   1.  RENDERER + CAMERA
+   ═══════════════════════════════════════════════════════════════════════════ */
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.localClippingEnabled = true;     // §6: the section cut
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(T.void);
+
+const FOV = 55;                           // a bench lens, not the game's 76°
+const cam = new THREE.PerspectiveCamera(FOV, 16/10, 0.02, 60);
+
+function resize(){
+  const r = stage.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  cam.aspect = r.width / Math.max(1, r.height);
+  cam.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+
+/* ════════════════════════════════════════════════════════════════════════════
+   2.  THE TWO LIGHT SOURCES  (+ a low ambient), as §9 commits to
+   ═══════════════════════════════════════════════════════════════════════════ */
+const cabinLamp = new THREE.PointLight(new THREE.Color(T.lampLight), 1.15, 9.0, 1.0);
+cabinLamp.position.set(0, H - 0.17, 0.10);
+scene.add(cabinLamp);
+const backlight = new THREE.PointLight(new THREE.Color(T.phosLight), 0.50, 3.6, 1.4);
+backlight.position.set(0, 1.30, -L + 0.42);
+scene.add(backlight);
+scene.add(new THREE.AmbientLight(0xffffff, 0.20));
+/* The bench nudges the lamp up from the game's 1.0 and the ambient from 0.17.
+   A dim room is right for a first-person build and wrong for reading a part off
+   a screenshot; this is the smallest change that keeps the relief-and-outline
+   look while letting a grey box show its edges. */
+
+/* ════════════════════════════════════════════════════════════════════════════
+   3.  THE HULL, SOLID  —  8 facets
+   ═══════════════════════════════════════════════════════════════════════════ */
+const SECT = [
+  [-W+CHAM, 0], [ W-CHAM, 0], [ W, CHAM], [ W, H-CHAM],
+  [ W-CHAM, H], [-W+CHAM, H], [-W, H-CHAM], [-W, CHAM],
+];
+const FACET_NAMES = ['DECK','STBD LWR','STBD','STBD UPR','OVHD','PORT UPR','PORT','PORT LWR'];
+
+const room = new THREE.Group(); scene.add(room);
+
+function quadMesh(p0, p1, p2, p3, material){
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(
+    [...p0, ...p1, ...p2, ...p0, ...p2, ...p3], 3));
+  g.computeVertexNormals();
+  return new THREE.Mesh(g, material);
+}
+function polyMesh(pts2, z, material){       // a bulkhead: fan from the centroid
+  const cx = pts2.reduce((s,p) => s + p[0], 0) / pts2.length;
+  const cy = pts2.reduce((s,p) => s + p[1], 0) / pts2.length;
+  const v = [];
+  for (let i=0;i<pts2.length;i++){
+    const a = pts2[i], b = pts2[(i+1) % pts2.length];
+    v.push(cx, cy, z, a[0], a[1], z, b[0], b[1], z);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+  g.computeVertexNormals();
+  return new THREE.Mesh(g, material);
+}
+
+const surf = (colorKey) => new THREE.MeshLambertMaterial({
+  color: new THREE.Color(T[colorKey] || colorKey), side: THREE.DoubleSide });
+
+/* ── why the SHELL is BackSide and everything else is DoubleSide ──────────────
+   The game build can use DoubleSide for the hull because the camera never
+   leaves the room. An orbit bench does leave it, and a sealed octagonal box
+   seen from outside is a black lump — you cannot see the part you came to
+   measure. Rendering the shell BACK-side-only culls whichever facets are
+   turned towards the camera and keeps the ones behind the room, so from
+   outside it reads as an open dollhouse and from inside it is an ordinary lit
+   room. One material flag, no geometry, no second pass.
+
+   This depends on winding, and the winding is NOT uniform as authored: every
+   facet's front face points OUTWARD, and so does the aft bulkhead — but the
+   forward bulkhead's fan comes out pointing +z, i.e. INTO the room. It is
+   reversed below so all fourteen surfaces agree. */
+const surfIn = (colorKey) => new THREE.MeshLambertMaterial({
+  color: new THREE.Color(T[colorKey] || colorKey), side: THREE.BackSide });
+
+const shell = new THREE.Group(); room.add(shell);
+FACET_NAMES.forEach((name, i) => {
+  const a = SECT[i], b = SECT[(i+1) % 8];
+  const m = surfIn(i === 0 ? 'deck' : (i === 4 ? 'hull2' : 'hull'));
+  const q = quadMesh([a[0],a[1],-L], [b[0],b[1],-L], [b[0],b[1],L], [a[0],a[1],L], m);
+  q.name = 'facet:' + name;
+  shell.add(q);
+});
+shell.add(polyMesh([...SECT].reverse(), -L, surfIn('hull2')));   // forward bulkhead
+shell.add(polyMesh(SECT,  L, surfIn('hull2')));                  // aft bulkhead
+
+/* the seams, kept as hairlines so the 8 segments are countable */
+const seams = new THREE.Group(); room.add(seams);
+{
+  const seam = new THREE.LineBasicMaterial({ color:new THREE.Color(T.line2),
+    transparent:true, opacity:.55 });
+  const pts = [];
+  for (const [x,y] of SECT){ pts.push(new THREE.Vector3(x,y,-L), new THREE.Vector3(x,y,L)); }
+  for (const z of [-L, L]){
+    for (let i=0;i<8;i++){
+      const a = SECT[i], b = SECT[(i+1)%8];
+      pts.push(new THREE.Vector3(a[0],a[1],z), new THREE.Vector3(b[0],b[1],z));
+    }
+  }
+  seams.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), seam));
+}
+
+/* ── massing helpers, shared with the mechanisms through ctx ─────────────── */
+const edgeMat = new THREE.LineBasicMaterial({ color:new THREE.Color(T.line2),
+  transparent:true, opacity:.5 });
+function edged(mesh, threshold = 24){
+  mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, threshold), edgeMat));
+  return mesh;
+}
+function box(w, h, d, x, y, z, key = 'hull', parent = room){
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), surf(key));
+  m.position.set(x, y, z); parent.add(m); return m;
+}
+function cyl(r, len, x, y, z, axis = 'y', key = 'hull', parent = room, seg = 14){
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, seg), surf(key));
+  if (axis === 'x') m.rotation.z = Math.PI/2;
+  if (axis === 'z') m.rotation.x = Math.PI/2;
+  m.position.set(x, y, z); parent.add(m); return m;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   4.  STATIC LABEL PLATES  —  the ONLY use of gui-wireframe here
+   ────────────────────────────────────────────────────────────────────────────
+   Drawn ONCE at build time, committed once, never touched again. The MVE build
+   measured a continuously-redrawn 720x720 world-space canvas at 32 fps against
+   60 fps with the upload suppressed — three.js re-uploads the whole canvas on
+   every needsUpdate, not a sub-rect. So: static plates only. If a mechanism
+   wants a live readout, it should move geometry, not repaint a texture.
+   ═══════════════════════════════════════════════════════════════════════════ */
+function labelPlate(lines, wm, hm, { ppm = 900, tone = 'phos' } = {}){
+  const p = GUI.createPanel({ w:wm, h:hm, ppm, theme: theme() });
+  p.clear({ fill:'ground', border:'line2' });
+  let y = hm - 0.010;
+  lines.forEach((ln, i) => {
+    const size = i === 0 ? 0.011 : 0.008;
+    p.text(0.008, y, ln, { size, tone: i === 0 ? tone : 'ink3', upper:true,
+                           valign:'top', tracking:0.14, maxW: wm - 0.016 });
+    y -= size * 1.75;
+  });
+  p.commit();
+  const tex = new THREE.CanvasTexture(p.canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(wm, hm),
+    new THREE.MeshBasicMaterial({ map:tex, transparent:true, side:THREE.DoubleSide }));
+  return mesh;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   5.  MEASURING AIDS  —  the point of the exercise
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 5a. the manikin ─────────────────────────────────────────────────────────
+   A 50th-percentile standing adult, 1.750 m, blocked out from the classic
+   stature fractions (Drillis & Contini): head 0.130H, shoulder 0.818H, elbow
+   0.630H, wrist 0.485H, hip 0.530H, knee 0.285H, ankle 0.039H. Kept obviously a
+   manikin — one flat grey, no face, no hands beyond a stub. It is a ruler with
+   joints, not a character.
+
+   The SEATED variant drops the hip to 0.450 m, which puts the manikin's eye at
+   1.160 m — the room's EYE constant, to the millimetre. That is the check: if
+   the seated manikin's eye does not land on EYE, one of the two is wrong. */
+const MAN_H     = 1.750;
+const SEG = {
+  head:   0.2275,   // 0.130H — box 0.155 w x 0.2275 h x 0.196 d
+  neck:   0.0910,   // shoulder (1.4315) to chin-line, minus head
+  torso:  0.5040,   // hip 0.9275 → shoulder 1.4315
+  upArm:  0.3290,   // shoulder 1.4315 → elbow 1.1025
+  loArm:  0.2540,   // elbow 1.1025 → wrist 0.84875
+  hand:   0.1890,   // wrist 0.84875 → fingertip 0.66
+  thigh:  0.4290,   // knee 0.4988 → hip 0.9275
+  shin:   0.4310,   // ankle 0.068 → knee 0.4988
+  foot:   0.0680,   // deck → ankle
+};
+const BR = {                       // breadths / radii, metres
+  shoulder: 0.453,                 // 0.259H biacromial
+  hip:      0.334,                 // 0.191H
+  chest:    0.170,                 // depth
+  thighR:   0.055, shinR: 0.045, upArmR: 0.045, loArmR: 0.038, neckR: 0.055,
+};
+const ARM_TOTAL = SEG.upArm + SEG.loArm + SEG.hand;   // 0.772 m, shoulder→fingertip
+
+const manikins = new THREE.Group(); room.add(manikins);
+
+function limb(parent, r, len, x, y, z, tilt = 0){
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r*0.88, len, 10), surf('manikin'));
+  m.position.set(x, y, z); m.rotation.x = tilt; parent.add(m); return m;
+}
+function buildManikin(seated){
+  const g = new THREE.Group();
+  const hipY = seated ? 0.450 : (MAN_H * 0.530);          // 0.450 | 0.9275
+  const shoY = hipY + SEG.torso;
+  const headC = shoY + SEG.neck + SEG.head/2;
+
+  // torso — one slab, hip to shoulder
+  edged(box(BR.hip + 0.06, SEG.torso, BR.chest, 0, hipY + SEG.torso/2, 0, 'manikin', g));
+  // shoulder yoke
+  edged(box(BR.shoulder, 0.075, BR.chest*0.86, 0, shoY - 0.02, 0, 'manikin', g));
+  // neck + head
+  limb(g, BR.neckR, SEG.neck, 0, shoY + SEG.neck/2, 0);
+  edged(box(0.155, SEG.head, 0.196, 0, headC, 0.008, 'manikin', g));
+
+  const sx = BR.shoulder/2 - 0.035;                       // shoulder joint x
+  for (const s of [-1, 1]){
+    if (seated){
+      // arms forward from the elbow — hands on the console
+      limb(g, BR.upArmR, SEG.upArm, s*sx, shoY - SEG.upArm/2, 0);
+      const eY = shoY - SEG.upArm;
+      limb(g, BR.loArmR, SEG.loArm, s*sx, eY, -SEG.loArm/2, Math.PI/2);
+      limb(g, BR.loArmR*0.8, SEG.hand, s*sx, eY, -SEG.loArm - SEG.hand/2, Math.PI/2);
+      // thigh forward, shin down
+      limb(g, BR.thighR, SEG.thigh, s*0.095, hipY - 0.02, -SEG.thigh/2, Math.PI/2);
+      const kZ = -SEG.thigh;
+      limb(g, BR.shinR, SEG.shin, s*0.095, hipY - 0.02 - SEG.shin/2, kZ);
+      edged(box(0.09, 0.05, 0.24, s*0.095, hipY - 0.02 - SEG.shin - 0.02, kZ - 0.06, 'manikin', g));
+    } else {
+      limb(g, BR.upArmR, SEG.upArm, s*sx, shoY - SEG.upArm/2, 0);
+      limb(g, BR.loArmR, SEG.loArm, s*sx, shoY - SEG.upArm - SEG.loArm/2, 0);
+      limb(g, BR.loArmR*0.8, SEG.hand, s*sx,
+              shoY - SEG.upArm - SEG.loArm - SEG.hand/2, 0);
+      limb(g, BR.thighR, SEG.thigh, s*0.095, MAN_H*0.285 + SEG.thigh/2, 0);
+      limb(g, BR.shinR, SEG.shin, s*0.095, SEG.foot + SEG.shin/2, 0);
+      edged(box(0.09, SEG.foot, 0.24, s*0.095, SEG.foot/2, -0.05, 'manikin', g));
+    }
+  }
+  g.userData.shoulderY = shoY;
+  g.userData.eyeY = headC + SEG.head/2 - 0.112;           // 0.112 = top-of-head → eye
+  return g;
+}
+
+/* standing: on the centreline at z +0.550 — the standing spot the servicing
+   sketches work from (FIG 2.2), so the reach ring below lands where they put it */
+const manStand = buildManikin(false);
+manStand.position.set(0, 0, 0.550);
+manikins.add(manStand);
+
+/* seated: at the console. The head front face sits 0.090 forward of the group
+   origin, so z = −0.26 puts the eye at (0, 1.160, −0.350) = EYE. */
+const manSeat = buildManikin(true);
+manSeat.position.set(0, 0, -0.26);
+manikins.add(manSeat);
+
+/* ── the reach rings, drawn at the plane the HAND actually works at ──────────
+   THE PLANE IS THE WHOLE ANSWER, and getting it wrong is easy. A first pass
+   here drew a single ring on the CEILING (y 2.000) and concluded the breech was
+   a fingertip-stretch job. That is the wrong plane: nobody presses a palm flat
+   on the ceiling. The hand goes to the breech FACE at y 1.800 — and the sweep
+   radius grows fast as the target plane drops.
+
+   Sweep = sqrt(arm² − (plane − shoulder)²), for the two arm figures in play:
+
+     plane                 max (0.772 arm,   comfortable (0.750,
+                            shoulder 1.4315)  shoulder 1.420)
+     ceiling      y 2.000        0.5223            0.4755
+     BREECH FACE  y 1.800        0.6784            0.6466
+     lever ball   y 1.825        0.6642            0.6312
+
+   The breech axis is 0.506 m from the standing shoulder axis (0.440 across,
+   0.250 forward of the z +0.550 standing spot). At the face that clears BOTH
+   figures — +0.172 at full stretch, +0.141 comfortable.
+
+   SO: the plates were right that standing servicing works, and the ceiling-plane
+   marginality was an artefact of measuring at a surface no hand touches. Both
+   rings are drawn at y 1.800 for that reason; the faint ceiling pair is kept
+   only to show how much the plane moves the answer. ─────────────────────────*/
+const FACE_Y = 1.800;                                  // the breech face plane
+const PLATE_SHOULDER = 1.420, PLATE_REACH = 0.750;     // source: the plates
+const sweepAt = (plane, arm, shoulder) => {
+  const v = arm*arm - Math.pow(plane - shoulder, 2);
+  return v > 0 ? Math.sqrt(v) : 0;
+};
+const SH_MAN = manStand.userData.shoulderY;            // 1.4315, the manikin's own
+const REACH_FACE      = sweepAt(FACE_Y, ARM_TOTAL,   SH_MAN);          // 0.678
+const REACH_FACE_COMF = sweepAt(FACE_Y, PLATE_REACH, PLATE_SHOULDER);  // 0.647
+const REACH_R         = sweepAt(H,      ARM_TOTAL,   SH_MAN);          // 0.522
+const REACH_R_COMF    = sweepAt(H,      PLATE_REACH, PLATE_SHOULDER);  // 0.476
+const BREECH_OFFSET   = Math.hypot(0.440, 0.550 - 0.300);              // 0.506
+
+function reachRing(radius, planeY, tone, opacity, dashed){
+  const m = new THREE.LineBasicMaterial({ color:new THREE.Color(tone),
+    transparent:true, opacity });
+  const p = [];
+  const N = 72;                                   // dashed by hand: draw 1, skip 1
+  for (let i=0;i<N;i += dashed ? 2 : 1){
+    const a0 = (i/N)*Math.PI*2, a1 = ((i+1)/N)*Math.PI*2;
+    p.push(new THREE.Vector3(Math.cos(a0)*radius, planeY, Math.sin(a0)*radius),
+           new THREE.Vector3(Math.cos(a1)*radius, planeY, Math.sin(a1)*radius));
+  }
+  const ring = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(p), m);
+  ring.position.set(manStand.position.x, 0, manStand.position.z);
+  manikins.add(ring);
+  return ring;
+}
+/* AT THE FACE — the ones that answer the question. Amber = the human envelope:
+   solid is full stretch, faint is the plates' comfortable reach. */
+reachRing(REACH_FACE,      FACE_Y - 0.002, T.lamp, 0.55, true);
+reachRing(REACH_FACE_COMF, FACE_Y - 0.002, T.lamp, 0.30, false);
+/* phosphor = where the machine actually is. It sits well inside both. */
+reachRing(BREECH_OFFSET,   FACE_Y - 0.002, T.phos, 0.60, false);
+/* AT THE CEILING — kept faint, and only to show how much the plane matters:
+   up here the same body barely clears, which is the trap. */
+reachRing(REACH_R,      H - 0.004, T.ink3, 0.22, true);
+reachRing(REACH_R_COMF, H - 0.004, T.ink3, 0.14, true);
+
+/* ── 5a-bis. THE FORWARD CONSOLE  —  the three display panels ────────────────
+   Not a servicing mechanism, so not a registered mechanism: this is a measuring
+   aid, in the same class as the manikin and the metre rule. It is here because
+   the servicing gear is meaningless without the thing it is servicing *around* —
+   the trickle's feed port is placed by reference to a console control, and you
+   cannot judge that placement against an empty bulkhead.
+
+   Every number below is lifted from tincan-pd.html, not eyeballed:
+
+     CANT  0.26 rad (~15°) inward cant on the wings          :223
+     DEPTH.cluster 0.045                                      :392
+     FA = mount(0,0,−L, +CANT)  · panel A  0.64 × 0.86 @ (−0.75, 1.28)   :359,447
+     FWD= mount(0,0,−L,  0)     · panel B  0.724 × 1.246 @ (0, 1.362)    :358,448
+                                  viewport 0.664 × 1.180 (the 9:16 field)
+     FC = mount(0,0,−L, −CANT)  · panel C  0.58 × 0.86  @ (+0.78, 1.28)  :360,451
+
+   A is the port wing (hull ladder, patch latch), B is the centre screen the game
+   is played on, C is the starboard wing and carries EVERY control — both arc
+   knobs, both priority knobs, both clip latches. That is why the trickle's feed
+   ports stack on C's outboard cheek and not on A's.
+
+   Drawn as massing: a bezel slab plus an unlit face, no canvas textures — a live
+   panel texture on this bench would buy nothing and cost a per-frame GPU upload.
+   ───────────────────────────────────────────────────────────────────────────*/
+const consoleG = new THREE.Group(); room.add(consoleG);
+{
+  const CANT = 0.26, DCL = 0.045;
+  const faceMat = new THREE.MeshBasicMaterial({ color:new THREE.Color(T.panel) });
+  const liveMat = new THREE.MeshBasicMaterial({ color:new THREE.Color(T.panelwall) });
+
+  /* one wing: a group at the forward bulkhead, canted about y, exactly as the
+     game's mount() does it — so anything measured here is measured there. */
+  const wing = (rotY) => { const g = new THREE.Group();
+    g.position.set(0, 0, -L); g.rotation.y = rotY; consoleG.add(g); return g; };
+  const FA = wing( CANT), FWD = wing(0), FC = wing(-CANT);
+
+  const plate = (parent, w, h, x, y, mat) => {
+    const bz = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, h + 0.04, DCL),
+                              surf('hull2'));
+    bz.position.set(x, y, DCL / 2); parent.add(bz); edged(bz);
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    f.position.set(x, y, DCL + 0.001); parent.add(f);
+    return f;
+  };
+  plate(FA,  0.640, 0.860, -0.75, 1.280, faceMat);   // A — port wing
+  plate(FWD, 0.724, 1.246,  0.00, 1.362, faceMat);   // B — the plate
+  plate(FWD, 0.664, 1.180,  0.00, 1.362, liveMat);   // B — the 9:16 field
+  plate(FC,  0.580, 0.860,  0.78, 1.280, faceMat);   // C — stbd wing, the controls
+
+  /* the desk shelf, because it is what occludes the bottom of the screen from a
+     seated eye (y 0.754) and it is the surface a hand braces on to reach C. */
+  const desk = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.34, 0.028), surf('hull2'));
+  desk.position.set(0, 0.63, -1.36); desk.rotation.x = -1.05;
+  consoleG.add(desk); edged(desk);
+
+  const lab = labelPlate(['FORWARD CONSOLE', 'A PORT · B SCREEN · C ALL CONTROLS',
+                          'FROM tincan-pd.html'], 0.34, 0.108, { ppm:1200 });
+  lab.position.set(0, 2.02 - 0.30, -1.42);
+  lab.userData.billboard = true;
+  consoleG.add(lab);
+}
+
+/* ── 5b. the metre rule ──────────────────────────────────────────────────────
+   A graduated staff standing on the deck: minor ticks every 0.100 m, majors
+   every 0.500 m with a number beside them. It runs deck (0.000) to overhead
+   (2.000) exactly, so its top touching the hull IS the room height. */
+const ruleG = new THREE.Group(); room.add(ruleG);
+const RULE_X = 0.86, RULE_Z = 1.16;
+{
+  ruleG.position.set(RULE_X, 0, RULE_Z);
+  const staff = cyl(0.012, H, 0, H/2, 0, 'y', 'rule', ruleG, 8);
+  staff.material.transparent = true; staff.material.opacity = 0.9;
+
+  const minor = new THREE.LineBasicMaterial({ color:new THREE.Color(T.ink3), transparent:true, opacity:.6 });
+  const major = new THREE.LineBasicMaterial({ color:new THREE.Color(T.lamp), transparent:true, opacity:.9 });
+  const pm = [], pM = [];
+  for (let i = 0; i <= 20; i++){
+    const y = i * 0.100;
+    const isMaj = (i % 5) === 0;
+    const len = isMaj ? 0.115 : 0.055;
+    (isMaj ? pM : pm).push(new THREE.Vector3(-0.012, y, 0),
+                           new THREE.Vector3(-0.012 - len, y, 0));
+  }
+  ruleG.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pm), minor));
+  ruleG.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pM), major));
+
+  /* the numbers: ONE static plate, drawn once (see §4) */
+  const plate = GUI.createPanel({ w:0.14, h:H, ppm:600, theme: theme() });
+  plate.clear({ fill:null });
+  for (let i = 0; i <= 20; i += 5){
+    const y = i * 0.100;
+    plate.text(0.132, Math.min(H - 0.012, Math.max(0.012, y)),
+      (i/10).toFixed(1), { size:0.026, tone:'lamp', align:'right', valign:'middle',
+                           tracking:0.06, mono:true });
+  }
+  plate.text(0.132, 0.30, 'm', { size:0.018, tone:'ink3', align:'right', valign:'middle' });
+  plate.commit();
+  const tex = new THREE.CanvasTexture(plate.canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  for (const s of [1, -1]){                       // back-to-back so it reads from both sides
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.14, H),
+      new THREE.MeshBasicMaterial({ map:tex, transparent:true }));
+    mesh.position.set(-0.145, H/2, s * 0.004);
+    mesh.rotation.y = s > 0 ? 0 : Math.PI;
+    if (s < 0) mesh.position.x = -0.145;          // mirrored copy reads from −z
+    ruleG.add(mesh);
+  }
+}
+
+/* ── 5c. the floor grid ─────────────────────────────────────────────────────
+   0.100 m minors, 0.500 m majors, over the deck's full extent. */
+const gridG = new THREE.Group(); room.add(gridG);
+{
+  const minor = new THREE.LineBasicMaterial({ color:new THREE.Color(T.ink3), transparent:true, opacity:.16 });
+  const major = new THREE.LineBasicMaterial({ color:new THREE.Color(T.ink3), transparent:true, opacity:.42 });
+  const pm = [], pM = [];
+  const X0 = -(W - CHAM), X1 = (W - CHAM);        // the deck facet's actual width
+  const q = (v) => Math.round(v * 1000) / 1000;
+  for (let x = -1.2; x <= 1.2001; x += 0.100){
+    if (q(x) < X0 - 1e-6 || q(x) > X1 + 1e-6) continue;
+    const maj = Math.abs(q(x) * 2 - Math.round(q(x) * 2)) < 1e-6;
+    (maj ? pM : pm).push(new THREE.Vector3(q(x), 0.004, -L), new THREE.Vector3(q(x), 0.004, L));
+  }
+  for (let z = -L; z <= L + 1e-6; z += 0.100){
+    const maj = Math.abs(q(z) * 2 - Math.round(q(z) * 2)) < 1e-6;
+    (maj ? pM : pm).push(new THREE.Vector3(X0, 0.004, q(z)), new THREE.Vector3(X1, 0.004, q(z)));
+  }
+  gridG.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pm), minor));
+  gridG.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pM), major));
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   6.  THE ORBIT RIG  —  written here, not imported
+   ────────────────────────────────────────────────────────────────────────────
+   The vendored bundle is three.module.min.js ONLY: there is no examples/ tree
+   and no OrbitControls in it (checked — zero matches). So the rig is 60 lines
+   of pointer events over a spherical (az, el, dist) about a target.
+     · left-drag        orbit
+     · right/shift-drag pan the target on the camera's own right/up axes
+     · wheel            DOLLY — dist changes, so the camera physically moves
+                        along its view vector. FOV is fixed at 55°; zooming by
+                        FOV would change the perspective of every part you are
+                        trying to judge, which is exactly wrong on a size bench.
+   Pitch is clamped to ±(π/2 − 0.02) so the up-vector never flips.
+   ═══════════════════════════════════════════════════════════════════════════ */
+const target = new THREE.Vector3(0, 1.00, 0);
+let az = 0.62, el = 0.32, dist = 5.2;
+const EL_MAX = Math.PI/2 - 0.02;
+const DIST_MIN = 0.30, DIST_MAX = 16;
+
+function applyCamera(){
+  el = Math.max(-EL_MAX, Math.min(EL_MAX, el));
+  dist = Math.max(DIST_MIN, Math.min(DIST_MAX, dist));
+  const ce = Math.cos(el);
+  cam.position.set(target.x + Math.sin(az) * ce * dist,
+                   target.y + Math.sin(el) * dist,
+                   target.z + Math.cos(az) * ce * dist);
+  cam.up.set(0, 1, 0);
+  cam.lookAt(target);
+  cam.updateMatrixWorld();      // pan reads the basis out of matrixWorld below,
+                                // which three would otherwise refresh only at render
+}
+
+/* Frame the whole room: put the bounding sphere inside the NARROWER of the two
+   half-angles, so it fits at any aspect. */
+function frameRoom(){
+  target.set(0, H/2, 0);
+  const R = Math.hypot(W, H/2, L);                       // 2.20 m about (0, 1, 0)
+  const vHalf = THREE.MathUtils.degToRad(FOV) / 2;
+  const hHalf = Math.atan(Math.tan(vHalf) * cam.aspect);
+  dist = R / Math.sin(Math.min(vHalf, hHalf)) * 1.02;
+  applyCamera();
+}
+
+let drag = null;                       // {mode:'orbit'|'pan', x, y}
+stage.addEventListener('contextmenu', e => e.preventDefault());
+stage.addEventListener('pointerdown', e => {
+  if (e.target !== renderer.domElement) return;
+  const mode = (e.button === 2 || e.button === 1 || e.shiftKey) ? 'pan' : 'orbit';
+  drag = { mode, x:e.clientX, y:e.clientY };
+  try { stage.setPointerCapture(e.pointerId); } catch { /* synthetic/absent pointer */ }
+  stage.classList.add(mode === 'pan' ? 'pan' : 'drag');
+});
+stage.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  drag.x = e.clientX; drag.y = e.clientY;
+  if (drag.mode === 'orbit'){
+    az -= dx * 0.0060;
+    el += dy * 0.0060;
+  } else {
+    /* pan in the camera's screen plane, scaled so a pixel moves the same
+       apparent distance whatever the dolly */
+    const h = stage.clientHeight || 1;
+    const k = 2 * dist * Math.tan(THREE.MathUtils.degToRad(FOV)/2) / h;
+    const right = new THREE.Vector3(), up = new THREE.Vector3();
+    cam.matrixWorld.extractBasis(right, up, new THREE.Vector3());
+    target.addScaledVector(right, -dx * k).addScaledVector(up, dy * k);
+  }
+  applyCamera();
+});
+const endDrag = () => { drag = null; stage.classList.remove('drag','pan'); };
+stage.addEventListener('pointerup', endDrag);
+stage.addEventListener('pointercancel', endDrag);
+stage.addEventListener('wheel', e => {
+  e.preventDefault();
+  dist *= Math.exp(e.deltaY * 0.0011);
+  applyCamera();
+}, { passive:false });
+
+/* ════════════════════════════════════════════════════════════════════════════
+   7.  THE MECHANISM REGISTRATION CONTRACT
+   ────────────────────────────────────────────────────────────────────────────
+   This is the seam. Three mechanisms are being extracted from the servicing
+   sketches in parallel; each drops in here and touches nothing else.
+
+     const MECHANISMS = {};   // id -> { label, group, parts:[], anims:[], build(ctx) }
+     function registerMechanism(id, def){ ... }
+
+   `def` is a plain object:
+
+     id      string, lowercase, stable — 'welder' | 'breech' | 'carousel'.
+             It is the isolate-button key and the group name.
+     label   string, shown on the bench button and the in-world label plate.
+     anims   array of named animation channels:
+               { name:'eject', dur:1.4, loop:true }
+             The bench normalises the clock into rec.phase[name] ∈ [0,1) every
+             frame (loop:false clamps at 1). Channels are the ONLY time source a
+             mechanism should use — never Date.now(), never its own accumulator,
+             or the scrub and pause stop working.
+     build(ctx)   called ONCE, at registration. `this` is the record (below), so
+             `this.group` is where geometry goes and `this.parts.push(mesh)` is
+             how a named part is kept. Also handed `rec` as a 2nd argument for
+             anyone who prefers not to rely on `this`.
+     update(t, ctx)  called EVERY FRAME with the bench clock in seconds. `this`
+             is the record. Read `this.phase.<channel>` for a 0..1 phase and
+             `ctx.gravity` for the gravity mode. Must be cheap and must be pure
+             with respect to t — the scrub can hand it any t, in any order.
+
+   registerMechanism returns the record it built:
+
+     { id, label, group, parts:[], anims:[], phase:{}, build, update, visible }
+
+   `group` is a THREE.Group already parented to `room`, so its local coordinates
+   ARE room coordinates: y = 0 is the deck, −z is forward. Do not re-offset.
+
+   `ctx` (one shared object, mutated in place — hold the reference, not a copy):
+
+     ctx.THREE      the module namespace
+     ctx.ROOM       the palette (see §0). lamp = human, phos = machine,
+                    warn = FAULTS ONLY.
+     ctx.surf(key)  MeshLambertMaterial in a palette colour. The only material
+                    helper you should need. No shaders, no textures.
+     ctx.W ctx.H ctx.L ctx.CHAM ctx.EYE ctx.SECT ctx.FACET_NAMES
+     ctx.gravity    'thrust' | 'micro-g' — READ IT EVERY FRAME, it changes.
+     ctx.onGravityChange(fn)  fn(mode, prev) on every change.
+     ctx.box/cyl/edged/limb/labelPlate   massing helpers (see §3, §4).
+     ctx.scene ctx.room ctx.renderer     escape hatches; prefer the group.
+
+   REPLACING A PLACEHOLDER: delete the body of build() and put geometry in its
+   place. Do not rename the id, do not reparent the group, do not add a second
+   registerMechanism call for the same id.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+const MECHANISMS = {};   // id -> { label, group, parts:[], anims:[], build(ctx) }
+
+const gravityListeners = [];
+const ctx = {
+  THREE, ROOM, surf,
+  W, H, L, CHAM, EYE, SECT, FACET_NAMES,
+  gravity: 'thrust',
+  onGravityChange(fn){ if (typeof fn === 'function') gravityListeners.push(fn); },
+  box, cyl, edged, limb, labelPlate, quadMesh, polyMesh,
+  scene, room, renderer,
+};
+
+function registerMechanism(id, def){
+  if (MECHANISMS[id]){ console.warn('mechanism already registered:', id); return MECHANISMS[id]; }
+  const group = new THREE.Group();
+  group.name = 'mech:' + id;
+  room.add(group);
+  const rec = {
+    id,
+    label: def.label || id,
+    group,
+    parts: [],
+    anims: Array.isArray(def.anims) ? def.anims.map(a => ({ loop:true, dur:1, ...a })) : [],
+    phase: {},
+    build:  typeof def.build  === 'function' ? def.build  : function(){},
+    update: typeof def.update === 'function' ? def.update : null,
+    visible: true,
+  };
+  for (const a of rec.anims) rec.phase[a.name] = 0;
+  MECHANISMS[id] = rec;
+  rec.build.call(rec, ctx, rec);
+  return rec;
+}
+
+function setGravity(mode){
+  if (mode === ctx.gravity) return;
+  const prev = ctx.gravity;
+  ctx.gravity = mode;
+  for (const fn of gravityListeners){ try { fn(mode, prev); } catch (e){ console.error(e); } }
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   8.  THE MECHANISMS  —  one ES module each, under ./servicing/
+   ────────────────────────────────────────────────────────────────────────────
+   Each mechanism lives in its own file and default-exports a `def` object in
+   exactly the shape §7 documents. The shell imports them and registers them in
+   the order below; that order is also the order of the isolate buttons.
+
+   WHY MODULES AND NOT INLINE. Four of these were modelled in parallel, one
+   agent each. Four writers on one HTML file is a merge conflict with extra
+   steps; four writers on four files is not. The shell stays the single owner of
+   the stage, the clock and the UI, and never has to be edited to add geometry.
+
+   PER-MODULE ERROR ISOLATION. A module that throws — at import or in build() —
+   is reported and skipped, and the rest of the bench still comes up. While the
+   mechanisms were being built in parallel this was the difference between "the
+   carousel is broken" and "the page is white".
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* A wireframe envelope + its static label plate. Phosphor: these are machines. */
+function envelope(rec, w, h, d, x, y, z, note, plateW = 0.30){
+  const g = new THREE.BufferGeometry();
+  const eg = new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d));
+  const line = new THREE.LineSegments(eg, new THREE.LineBasicMaterial({
+    color:new THREE.Color(T.phos), transparent:true, opacity:.85 }));
+  line.position.set(x, y, z);
+  rec.group.add(line); rec.parts.push(line);
+  g.dispose();
+
+  /* a translucent skin so the envelope reads as a volume, not a cage */
+  const skin = new THREE.Mesh(new THREE.BoxGeometry(w, h, d),
+    new THREE.MeshLambertMaterial({ color:new THREE.Color(T.phos),
+      transparent:true, opacity:.07, side:THREE.DoubleSide }));
+  skin.position.set(x, y, z);
+  rec.group.add(skin); rec.parts.push(skin);
+
+  const plate = labelPlate([rec.label, note, 'TODO: EXTRACTED SPEC'],
+                           plateW, plateW * 0.34, { ppm:1100 });
+  plate.position.set(x, y + h/2 + plateW * 0.30, z);
+  plate.userData.billboard = true;
+  rec.group.add(plate);
+  return line;
+}
+
+/* `envelope` is handed to the modules too: a mechanism that has modelled its
+   main body but not some sub-assembly should show that sub-assembly as a
+   labelled cage rather than silently omitting it. An absent part reads as a
+   design decision; a cage reads as unfinished work, which is the truth. */
+ctx.envelope = envelope;
+ctx.registerMechanism = registerMechanism;
+
+const MECH_MODULES = [
+  ['welder',   './servicing/mech-welder.js'],
+  ['breech',   './servicing/mech-breech.js'],
+  ['carousel', './servicing/mech-carousel.js'],
+  ['trickle',  './servicing/mech-trickle.js'],
+];
+
+const MECH_FAILED = [];
+for (const [id, path] of MECH_MODULES){
+  try {
+    const mod = await import(path);
+    const def = mod.default;
+    if (!def || typeof def !== 'object'){
+      throw new Error('module has no default-exported def object');
+    }
+    registerMechanism(id, def);
+  } catch (e){
+    MECH_FAILED.push({ id, path, message: e && e.message ? e.message : String(e) });
+    console.error(`[bench] mechanism '${id}' failed to load from ${path}:`, e);
+  }
+}
+if (MECH_FAILED.length){
+  const box = document.getElementById('err');
+  box.style.display = 'block';
+  box.textContent = 'Some mechanisms did not load — the rest of the bench is live:\n\n'
+    + MECH_FAILED.map(f => `  · ${f.id}  (${f.path})\n      ${f.message}`).join('\n');
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   9.  THE BENCH UI
+   ═══════════════════════════════════════════════════════════════════════════ */
+const $ = (id) => document.getElementById(id);
+const press = (el, on) => el.setAttribute('aria-pressed', on ? 'true' : 'false');
+const isOn  = (el) => el.getAttribute('aria-pressed') === 'true';
+function toggle(el, fn){
+  el.addEventListener('click', () => { press(el, !isOn(el)); fn(isOn(el)); });
+  fn(isOn(el));
+}
+
+/* ── isolate ─────────────────────────────────────────────────────────────── */
+{
+  const row = $('rowIso');
+  const seg = document.createElement('div'); seg.className = 'seg';
+  const mk = (key, txt) => {
+    const b = document.createElement('button');
+    b.textContent = txt; b.dataset.iso = key;
+    b.setAttribute('aria-pressed', key === 'all' ? 'true' : 'false');
+    seg.appendChild(b); return b;
+  };
+  mk('all', 'all');
+  for (const id of Object.keys(MECHANISMS)) mk(id, MECHANISMS[id].label.toLowerCase());
+  row.appendChild(seg);
+  seg.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const key = b.dataset.iso;
+    for (const x of seg.querySelectorAll('button')) press(x, x === b);
+    for (const id of Object.keys(MECHANISMS)){
+      MECHANISMS[id].group.visible = (key === 'all' || key === id);
+    }
+    /* isolating also drops the shell to a cage, so the part is not buried */
+    const solo = key !== 'all';
+    shell.visible = !solo;
+    gridG.visible = !solo && isOn($('bGrid'));
+  });
+}
+
+/* ── section cut ─────────────────────────────────────────────────────────────
+   renderer.clippingPlanes is global: it cuts the hull, the manikin and the aids
+   too. That is deliberate — a section that only cuts the hull is a lie about
+   where the part sits inside it. Cheap, one plane, no geometry rebuilt. */
+let cutMode = 'off', cutFlip = false;
+const cutPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
+function applyCut(){
+  if (cutMode === 'off'){ renderer.clippingPlanes = []; return; }
+  const s = cutFlip ? -1 : 1;
+  cutPlane.normal.set(cutMode === 'x' ? -s : 0, 0, cutMode === 'z' ? -s : 0);
+  cutPlane.constant = 0;
+  renderer.clippingPlanes = [cutPlane];
+}
+$('segCut').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  cutMode = b.dataset.cut;
+  for (const x of $('segCut').querySelectorAll('button')) press(x, x === b);
+  applyCut();
+});
+toggle($('bFlip'), on => { cutFlip = on; applyCut(); });
+
+/* ── measuring-aid toggles ───────────────────────────────────────────────── */
+toggle($('bMan'),  on => { manStand.visible = on; });
+toggle($('bSeat'), on => { manSeat.visible = on; });
+toggle($('bRule'), on => { ruleG.visible = on; });
+toggle($('bGrid'), on => { gridG.visible = on; });
+toggle($('bSeam'), on => { seams.visible = on; });
+toggle($('bCons'), on => { consoleG.visible = on; });
+
+/* ── gravity ─────────────────────────────────────────────────────────────── */
+$('segGrav').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  for (const x of $('segGrav').querySelectorAll('button')) press(x, x === b);
+  setGravity(b.dataset.grav);
+});
+ctx.onGravityChange(m => { $('roG').textContent = m; });
+
+/* ── the clock ───────────────────────────────────────────────────────────────
+   One bench clock, in seconds, 0 … CLIP. Play advances it; the scrub sets it.
+   Mechanisms never own a clock — they read this one through their channels. */
+const CLIP = 8.0;
+let clockT = 0, playing = true;
+const rT = $('rT');
+toggle($('bPlay'), on => { playing = on; });
+$('bZero').addEventListener('click', () => { clockT = 0; rT.value = 0; });
+rT.addEventListener('input', () => { clockT = (rT.value / 1000) * CLIP; });
+
+/* ── view presets ────────────────────────────────────────────────────────── */
+$('bFrame').addEventListener('click', frameRoom);
+$('bTop').addEventListener('click', () => { target.set(0, H/2, 0); az = 0; el = EL_MAX; dist = 5.4; applyCamera(); });
+$('bSide').addEventListener('click', () => { target.set(0, H/2, 0); az = Math.PI/2; el = 0.02; dist = 5.4; applyCamera(); });
+$('bEye').addEventListener('click', () => { target.copy(EYE); az = Math.PI; el = 0.05; dist = 1.6; applyCamera(); });
+
+/* ════════════════════════════════════════════════════════════════════════════
+   10.  THE FRAME LOOP
+   ═══════════════════════════════════════════════════════════════════════════ */
+const roY = $('roY'), roXZ = $('roXZ'), roD = $('roD'), vT = $('vT');
+let lastReadout = '';
+const camDir = new THREE.Vector3();
+
+let prev = performance.now();
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.1, (now - prev) / 1000); prev = now;
+
+  if (playing){
+    clockT = (clockT + dt) % CLIP;
+    rT.value = Math.round((clockT / CLIP) * 1000);
+  }
+
+  /* channels → phases → mechanism updates */
+  for (const id in MECHANISMS){
+    const rec = MECHANISMS[id];
+    for (const a of rec.anims){
+      const u = clockT / (a.dur > 0 ? a.dur : 1);
+      rec.phase[a.name] = a.loop ? (u % 1) : Math.min(1, u);
+    }
+    if (rec.update && rec.group.visible){
+      try { rec.update.call(rec, clockT, ctx); }
+      catch (e){ console.error('mechanism update failed:', id, e); rec.update = null; }
+    }
+    /* label plates face the camera — one quaternion copy, no texture upload */
+    rec.group.traverse(o => { if (o.userData.billboard) o.quaternion.copy(cam.quaternion); });
+  }
+
+  /* the readout — DOM written only when the text actually changes */
+  const s = `${target.y.toFixed(3)}|${target.x.toFixed(3)}|${target.z.toFixed(3)}|${dist.toFixed(2)}`;
+  if (s !== lastReadout){
+    lastReadout = s;
+    roY.textContent  = target.y.toFixed(3) + ' m';
+    roXZ.textContent = `x ${target.x.toFixed(3)} · z ${target.z.toFixed(3)}`;
+    roD.textContent  = `dist ${dist.toFixed(2)} m`;
+  }
+  vT.textContent = clockT.toFixed(2) + ' s';
+
+  renderer.render(scene, cam);
+}
+
+resize();
+frameRoom();
+applyCut();
+requestAnimationFrame(frame);
+
+/* A few numbers this bench exists to make checkable, printed once so a console
+   glance confirms the room and the body agree with the other prototype files. */
+console.log(
+  `[bench] room ${(W*2).toFixed(2)} x ${H.toFixed(2)} x ${(L*2).toFixed(2)} m` +
+  ` · manikin ${MAN_H.toFixed(3)} m` +
+  ` · standing shoulder ${manStand.userData.shoulderY.toFixed(4)} m` +
+  ` · seated eye ${manSeat.userData.eyeY.toFixed(4)} m (EYE.y ${EYE.y})` +
+  ` · reach at face y1.800 r ${REACH_FACE.toFixed(3)} max / ${REACH_FACE_COMF.toFixed(3)} comf` +
+  ` (at ceiling ${REACH_R.toFixed(3)} / ${REACH_R_COMF.toFixed(3)})` +
+  ` · breech at r ${BREECH_OFFSET.toFixed(3)}` +
+  ` -> at the face: ${BREECH_OFFSET < REACH_FACE_COMF ? 'CLEARS both' : 'marginal'}`
+);
+
+/* expose for console poking — a bench is meant to be prodded */
+window.BENCH = { THREE, GUI, scene, cam, room, ctx, MECHANISMS, registerMechanism,
+                 frameRoom, setGravity, target, manStand, manSeat,
+                 SEG, BR, MAN_H, REACH_R, REACH_R_COMF, REACH_FACE,
+                 REACH_FACE_COMF, BREECH_OFFSET, sweepAt };
+</script>
+</body>
+</html>
