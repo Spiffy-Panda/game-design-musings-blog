@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>three.js vendoring smoke test</title>
+<style>
+  body{margin:0;background:#0b0f0e;color:#dfe7e3;font:14px/1.6 system-ui,sans-serif}
+  #out{position:fixed;left:10px;top:10px;z-index:2;white-space:pre;font-family:monospace}
+  canvas{display:block}
+</style>
+</head>
+<body>
+<div id="out">loading…</div>
+<script type="module">
+const out = document.getElementById('out');
+try {
+  const THREE = await import('./vendor/three.module.min.js');
+  const renderer = new THREE.WebGLRenderer({antialias:true});
+  renderer.setSize(innerWidth, innerHeight);
+  document.body.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, .1, 100);
+  cam.position.set(2,2,3); cam.lookAt(0,0,0);
+  const box = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(1.6,1.6,1.6)),
+    new THREE.LineBasicMaterial({color:0xff9a4d}));
+  scene.add(box);
+  renderer.setAnimationLoop(() => { box.rotation.y += .01; box.rotation.x += .004; renderer.render(scene, cam); });
+  out.textContent = `OK — three r${THREE.REVISION}\nWebGLRenderer constructed, EdgesGeometry rendering.`;
+} catch (e) {
+  out.textContent = 'FAIL: ' + e.message + '\n' + e.stack;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,2107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space Cargo Cannon — the tin can, with a point-defence screen in it</title>
+<meta name="description" content="The same first-person cargo-pod interior, stripped of the deep simulation. Panel B carries one 9:16 portrait viewport: rocks fall, wedges overlap, discrete shots land. Drag inside the frame to lay a wedge.">
+<style>
+  /* ── SCC identity palette ─────────────────────────────────────────────────── */
+  :root{
+    --ground:#e9edeb; --surface:#f5f7f5; --line:#ccd3d0; --line2:#adb8b4;
+    --ink:#1e2422; --ink2:#3f4a47; --ink3:#5f6a67;
+    --lamp:#a94f15;   /* amber — cabin light, human things */
+    --phos:#1d7460;   /* phosphor — readouts, machine things */
+    --warn:#a8452f;
+    --lamp-wash:rgba(169,79,21,.07); --phos-wash:rgba(29,116,96,.07);
+    --sans:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
+    --mono:'Cascadia Code',Consolas,'SF Mono',ui-monospace,monospace;
+    --hull:#c9cfcb; --hull2:#bcc4bf; --deck:#aeb6b1; --void:#dfe4e2;
+    --panel:#dce1de; --panelwall:#ccd3cf;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ground:#0b0f0e; --surface:#121817; --line:#232c2a; --line2:#3a4644;
+      --ink:#dfe7e3; --ink2:#aab5b1; --ink3:#808d88;
+      --lamp:#ff9a4d; --phos:#55c99f; --warn:#ff8a70;
+      --lamp-wash:rgba(255,154,77,.06); --phos-wash:rgba(85,201,159,.06);
+      --hull:#4a534f; --hull2:#3e4744; --deck:#333b38; --void:#070a09;
+      --panel:#1e2523; --panelwall:#181e1c;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--ground); color:var(--ink); font:16px/1.6 var(--sans);
+    background-image:
+      radial-gradient(44% 36% at 96% 0%, var(--lamp-wash), transparent 70%),
+      radial-gradient(46% 40% at 2% 92%, var(--phos-wash), transparent 70%);}
+  a{color:var(--lamp)} a:hover{color:var(--ink)}
+  a:focus-visible{outline:2px solid var(--lamp); outline-offset:2px; border-radius:2px}
+
+  .wrap{max-width:1180px; margin-inline:auto; padding:22px clamp(14px,3vw,28px) 40px}
+  .back{display:inline-block; font:600 .92rem/1.5 var(--sans); padding:6px 2px; color:var(--lamp)}
+  .eyebrow{font:700 11px/1.5 var(--sans); letter-spacing:.2em; text-transform:uppercase;
+    color:var(--ink3); margin:14px 0 8px}
+  .eyebrow b{color:var(--lamp)}
+  h1{font:700 clamp(25px,4.2vw,40px)/1.08 var(--sans); letter-spacing:-.025em; margin:0 0 8px}
+  h1 .dim{color:var(--ink3); font-weight:400}
+  .sub{color:var(--ink2); max-width:78ch; margin:8px 0 0; font-size:15.5px}
+  .sub b{color:var(--ink)}
+
+  .flags{margin:18px 0 0; display:grid; gap:9px}
+  .flags div{border-left:3px solid var(--line2); padding:3px 0 3px 13px; max-width:88ch;
+    font-size:14.5px; color:var(--ink2)}
+  .flags div b{color:var(--ink)} .flags div.lamp{border-left-color:var(--lamp)}
+  .flags div.phos{border-left-color:var(--phos)}
+
+  /* ── the viewport ───────────────────────────────────────────────────────── */
+  #stage{position:relative; width:100%; aspect-ratio:16/10; min-height:420px;
+    background:var(--void); border:1px solid var(--line2); border-radius:4px;
+    overflow:hidden; cursor:grab; touch-action:none}
+  #stage.drag{cursor:grabbing}
+  #stage canvas{display:block; width:100%; height:100%}
+
+  /* the only screen-space text: a dev clock and the drag hint. Everything the
+     player is meant to read lives on a panel inside the room. */
+  .ov{position:absolute; font:600 11px/1.7 var(--mono); letter-spacing:.05em;
+    color:var(--ink3); pointer-events:none;
+    background:color-mix(in srgb, var(--void) 82%, transparent); padding:6px 9px;
+    border:1px dashed var(--line2); border-radius:3px}
+  #ovClock{left:10px; top:10px}
+  #ovClock .cl{display:block; font:700 13px/1.4 var(--mono); letter-spacing:.14em; color:var(--lamp)}
+  #ovClock .tagc{display:block; font:600 9px/1.5 var(--mono); letter-spacing:.16em;
+    text-transform:uppercase; color:var(--ink3); opacity:.75}
+  #ovHint{right:10px; bottom:10px; color:var(--ink3); font-size:10px}
+
+  /* ── control dock ───────────────────────────────────────────────────────── */
+  .dock{margin:14px 0 0; background:var(--surface); border:1px solid var(--line);
+    border-radius:4px; padding:13px 15px; display:grid; gap:13px}
+  .row{display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center}
+  .row > .lbl{font:700 10px/1.6 var(--sans); letter-spacing:.16em; text-transform:uppercase;
+    color:var(--ink3); min-width:74px}
+  button{font:600 12px/1 var(--sans); color:var(--ink2); background:var(--ground);
+    border:1px solid var(--line2); border-radius:3px; padding:7px 11px; cursor:pointer}
+  button:hover{border-color:var(--lamp); color:var(--ink)}
+  button[aria-pressed="true"]{border-color:var(--lamp); color:var(--lamp);
+    background:var(--lamp-wash)}
+  button:focus-visible{outline:2px solid var(--lamp); outline-offset:2px}
+  input[type=range]{accent-color:var(--lamp); width:200px; max-width:52vw}
+  .val{font:700 11.5px/1 var(--mono); color:var(--phos); min-width:64px}
+  .seg{display:flex; gap:0}
+  .seg button{border-radius:0; margin-left:-1px}
+  .seg button:first-child{border-radius:3px 0 0 3px; margin-left:0}
+  .seg button:last-child{border-radius:0 3px 3px 0}
+
+  .foot{margin-top:30px; border-top:1px solid var(--line); padding-top:16px;
+    font:13.5px/1.85 var(--sans); color:var(--ink3); max-width:88ch}
+  .foot b{color:var(--ink2)}
+  .foot code{font-family:var(--mono); font-size:.9em; color:var(--ink2)}
+  .foot ul{margin:8px 0 0; padding-left:19px} .foot li{margin:0 0 5px}
+  .m{font-family:var(--mono); font-size:.9em; color:var(--phos); font-weight:600}
+  #err{display:none; margin:14px 0 0; border-left:3px solid var(--warn); padding:8px 13px;
+    color:var(--warn); font:600 13px/1.6 var(--mono); white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <a class="back" href="../index.html">&larr; Space Cargo Cannon</a>
+
+  <p class="eyebrow">Prototype &middot; <b>the tin can, with a point-defence screen in it</b> &middot; not published</p>
+  <h1>Tin can PD <span class="dim">— one screen, two wedges, no fail state</span></h1>
+  <p class="sub">The same room as the MVE run, with the deep simulation cut out of it. What is
+  left is the <b>room</b> — eight facets, eight panels, two light sources, drag to look, scroll to
+  zoom — and the <b>raycast interaction layer</b> that turns a click on a panel mesh into panel
+  metres. Bolted onto that: a <b>9:16 portrait viewport</b> on the forward bulkhead, playing a flat
+  vertical shmup. The pod sits in the bottom third and cannot move. Rocks enter at the top and flow
+  past it. Each PD projects an arc; a rock inside one takes a <b>discrete shot</b> every time that
+  PD's cycle comes round, and every shot <b>shoves the rock away from you</b>.
+  <b>The screen is a readout — nothing on it can be touched.</b> Every control is on the
+  <b>panel-C console</b>: a large knob that swings each arc, a small one that moves its priority
+  point, and a latch that exchanges its clip. The patch latch is on panel A.</p>
+
+  <div id="stage">
+    <div class="ov" id="ovClock"><span class="cl">0:00</span><span class="tagc">prototype chrome — not in-world</span></div>
+    <div class="ov" id="ovHint">drag&nbsp;=&nbsp;look &middot; the&nbsp;knobs&nbsp;are&nbsp;on&nbsp;panel&nbsp;C &middot; scroll&nbsp;=&nbsp;fov</div>
+  </div>
+  <div id="err"></div>
+
+  <div class="dock">
+    <div class="row">
+      <span class="lbl">Transit</span>
+      <div class="seg">
+        <button id="bPlay" aria-pressed="true">Play</button>
+        <button id="bRe">Restart</button>
+      </div>
+      <span class="val" id="vT">0:00</span>
+      <span class="lbl" style="min-width:auto; text-transform:none; letter-spacing:.04em">
+        intensity ramps over the first 180&nbsp;s and then holds</span>
+    </div>
+    <div class="row">
+      <span class="lbl">Look at</span>
+      <div class="seg" id="segLook"></div>
+    </div>
+    <div class="row">
+      <span class="lbl">Show</span>
+      <button id="bCaps" aria-pressed="true">Panel captions</button>
+      <button id="bSolid" aria-pressed="true">Solid surfaces</button>
+      <button id="bFit" aria-pressed="true">Fixtures</button>
+      <button id="bGrid" aria-pressed="false">Metre grid</button>
+      <span class="lbl" style="min-width:auto">Cabin lamp</span>
+      <input type="range" id="rLamp" min="0" max="100" value="62" aria-label="Cabin lamp dimmer">
+      <span class="val" id="vLamp">62%</span>
+    </div>
+  </div>
+
+  <div class="flags">
+    <div class="lamp"><b>The tuning invariant is the design.</b> A rock's traversal through one
+    wedge on the centreline is <span class="m">R / v</span> = 2.50&nbsp;s in design units. The
+    shot cycle is <b>0.42&nbsp;s</b>, so one PD lands <b>5&ndash;6</b> shots in a traversal — and
+    only <b>4</b> on the tightest rock the game can actually produce, the one grazing the hull,
+    whose real traversal is 2.01&nbsp;s. A <b>small</b> rock is 3&nbsp;HP and dies to one PD with a
+    whole cycle in hand in every case. A <b>big</b> rock is 30&nbsp;HP against a measured ceiling of
+    24 hits, so it can never be broken — only shoved.</div>
+    <div class="phos"><b>Every shot pushes.</b> A hit imparts an impulse along the ship→rock
+    vector, inversely with mass (r², ratio 3.77). A rock on a collision course is nearly straight
+    overhead, so the push mostly <b>brakes</b> it — and a braked rock stays in the wedge, earning
+    more hits. That feedback is why <b>when</b> you engage matters so much more than for how long:
+    one wedge clears any big rock it catches above <b>y&nbsp;0.22</b>; two wedges stretch the
+    deadline to <b>y&nbsp;0.39</b>. Miss the deadline and it arrives.</div>
+    <div><b>Hull damage is permanent, and that is what makes diverting worth doing.</b> Nothing
+    mends by itself. In-run you may <b>patch</b> — 4.0&nbsp;s of the one pair of hands, from four
+    patches — and everything left is billed at the yard at <b>12 credits a plate</b>. Measured over
+    paired 3-minute runs: farming small rocks earns 681 credits but loses 54 plates, netting
+    <b>+29</b>; diverting the big ones earns 493 and loses 27, netting <b>+165</b>. Break-even is
+    6.96 cr/plate, so 12 clears it by 1.7&times;. There is still no fail state — a bad run just
+    ends up owing the yard more than it made.</div>
+    <div><b>One pair of hands.</b> Exchanging a clip (2.4&nbsp;s) or patching a plate (4.0&nbsp;s)
+    locks every control on the console, and a PD mid-exchange cannot fire. A transit takes about
+    <b>13 exchanges</b> across the two PDs — 31&nbsp;s of the 180 with your hands off the knobs.</div>
+    <div><b>What came out.</b> The aiming and lead model, <span class="m">resolveShot()</span>,
+    <span class="m">earliness()</span>, the cone/scour hull model, fragmentation, the closure tape,
+    the LEAD dial, the SLEW registers, the bearing strip, the hands budget, the rung ladder, faults,
+    heat, drums, ammunition, phases, the dust counter, the way drum, the pressure bug, the fault
+    strip and the whole dev scrub/rate/phase chrome. Roughly 2,700 lines of simulation for about
+    420 lines of game.</div>
+    <div><b>Two light sources, per §9.</b> A dimmable amber cabin lamp overhead, and the instrument
+    backlight — literal here: the panels are unlit surfaces carrying their own image. Panel B is now
+    the brightest thing in the room by a distance, which is exactly what a centre screen should be.</div>
+  </div>
+
+  <div class="foot">
+    <p><b>What this build is for.</b> To find out whether a flat 2D game reads at all when it is
+    a 0.45&nbsp;&times;&nbsp;0.80&nbsp;m plate on a bulkhead 1.2&nbsp;m from a fixed seated eye,
+    seen through a 76° camera — and whether the raycast layer (UV → panel metres, hit regions
+    authored in the same numbers as the drawing calls, nearest hit wins) is a good enough pointing
+    device to aim with. The room, the panel machinery and the interaction layer are unchanged from
+    the MVE build; <code>gui-wireframe.js</code> and <code>vendor/</code> are shared by reference,
+    not copied.</p>
+    <p><b>Still invented:</b> the octagonal cross-section, the tile → facet mapping, the ~15° cant
+    on the console wings, the 1.16&nbsp;m seated eye, and every number in the game above.</p>
+  </div>
+</div>
+
+<script type="module">
+const errBox = document.getElementById('err');
+const fail = (m) => { errBox.style.display='block'; errBox.textContent = 'Prototype failed to start:\n' + m; };
+
+let THREE, GUI;
+try {
+  THREE = await import('./mve/vendor/three.module.min.js');
+  GUI   = await import('./mve/gui-wireframe.js');
+} catch (e) {
+  fail('a module did not load — this page must be served over http, not opened from disk (ES modules are CORS-blocked on file://).\n\n' + e.message);
+  throw e;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   0.  ROOM CONSTANTS  —  §9: "2.4 x 3.1 x 2.0 m of hard box"
+   ═══════════════════════════════════════════════════════════════════════════ */
+const W = 1.2, H = 2.0, L = 1.55;
+const CHAM = 0.42;                       // chamfer — makes the 8-facet count work
+const EYE  = new THREE.Vector3(0, 1.16, -0.35);
+const FOV0 = 76;
+const CANT = 0.26;                       // ~15° inward cant on the console wings
+
+/* The ROOM's palette does NOT follow the page theme: it is a windowless pod lit
+   by one dimmed amber lamp, so it is dark at noon. */
+const ROOM = {
+  hull:'#4a534f', hull2:'#3e4744', deck:'#333b38', void:'#070a09',
+  panel:'#1e2523', panelwall:'#181e1c',
+  ink:'#e6ede9', ink2:'#a9b4b0', ink3:'#8b9893',
+  line:'#2a3331', line2:'#46524e',
+  lamp:'#ff9a4d', phos:'#55c99f', warn:'#ff8a70',
+  lampLight:'#ffd8b4', phosLight:'#c6e9da',
+  felt:'#554a41', canvas:'#6a6156', tape:'#7a7266',
+  slugCap:'#a4642e', canCap:'#3d8770',
+};
+const T = ROOM;
+const theme = () => ({ surface:T.panel, ground:T.panelwall, line:T.line, line2:T.line2,
+                       ink:T.ink, ink2:T.ink2, ink3:T.ink3,
+                       lamp:T.lamp, phos:T.phos, warn:T.warn });
+
+/* ════════════════════════════════════════════════════════════════════════════
+   1.  RENDERER + CAMERA
+   ═══════════════════════════════════════════════════════════════════════════ */
+const stage = document.getElementById('stage');
+stage.style.background = ROOM.void;
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(T.void);
+const cam = new THREE.PerspectiveCamera(FOV0, 16/10, 0.02, 40);
+cam.position.copy(EYE);
+
+let yaw = 0, pitch = 0.02, fov = FOV0;
+function aimCamera(){
+  cam.fov = fov; cam.updateProjectionMatrix();
+  const cp = Math.cos(pitch);
+  cam.lookAt(cam.position.x + Math.sin(yaw)*cp, cam.position.y + Math.sin(pitch),
+             cam.position.z - Math.cos(yaw)*cp);
+}
+function resize(){
+  const r = stage.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  cam.aspect = r.width / Math.max(1, r.height);
+  aimCamera();
+}
+new ResizeObserver(resize).observe(stage);
+
+/* ════════════════════════════════════════════════════════════════════════════
+   2.  THE TWO LIGHT SOURCES  (§9 commits to exactly two)
+   ═══════════════════════════════════════════════════════════════════════════ */
+const LAMP_Z = 0.10;
+const cabinLamp = new THREE.PointLight(new THREE.Color(T.lampLight), 1, 8.5, 1.0);
+cabinLamp.position.set(0, H - 0.17, LAMP_Z);
+scene.add(cabinLamp);
+const backlight = new THREE.PointLight(new THREE.Color(T.phosLight), 0.45, 3.4, 1.4);
+backlight.position.set(0, 1.30, -L + 0.42);
+scene.add(backlight);
+scene.add(new THREE.AmbientLight(0xffffff, 0.17));
+
+/* ════════════════════════════════════════════════════════════════════════════
+   3.  THE HULL, SOLID  —  8 facets
+   ═══════════════════════════════════════════════════════════════════════════ */
+const SECT = [
+  [-W+CHAM, 0], [ W-CHAM, 0], [ W, CHAM], [ W, H-CHAM],
+  [ W-CHAM, H], [-W+CHAM, H], [-W, H-CHAM], [-W, CHAM],
+];
+const FACET_NAMES = ['DECK','STBD LWR','STBD','STBD UPR','OVHD','PORT UPR','PORT','PORT LWR'];
+
+const room = new THREE.Group(); scene.add(room);
+
+function quadMesh(p0, p1, p2, p3, material){
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(
+    [...p0, ...p1, ...p2, ...p0, ...p2, ...p3], 3));
+  g.computeVertexNormals();
+  return new THREE.Mesh(g, material);
+}
+function polyMesh(pts2, z, material){       // a bulkhead: fan from the centroid
+  const cx = pts2.reduce((s,p) => s + p[0], 0) / pts2.length;
+  const cy = pts2.reduce((s,p) => s + p[1], 0) / pts2.length;
+  const v = [];
+  for (let i=0;i<pts2.length;i++){
+    const a = pts2[i], b = pts2[(i+1) % pts2.length];
+    v.push(cx, cy, z, a[0], a[1], z, b[0], b[1], z);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+  g.computeVertexNormals();
+  return new THREE.Mesh(g, material);
+}
+
+const surf = (colorKey) => new THREE.MeshLambertMaterial({
+  color: new THREE.Color(T[colorKey]), side: THREE.DoubleSide });
+
+FACET_NAMES.forEach((name, i) => {
+  const a = SECT[i], b = SECT[(i+1) % 8];
+  const m = surf(i === 0 ? 'deck' : (i === 4 ? 'hull2' : 'hull'));
+  room.add(quadMesh([a[0],a[1],-L], [b[0],b[1],-L], [b[0],b[1],L], [a[0],a[1],L], m));
+});
+room.add(polyMesh(SECT, -L, surf('hull2')));     // forward bulkhead
+room.add(polyMesh(SECT,  L, surf('hull2')));     // aft bulkhead
+
+/* the seams, kept as hairlines so the 8 segments are countable */
+{
+  const seam = new THREE.LineBasicMaterial({ color:new THREE.Color(T.line2),
+    transparent:true, opacity:.55 });
+  const pts = [];
+  for (const [x,y] of SECT){ pts.push(new THREE.Vector3(x,y,-L), new THREE.Vector3(x,y,L)); }
+  for (const z of [-L, L]){
+    for (let i=0;i<8;i++){
+      const a = SECT[i], b = SECT[(i+1)%8];
+      pts.push(new THREE.Vector3(a[0],a[1],z), new THREE.Vector3(b[0],b[1],z));
+    }
+  }
+  room.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), seam));
+}
+
+const grid = new THREE.Group(); grid.visible = false; scene.add(grid);
+{
+  const m = new THREE.LineBasicMaterial({ color:new THREE.Color(T.ink3), transparent:true, opacity:.35 });
+  const p = [];
+  for (let x=-1; x<=1; x+=0.5){ p.push(new THREE.Vector3(x,0.004,-L), new THREE.Vector3(x,0.004,L)); }
+  for (let z=-1.5; z<=1.5; z+=0.5){ p.push(new THREE.Vector3(-W,0.004,z), new THREE.Vector3(W,0.004,z)); }
+  grid.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(p), m));
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   4.  MOUNTS
+   ═══════════════════════════════════════════════════════════════════════════ */
+function mount(x, y, z, rotY, rotX = 0){
+  const g = new THREE.Group();
+  g.position.set(x, y, z); g.rotation.set(rotX, rotY, 0);
+  scene.add(g); return g;
+}
+const FWD  = mount(0, 0, -L, 0);
+const FA   = mount(0, 0, -L,  CANT);      // port wing — cluster A
+const FC   = mount(0, 0, -L, -CANT);      // stbd wing — cluster C
+const DESK = mount(0, 0.63, -1.36, 0, -1.05);
+const AFT  = mount(0, 0,  L, Math.PI);
+const PORT = mount(-W, 0, 0,  Math.PI/2);
+const STBD = mount( W, 0, 0, -Math.PI/2);
+const OVHD = mount(0, H, 0, 0, Math.PI/2);
+
+/* ════════════════════════════════════════════════════════════════════════════
+   5.  DISPLAY PANELS
+   ═══════════════════════════════════════════════════════════════════════════ */
+const panels = [];
+function addPanel(parent, id, w, h, x, y, z, ppm = 760){
+  const p = GUI.createPanel({ w, h, ppm, theme: theme() });
+  const tex = new THREE.CanvasTexture(p.canvas);
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  tex.colorSpace = THREE.SRGBColorSpace;
+  p.onCommit = () => { tex.needsUpdate = true; };
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+    new THREE.MeshBasicMaterial({ map: tex }));   // unlit — the instrument backlight
+  mesh.position.set(x, y, z);
+  parent.add(mesh);
+  const rec = { id, p, tex, mesh, w, h };
+  panels.push(rec);
+  return rec;
+}
+
+function bezel(parent, w, h, d, x, y, colorKey = 'hull2'){
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), surf(colorKey));
+  m.position.set(x, y, d/2);
+  parent.add(m);
+  return m;
+}
+const DEPTH = { cluster:0.045, band:0.032, wall:0.028 };
+
+/* ── HOW BIG THE SCREEN CAN BE, MEASURED OFF THE ROOM ─────────────────────────
+   The panel plane is 1.154 m from the seated eye, so a 76° vertical FOV covers
+   1.803 m of bulkhead (y 0.258 … 2.062). But the bulkhead is not all usable:
+
+     · the ceiling caps it at y = 2.000
+     · the desk shelf's top edge sits at (y 0.752, z −1.509), and the sightline
+       from the eye over that edge lands on the panel plane at y = 0.754 —
+       everything below that is hidden behind the desk, at any FOV.
+
+   Usable band: 1.246 m. So the 9:16 viewport is 0.664 × 1.180 m — 65 % of the
+   vertical field, which is the "about two thirds" the resize was asked for, and
+   as tall as this room physically allows without moving the desk. ───────────*/
+const PVW = 0.664, PVH = 1.180;            // panel BV — the viewport, in metres
+const PLW = 0.724, PLH = 1.246;            // panel B  — the plate around it
+/* VOY is 0.020, not 0.030, to buy the TITLE BAND at the top: the plate's top
+   margin is PLH − (VOY + PVH) = 46 mm, and at 30 mm the outer bezel course ran
+   straight through the caption's baseline. There is nothing to lose at the
+   bottom — that edge is behind the desk anyway. */
+const VOX = 0.030, VOY = 0.020;            // viewport origin within the plate
+const PLY = 1.362;                         // plate centre, world y — puts the
+                                           // viewport at 0.759…1.939 (desk 0.754,
+                                           // ceiling 2.000) and the plate inside both
+
+/* The wings move OUT — but only just. The new plate is 0.724 wide where the old
+   one was 0.90, so it subtends 18.3° from the eye against the old 21.5°, and the
+   wings mostly did not need to move at all. They get 0.03 m anyway, for a 1.7°
+   gap between B's bezel and A's. Pushing them further (the first attempt put A
+   at −0.86 and C at 0.90) walks their OUTER edges past the 51.3° half-frame and
+   clips the hull ladder and the cycle pips off the side of the screen — which is
+   the opposite of keeping them legible. Measured both ways. */
+bezel(FA,   0.68, 0.90, DEPTH.cluster, -0.75, 1.28);
+bezel(FWD,  0.764, 1.270, DEPTH.cluster, 0.00, PLY);
+bezel(FC,   0.62, 0.90, DEPTH.cluster,  0.78, 1.28);
+bezel(DESK, 2.12, 0.38, DEPTH.band,     0.00, 0.00);
+
+/* ── WHY PANEL B IS TWO PANELS, AND WHY BV's ppm IS WHAT IT IS ────────────────
+   Every commit() sets tex.needsUpdate, and three.js re-uploads the WHOLE canvas
+   rather than a sub-rect. Drawn as one plate that made the bezel and the title
+   part of the per-frame upload: 720 x 720 x 4 B = 2.07 MB at 30 Hz = 62 MB/s,
+   MEASURED at 32 fps against 60 fps with the upload suppressed. Half the frame
+   rate, to re-send furniture that had not changed. So the plate and the play
+   area are separate meshes with separate textures: B redraws on a change
+   signature (now: never, once the run starts), BV on a 30 Hz clock.
+
+   BV's ppm is picked from its MEASURED on-screen size, not from its metres. At
+   the default 76° FOV the viewport covers 258 x 459 CSS px on a 1122 x 701
+   stage — and the stage cannot get bigger, because .wrap caps at 1180 px. So
+   1:1 would be 389 ppm. 520 ppm (345 x 614 = 0.847 MB, 25.4 MB/s at 30 Hz) buys
+   1.34x supersampling — the plane is never exactly frontal-parallel, and it
+   still reads if someone does zoom in — at a bandwidth already proven to hold
+   60 fps. Going to 800 ppm here would be 2.43 MB, worse than the bug above.
+   ───────────────────────────────────────────────────────────────────────────*/
+const PN = {
+  A:    addPanel(FA,  'A',    0.64, 0.86,  -0.75, 1.28, DEPTH.cluster + 0.001, 900),
+  B:    addPanel(FWD, 'B',    PLW,  PLH,    0.00, PLY,  DEPTH.cluster + 0.001, 620),
+  BV:   addPanel(FWD, 'BV',   PVW,  PVH,    0.00, PLY + (VOY + PVH/2) - PLH/2,
+                                                       DEPTH.cluster + 0.002, 520),
+  C:    addPanel(FC,  'C',    0.58, 0.86,   0.78, 1.28, DEPTH.cluster + 0.001, 900),
+  D:    addPanel(DESK,'D',    2.08, 0.34,   0.00, 0.00, DEPTH.band + 0.001,    620),
+  PORT: addPanel(PORT,'PORT', 1.90, 1.10,   0.05, 1.00, DEPTH.wall,            560),
+  STBD: addPanel(STBD,'STBD', 1.90, 1.10,   0.00, 1.00, DEPTH.wall,            560),
+  AFT:  addPanel(AFT, 'AFT',  1.50, 1.10,   0.00, 0.92, 0.010,                 520),
+  OVHD: addPanel(OVHD,'OVHD', 0.62, 0.26,   0.00, 0.34, 0.030,                 700),
+};
+
+/* ════════════════════════════════════════════════════════════════════════════
+   6.  SOLID FIXTURES  —  furniture, not displays
+   ═══════════════════════════════════════════════════════════════════════════ */
+const fixtures = new THREE.Group(); scene.add(fixtures);
+function box(w, h, d, x, y, z, colorKey = 'hull', parent = fixtures){
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), surf(colorKey));
+  m.position.set(x, y, z); m.userData.tone = colorKey; parent.add(m); return m;
+}
+const edgeMat = new THREE.LineBasicMaterial({ color:new THREE.Color(T.line2),
+  transparent:true, opacity:.5 });
+function edged(mesh, threshold = 24){
+  mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, threshold), edgeMat));
+  return mesh;
+}
+function eBox(w, h, d, x, y, z, key = 'hull', parent = fixtures){
+  return edged(box(w, h, d, x, y, z, key, parent));
+}
+function cyl(r, len, x, y, z, axis = 'y', key = 'hull', parent = fixtures, seg = 12){
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, seg), surf(key));
+  if (axis === 'x') m.rotation.z = Math.PI/2;
+  if (axis === 'z') m.rotation.x = Math.PI/2;
+  m.position.set(x, y, z); m.userData.tone = key; parent.add(m); return m;
+}
+function cone(r0, r1, len, x, y, z, axis = 'y', key = 'hull', parent = fixtures, seg = 12){
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, len, seg), surf(key));
+  if (axis === 'x') m.rotation.z = Math.PI/2;
+  if (axis === 'z') m.rotation.x = Math.PI/2;
+  m.position.set(x, y, z); m.userData.tone = key; parent.add(m); return m;
+}
+function ring(R, r, x, y, z, key = 'hull', parent = fixtures, seg = 10, rad = 16){
+  const m = new THREE.Mesh(new THREE.TorusGeometry(R, r, seg, rad), surf(key));
+  m.position.set(x, y, z); m.userData.tone = key; parent.add(m); return m;
+}
+function strut(a, b, r, key = 'hull2', parent = fixtures, seg = 8){
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+  const d = new THREE.Vector3().subVectors(B, A);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), seg), surf(key));
+  m.position.copy(A).addScaledVector(d, 0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), d.clone().normalize());
+  m.userData.tone = key; parent.add(m); return m;
+}
+function chordPlate(ai, bi, z, wide, deep, key = 'hull2', parent = fixtures){
+  const a = SECT[ai], b = SECT[bi];
+  const mx = (a[0]+b[0])/2, my = (a[1]+b[1])/2;
+  const len = Math.hypot(b[0]-a[0], b[1]-a[1]);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(len, wide, deep), surf(key));
+  m.position.set(mx, my, z);
+  m.rotation.z = Math.atan2(b[1]-a[1], b[0]-a[0]);
+  m.userData.tone = key; parent.add(m); return m;
+}
+
+/* ── the room's own structure ─────────────────────────────────────────────── */
+const structure = new THREE.Group(); room.add(structure);
+{
+  for (const z of [-1.02, -0.40, 0.34, 1.06]){
+    for (let i=0;i<8;i++) chordPlate(i, (i+1)%8, z, 0.055, 0.022, 'hull2', structure);
+  }
+  const g = new THREE.Group(); structure.add(g);
+  for (let z = -1.16; z <= 1.36; z += 0.126)
+    box(1.06, 0.038, 0.058, 0, 0.024, z, 'hull', g);
+  box(0.055, 0.058, 2.66, -0.555, 0.030, 0.10, 'hull2', g);
+  box(0.055, 0.058, 2.66,  0.555, 0.030, 0.10, 'hull2', g);
+
+  box(0.10, 0.06, 3.02, -0.80, 0.030, 0, 'hull2', structure);
+  box(0.10, 0.06, 3.02,  0.80, 0.030, 0, 'hull2', structure);
+
+  for (const [x, z] of [[-0.34,-0.90],[0.34,-0.90],[-0.34,0.10],[0.34,0.10],[-0.34,1.10],[0.34,1.10]]){
+    const r = ring(0.036, 0.008, x, 0.026, z, 'hull2', structure, 8, 12);
+    r.rotation.x = Math.PI/2 - 0.35;
+  }
+  cyl(0.055, 0.014, 0.72, 0.008, 0.34, 'y', 'hull2', structure, 12);
+
+  cyl(0.040, 2.90, -0.58, 1.935, 0.05, 'z', 'hull2', structure, 10);
+  cyl(0.040, 2.90,  0.58, 1.935, 0.05, 'z', 'hull2', structure, 10);
+  for (const dx of [-0.03, 0, 0.03])
+    cyl(0.016, 2.90, -0.80 + dx, 1.905 + Math.abs(dx), 0.05, 'z', 'hull2', structure, 6);
+  for (const z of [-1.02, -0.40, 0.34, 1.06]){
+    for (const x of [-0.58, 0.58, -0.80]) box(0.11, 0.030, 0.036, x, 1.895, z, 'hull', structure);
+  }
+  cyl(0.022, 2.10, 0.40, 1.855, 0.20, 'z', 'hull', structure, 10);
+  for (const z of [-0.80, 0.30, 1.20]) strut([0.40, 1.855, z], [0.40, 1.985, z], 0.014, 'hull2', structure);
+}
+
+/* ── the chair ────────────────────────────────────────────────────────────── */
+{
+  const c = new THREE.Group(); fixtures.add(c);
+  const cx = EYE.x, cz = EYE.z + 0.06;
+  edged(box(0.48, 0.075, 0.44, cx, 0.455, cz, 'hull2', c));
+  edged(box(0.42, 0.30, 0.070, cx, 0.655, cz + 0.215, 'hull2', c));
+  box(0.115, 0.30, 0.115, cx, 0.29, cz, 'deck', c);
+  cyl(0.19, 0.035, cx, 0.145, cz, 'y', 'hull2', c, 14);
+  for (const [dx, dz] of [[-0.15,-0.15],[0.15,-0.15],[-0.15,0.15],[0.15,0.15]])
+    strut([cx+dx*0.2, 0.145, cz+dz*0.2], [cx+dx, 0.030, cz+dz], 0.020, 'hull2', c);
+  for (const dx of [-0.285, 0.285]){
+    box(0.055, 0.045, 0.30, cx + dx, 0.655, cz - 0.02, 'hull', c);
+    strut([cx+dx, 0.635, cz+0.10], [cx+dx, 0.500, cz+0.16], 0.016, 'hull2', c);
+  }
+  strut([cx-0.19, 0.800, cz+0.20], [cx-0.06, 0.535, cz-0.13], 0.018, 'hull', c);
+  strut([cx+0.19, 0.800, cz+0.20], [cx+0.02, 0.535, cz-0.13], 0.018, 'hull', c);
+  edged(box(0.080, 0.070, 0.050, cx - 0.050, 0.522, cz - 0.135, 'hull2', c));
+}
+
+/* ── THE PD REPEATER LAMPS ────────────────────────────────────────────────────
+   The MVE build's firing pads are gone: nothing in this game is fired by hand.
+   The cast block on the right armrest stays, carrying two collar rings — one per
+   PD — that brighten for 0.15 s when that PD's cycle discharges. Unlit
+   MeshBasicMaterial in ROOM.phosLight, the same trick the panels use, so the room
+   still has exactly two light sources and no new material class. Flavour: it puts
+   the cycle in peripheral vision when you are looking at the rack. ───────────*/
+const pdLamps = [];
+{
+  edged(box(0.100, 0.018, 0.130, 0.285, 0.6865, -0.395, 'hull2'));
+  [0.258, 0.312].forEach((px, k) => {
+    edged(box(0.040, 0.010, 0.070, px, 0.7005, -0.395, 'hull'));
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.0035, 8, 20),
+      new THREE.MeshBasicMaterial({ color:new THREE.Color(ROOM.phosLight),
+                                    transparent:true, opacity:0.20 }));
+    collar.rotation.x = Math.PI/2;
+    collar.position.set(px, 0.6960, -0.395);
+    fixtures.add(collar);
+    pdLamps.push({ k, collar, flash:0 });
+  });
+}
+
+/* the carcass under the desk shelf */
+{
+  edged(box(2.12, 0.30, 0.30, 0, 0.40, -L + 0.20, 'hull2'));
+  const dr = edged(box(0.86, 0.17, 0.26, -0.30, 0.405, -L + 0.245, 'hull'));
+  dr.position.z += 0.035;
+  cyl(0.014, 0.34, -0.30, 0.405, -L + 0.385, 'x', 'hull2', fixtures, 8);
+  edged(box(0.60, 0.17, 0.26, 0.62, 0.405, -L + 0.245, 'hull'));
+  cyl(0.014, 0.24, 0.62, 0.405, -L + 0.360, 'x', 'hull2', fixtures, 8);
+}
+
+/* the cabin lamp fixture */
+{
+  const lz = LAMP_Z;
+  cyl(0.022, 0.10, 0, H - 0.05, lz, 'y', 'hull2', fixtures, 8);
+  cone(0.055, 0.155, 0.11, 0, H - 0.135, lz, 'y', 'hull', fixtures, 16);
+  edged(box(0.20, 0.035, 0.20, 0, H - 0.018, lz, 'hull2'));
+  ring(0.145, 0.010, 0, H - 0.192, lz, 'hull2', fixtures, 8, 20).rotation.x = Math.PI/2;
+}
+
+/* ── the restraint grammar ────────────────────────────────────────────────── */
+const pPt = (rec, px, py, d = 0) => {
+  const o = rec.mesh.position;
+  return [o.x - rec.w/2 + px, o.y - rec.h/2 + py, o.z + d];
+};
+function camLatch(x, y, z, open, key = 'hull2', parent = fixtures, scale = 1){
+  const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g);
+  edged(box(0.042*scale, 0.030*scale, 0.016*scale, 0, 0, 0.008*scale, key, g));
+  const lev = box(0.014*scale, 0.062*scale, 0.011*scale, 0, 0, 0.022*scale, 'hull', g);
+  lev.rotation.x = open ? -1.15 : 0;
+  lev.position.y = open ? 0.020*scale : 0;
+  return g;
+}
+function springClip(x, y, z, r = 0.030, key = 'hull2', parent = fixtures){
+  const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g);
+  const c = ring(r, 0.0045, 0, 0, 0, key, g, 6, 14);
+  c.rotation.y = Math.PI/2;
+  box(0.014, 0.014, 0.012, 0, -r, 0, key, g);
+  return g;
+}
+function tether(a, b, sag = 0.05, r = 0.006, key = 'hull', parent = fixtures){
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+  const pts = [A];
+  for (let i=1;i<=2;i++){
+    const f = i/3;
+    const p = new THREE.Vector3().lerpVectors(A, B, f);
+    p.y -= Math.sin(f * Math.PI) * sag;
+    pts.push(p);
+  }
+  pts.push(B);
+  for (let i=0;i<3;i++) strut(pts[i].toArray(), pts[i+1].toArray(), r, key, parent, 6);
+}
+function cargoNet(x, y, z, w, h, rotY, parent = fixtures){
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rotY; parent.add(g);
+  const r = 0.010;
+  strut([-w/2,-h/2,0],[ w/2,-h/2,0], r, 'hull2', g); strut([-w/2, h/2,0],[ w/2, h/2,0], r, 'hull2', g);
+  strut([-w/2,-h/2,0],[-w/2, h/2,0], r, 'hull2', g); strut([ w/2,-h/2,0],[ w/2, h/2,0], r, 'hull2', g);
+  for (let i=1;i<4;i++){
+    const f = i/4;
+    strut([-w/2 + w*f, -h/2, 0.012], [-w/2 + w*f + 0.10, h/2, 0.012], 0.0045, 'hull', g);
+    strut([-w/2 + w*f, h/2, 0.012], [-w/2 + w*f + 0.10, -h/2, 0.012], 0.0045, 'hull', g);
+  }
+  return g;
+}
+
+/* the port-wall rack. The drums are ammunition and ammunition is gone, so the
+   rack is now what a rack looks like with the stores still in it — furniture,
+   not a readout. */
+{
+  const [rx, ry, rz] = pPt(PN.PORT, 0.50, 0.42, 0);
+  const fr = new THREE.Group(); PORT.add(fr);
+  for (const dy of [-0.17, 0.17]) box(0.90, 0.030, 0.150, rx, ry + dy, rz + 0.075, 'hull2', fr);
+  for (let i=0;i<7;i++) box(0.024, 0.34, 0.150, rx - 0.45 + i*0.15, ry, rz + 0.075, 'hull2', fr);
+  box(0.90, 0.34, 0.014, rx, ry, rz + 0.007, 'felt', fr);
+  for (let i=0;i<6;i++){
+    const [dx, dy, dz] = pPt(PN.PORT, 0.10 + i*0.14, 0.42, 0.075);
+    if (i === 3) continue;                                    // one slot out, in use
+    cyl(0.052, 0.130, dx, dy, dz, 'z', 'hull', PORT, 14);
+    cyl(0.046, 0.018, dx, dy, dz + 0.070, 'z', i % 2 ? 'canCap' : 'slugCap', PORT, 14);
+    strut([dx - 0.030, dy + 0.062, dz], [dx + 0.030, dy + 0.062, dz], 0.008, 'hull2', PORT);
+    camLatch(dx, dy - 0.185, dz - 0.030, false, 'hull2', PORT);
+  }
+  camLatch(...pPt(PN.PORT, 0.52, 0.235, 0.045), true, 'hull2', PORT);   // the open one
+
+  {
+    const [tx, ty, tz] = pPt(PN.PORT, 0.22, 0.13, 0);
+    cyl(0.065, 0.42, tx, ty, tz + 0.070, 'x', 'hull', PORT, 12);
+    for (let i=0;i<5;i++)
+      cyl(0.010, 0.085, tx - 0.155 + i*0.078, ty + 0.085, tz + 0.070, 'y', 'hull2', PORT, 6);
+    for (const dx of [-0.13, 0.13])
+      strut([tx+dx, ty - 0.068, tz+0.070], [tx+dx, ty + 0.068, tz+0.070], 0.007, 'hull2', PORT);
+  }
+  {
+    const [px2, py2, pz2] = pPt(PN.PORT, 0.72, 0.13, 0);
+    for (let i=0;i<4;i++) box(0.185, 0.022, 0.115, px2, py2 - 0.033 + i*0.026, pz2 + 0.060, 'hull', PORT);
+    strut([px2-0.10, py2+0.055, pz2+0.050], [px2+0.10, py2+0.055, pz2+0.050], 0.006, 'hull2', PORT);
+  }
+  {
+    const [lx, ly, lz] = pPt(PN.PORT, 1.45, 0.26, 0);
+    edged(box(0.44, 0.44, 0.30, lx, ly, lz + 0.15, 'hull2', PORT));
+    cyl(0.010, 0.42, lx - 0.215, ly, lz + 0.29, 'y', 'hull', PORT, 8);
+    camLatch(lx + 0.185, ly + 0.11, lz + 0.30, false, 'hull2', PORT, 1.3);
+    camLatch(lx + 0.185, ly - 0.11, lz + 0.30, false, 'hull2', PORT, 1.3);
+    const dent = box(0.075, 0.075, 0.075, lx + 0.205, ly - 0.205, lz + 0.30, 'deck', PORT);
+    dent.rotation.set(0.6, 0.5, 0.4);
+  }
+}
+
+/* ── the plant, starboard ─────────────────────────────────────────────────── */
+let kettleBail;
+{
+  const [ux, uy, uz] = pPt(PN.STBD, 0.62, 0.16, 0);
+  cyl(0.135, 0.28, ux, uy, uz + 0.14, 'z', 'hull2', STBD, 14);
+  ring(0.140, 0.014, ux, uy, uz + 0.27, 'hull', STBD, 6, 18);
+  const [sx, sy, sz] = pPt(PN.STBD, 0.98, 0.16, 0);
+  edged(box(0.34, 0.28, 0.30, sx, sy, sz + 0.15, 'hull2', STBD));
+  cyl(0.062, 0.10, sx + 0.09, sy, sz + 0.32, 'z', 'hull', STBD, 12);
+  camLatch(sx - 0.10, sy, sz + 0.31, false, 'hull2', STBD);
+  const [spx, spy, spz] = pPt(PN.STBD, 1.20, 0.12, 0);
+  cyl(0.055, 0.16, spx, spy, spz + 0.09, 'z', 'hull', STBD, 12);
+  springClip(spx, spy + 0.075, spz + 0.09, 0.026, 'hull2', STBD);
+
+  for (let i=0;i<16;i++){
+    const [tx, ty, tz] = pPt(PN.STBD, 0.135 + (i % 4)*0.1665, 0.905 - Math.floor(i/4)*0.0865, 0);
+    cyl(0.020, 0.055, tx, ty, tz + 0.028, 'z', 'hull2', STBD, 8);
+    const hb = cyl(0.008, 0.070, tx, ty, tz + 0.062, 'y', 'hull', STBD, 6);
+    hb.rotation.z = i < 4 ? Math.PI/2 : 0;
+  }
+  strut([...pPt(PN.STBD, 0.62, 0.32, 0.10)], [...pPt(PN.STBD, 0.62, 0.60, 0.05)], 0.018, 'hull2', STBD);
+  strut([...pPt(PN.STBD, 0.62, 0.60, 0.05)], [...pPt(PN.STBD, 0.30, 0.60, 0.05)], 0.018, 'hull2', STBD);
+  for (const px3 of [0.30, 0.62, 0.90]) springClip(...pPt(PN.STBD, px3, 0.60, 0.05), 0.026, 'hull', STBD);
+
+  for (let i=0;i<4;i++){
+    const [cx2, cy2, cz2] = pPt(PN.STBD, 0.108 + i*0.090, 0.395, 0);
+    const proud = i === 2 ? 0.030 : 0;
+    edged(box(0.072, 0.145, 0.110, cx2, cy2, cz2 + 0.055 + proud, 'hull', STBD));
+    const st = ring(0.026, 0.006, cx2, cy2 + 0.085, cz2 + 0.055 + proud, 'hull2', STBD, 6, 12);
+    st.rotation.y = Math.PI/2;
+  }
+
+  const [kx, ky, kz] = pPt(PN.STBD, 1.45, 0.30, 0);
+  edged(box(0.16, 0.028, 0.16, kx, ky - 0.085, kz + 0.080, 'hull2', STBD));
+  cone(0.058, 0.068, 0.135, kx, ky, kz + 0.080, 'z', 'hull', STBD, 14);
+  cyl(0.014, 0.075, kx + 0.062, ky + 0.030, kz + 0.080, 'x', 'hull2', STBD, 6);
+  kettleBail = ring(0.058, 0.007, kx, ky + 0.055, kz + 0.080, 'hull2', STBD, 6, 14);
+  kettleBail.rotation.y = Math.PI/2;
+  camLatch(kx - 0.070, ky - 0.062, kz + 0.090, false, 'hull2', STBD);
+  camLatch(kx + 0.070, ky - 0.062, kz + 0.090, false, 'hull2', STBD);
+  tether([kx + 0.055, ky - 0.070, kz + 0.030], [kx + 0.150, ky - 0.010, kz + 0.020], 0.035, 0.005, 'hull', STBD);
+
+  const [mx, my, mz] = pPt(PN.STBD, 1.68, 0.28, 0);
+  cyl(0.043, 0.095, mx, my, mz + 0.058, 'z', 'hull', STBD, 14);
+  const mh = ring(0.032, 0.006, mx + 0.052, my, mz + 0.058, 'hull2', STBD, 6, 12);
+  mh.rotation.y = Math.PI/2;
+  cyl(0.008, 0.055, mx, my + 0.075, mz + 0.040, 'y', 'hull2', STBD, 6);
+  const hook = ring(0.020, 0.006, mx, my + 0.052, mz + 0.062, 'hull2', STBD, 6, 12);
+  hook.rotation.x = Math.PI/2;
+  const seat = ring(0.048, 0.005, mx, my - 0.085, mz + 0.020, 'hull2', STBD, 6, 18);
+  seat.rotation.x = Math.PI/2;
+  edged(box(0.16, 0.022, 0.14, mx, my - 0.098, mz + 0.070, 'hull2', STBD));
+}
+
+/* ── the desk's own clutter ───────────────────────────────────────────────── */
+let cozyKnob, cozyPointer;
+{
+  const [kx, ky, kz] = [-0.92, 0.70, -L + 0.30];
+  cozyKnob = cyl(0.038, 0.030, kx, ky, kz, 'y', 'hull', fixtures, 16);
+  cozyPointer = box(0.010, 0.034, 0.052, kx, ky + 0.004, kz - 0.024, 'lamp', fixtures);
+  for (let i=0;i<9;i++){
+    const a = -0.9 + i * 0.225;
+    box(0.006, 0.010, 0.006, kx + Math.sin(a)*0.052, ky - 0.012, kz - Math.cos(a)*0.052,
+      'hull2', fixtures);
+  }
+  const cb = edged(box(0.22, 0.012, 0.27, -0.885, 0.680, -L + 0.335, 'hull'));
+  cb.rotation.x = -1.05;
+  box(0.14, 0.016, 0.028, -0.885, 0.735, -L + 0.245, 'hull2');
+  cyl(0.007, 0.15, -0.720, 0.694, -L + 0.320, 'z', 'hull2', fixtures, 6);
+  tether([-0.720, 0.694, -L + 0.395], [-0.640, 0.615, -L + 0.450], 0.040, 0.004, 'hull');
+
+  cyl(0.008, 0.34, 0.10, 0.578, -L + 0.318, 'x', 'hull2', fixtures, 6);
+  for (let i=0;i<3;i++){
+    const s = edged(box(0.080, 0.005, 0.085, -0.03 + i*0.105, 0.566, -L + 0.352, 'hull'));
+    s.rotation.set(-1.05, (i % 2 ? 1 : -1) * (0.045 + i*0.02), 0);
+  }
+  strut([-0.06, 0.545, -L + 0.36], [0.34, 0.545, -L + 0.36], 0.006, 'hull2');
+  cyl(0.072, 0.075, 0.06, 0.520, -L + 0.345, 'x', 'tape', fixtures, 14);
+  cyl(0.070, 0.070, 0.22, 0.515, -L + 0.345, 'x', 'tape', fixtures, 14);
+}
+
+/* ── the human aft wall ───────────────────────────────────────────────────── */
+{
+  const [px, py, pz] = pPt(PN.AFT, 0.185, 0.815, 0.004);
+  const ph2 = box(0.26, 0.20, 0.006, px, py, pz, 'hull', AFT);
+  ph2.rotation.z = 0.052;
+  for (const [ax, ay] of [[-0.13,0.10],[0.13,0.10],[-0.13,-0.10],[0.13,-0.10]])
+    box(0.045, 0.030, 0.003, px + ax, py + ay, pz + 0.004, 'tape', AFT);
+
+  const [sx, sy, sz] = pPt(PN.AFT, 1.32, 0.545, 0.004);
+  box(0.30, 0.016, 0.045, sx, sy, sz + 0.022, 'hull2', AFT);
+  cyl(0.010, 0.075, sx - 0.090, sy + 0.018, sz + 0.024, 'x', 'hull', AFT, 8);
+  cyl(0.010, 0.032, sx - 0.005, sy + 0.018, sz + 0.024, 'x', 'hull', AFT, 8);
+  edged(box(0.060, 0.030, 0.038, sx + 0.095, sy + 0.024, sz + 0.024, 'felt', AFT));
+
+  const [nx, ny, nz] = pPt(PN.AFT, 0.185, 0.330, 0.10);
+  cargoNet(nx, ny, nz, 0.42, 0.44, 0, AFT);
+  cyl(0.070, 0.30, nx, ny, nz - 0.045, 'x', 'canvas', AFT, 14);
+  for (const dx of [-0.09, 0.09]){
+    const b = ring(0.074, 0.007, nx + dx, ny, nz - 0.045, 'hull2', AFT, 6, 14);
+    b.rotation.y = Math.PI/2;
+  }
+}
+
+/* ── one old hull patch ───────────────────────────────────────────────────── */
+{
+  const p = chordPlate(7, 0, 0.82, 0.30, 0.020, 'hull', structure);
+  p.position.x *= 0.965; p.position.y *= 0.965;
+  for (const d of [-0.10, 0.10]){
+    const dog = box(0.036, 0.055, 0.030, p.position.x * 0.99, p.position.y * 0.99, 0.82 + d,
+      'hull2', structure);
+    dog.rotation.z = p.rotation.z;
+  }
+}
+
+/* ── the deck kit ─────────────────────────────────────────────────────────── */
+{
+  const tread = [[-0.30,-0.35,0],[-0.34,0.05,1],[-0.30,0.45,1],[-0.16,0.85,0],[0.02,1.20,0]];
+  for (const [x, z, worn] of tread)
+    box(0.42, 0.012, 0.34, x, 0.049, z, worn ? 'hull2' : 'deck', structure);
+
+  for (const [x, z, rot] of [[0.0,-0.62,0],[-0.42,0.10,Math.PI/2],[0.46,-0.10,Math.PI/2]]){
+    const hoop = ring(0.062, 0.010, x, 0.052, z, 'hull2', structure, 6, 14);
+    hoop.rotation.set(0, rot, 0);
+  }
+  edged(box(0.20, 0.16, 0.20, -0.62, 0.105, -1.28, 'hull2', structure));
+  cyl(0.062, 0.070, -0.62, 0.150, -1.31, 'x', 'tape', structure, 12);
+  cyl(0.060, 0.070, -0.62, 0.150, -1.24, 'x', 'tape', structure, 12);
+  cyl(0.030, 0.26, 0.40, 1.855, 0.32, 'z', 'tape', structure, 10);
+
+  const duct = box(0.13, 0.11, 2.30, 0.0, 0.0, 0.0, 'hull2', structure);
+  duct.position.set(0.94, 1.63, -0.10); duct.rotation.z = -0.42;
+  for (const z of [-1.02, -0.40, 0.34, 1.06])
+    box(0.16, 0.030, 0.040, 0.94, 1.63, z, 'hull', structure).rotation.z = -0.42;
+  cyl(0.078, 0.10, 0.94, 1.63, 0.70, 'z', 'tape', structure, 10);
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   7.  THE GAME  —  a flat vertical shmup, played on panel B
+
+   Everything below is in VIEWPORT METRES: x runs 0…VW rightward from the left
+   edge of the drawn frame, y runs 0…VH DOWNWARD from its top edge. That is the
+   opposite of the panel kit's y-up convention on purpose — rocks fall, and a
+   falling thing wants +y down. The one conversion lives in drawB().
+
+   THE TUNING INVARIANT — the whole point of the build, so the numbers are here
+   in one block and everything else is derived from them:
+
+     R          0.40 m    wedge reach
+     VY         0.16 m/s  rock fall speed (±0.010 jitter)
+     traversal  R / VY  = 2.50 s   (2.35 … 2.67 s over the jitter)
+     CYCLE      0.42 s   → floor(2.50/0.42) = 5 guaranteed shots per PD,
+                           6 if the cycle happens to be ready on entry
+     SMALL  3 HP  → dies to ONE PD, worst case at t = 1.26 s of the pass
+     BIG   18 HP  → survives TWO overlapping wedges: at most 2 x 7 = 14 hits over
+                    the longest possible traversal, so it leaves with ≥ 4 HP and
+                    a very obviously chewed silhouette.
+
+   A wedge is clamped to ±60° from straight up and is 30° half-width, so it can
+   never point below the horizontal — which is what bounds a rock's time inside
+   one at R / VY and makes the invariant hold rather than merely usually hold.
+
+   THE CASE THAT SET SMALL_HP. 2.50 s is the CENTRELINE traversal, and a rock on
+   the exact centreline flies into the pod rather than past it. The rock with the
+   most exposure that still gets past is the one GRAZING the hull: offset far
+   enough to miss (≈0.04 m for a small rock), it leaves the 30° wedge while still
+   0.069 m short of the pod, so its real traversal is 0.331 m = 2.07 s and only
+   FOUR shots are guaranteed. 4 HP made "reliably dies" a coin-flip on the last
+   cycle; 3 HP leaves a whole cycle in hand in the worst case the game can
+   actually produce. Measured, not reasoned — see __pd.tune and the harness note.
+   ═══════════════════════════════════════════════════════════════════════════ */
+/* DESIGN UNITS, not metres. The game is authored in a fixed 0.45 x 0.80 space
+   and the renderer scales it onto whatever the viewport's physical size happens
+   to be (K below). That is deliberate: it means resizing the screen changes no
+   number in the tuning block, so R/v, the cycle, the HP values and the whole
+   invariant survive a geometry change BY CONSTRUCTION rather than by re-derivation.
+   The screen grew 1.48x in this pass and the traversal time did not move. */
+const VW = 0.45, VH = 0.80;             // the design space, 9:16
+const K = PVW / VW;                     // design units -> panel metres (1.476)
+const SHIP = { x: VW/2, y: 0.575 };     // bottom third; the pod never moves
+const R = 0.40;                          // wedge reach
+const HW = 30 * Math.PI/180;             // wedge half-width — the ARC NEVER CHANGES
+
+/* ── ARC LIMITS, DERIVED FROM THE ARC WIDTH ───────────────────────────────────
+   Only where an arc may SIT is limited; how wide it is never moves. Everything
+   below is a function of HW, so upgrading the arc width later drags the limits
+   with it and nothing has to be re-derived by hand.
+
+     OVERLAP = HW / 3          the frontal wedge both PDs can reach
+     INNER   = HW − OVERLAP/2  innermost centreline: the two arcs cross by
+                               exactly OVERLAP dead ahead
+     OUTER   = 90° − OVERLAP   outermost centreline: at full spread each arc's
+                               centreline stops one overlap short of the beam
+
+   At HW = 30° this is OVERLAP 10°, INNER ±25°, OUTER ±80°. At the inner stops
+   the arcs are [−55°,+5°] and [−5°,+55°] — 10° of shared frontal wedge, enough
+   to concentrate on one rock, nowhere near enough to stack. At the outer stops
+   they are [−110°,−50°] and [+50°,+110°], leaving a 140° rear gap: no overlap
+   aft at all. PD-1 owns port and PD-2 starboard; neither can cross over.
+
+   NOTE the "no overlap behind" requirement alone does not pin OUTER — anything
+   up to ±120° satisfies it with a 60° arc. The 90° − OVERLAP rule is the extra
+   clause that pins it, and it is stated here rather than hidden in a number. */
+const OVERLAP = HW / 3;
+const A_INNER = HW - OVERLAP / 2;
+const A_OUTER = Math.PI/2 - OVERLAP;
+const pdLimits = (i) => i === 0 ? [-A_OUTER, -A_INNER] : [A_INNER, A_OUTER];
+
+/* ── AND THE KNOBS ARE MIRRORED, NOT COPIED ───────────────────────────────────
+   PD-1 lives on negative angles and PD-2 on positive ones, so driving both from
+   the raw angle gave the two consoles OPPOSITE senses: up swung PD-1 inward and
+   PD-2 outward, and the index marks read backwards from each other. Both knobs
+   are therefore driven by a SPREAD in 0…1 — 0 is the inner stop, 1 the outer —
+   and the sign is applied on the way out. Turning both knobs up spreads the
+   battery; turning both down brings it forward. Same for the priority knobs,
+   where +1 is always "toward the outside of my own arc".                     */
+const SIDE = (i) => i === 0 ? -1 : 1;
+const spreadOf = (i) => (Math.abs(G.pds[i].a) - A_INNER) / (A_OUTER - A_INNER);
+const setSpread = (i, s) => { G.pds[i].a = SIDE(i) * (A_INNER + clamp01(s)*(A_OUTER - A_INNER)); };
+const priOf  = (i) => SIDE(i) * G.pds[i].pri / HW;              // −1 … +1, + is outward
+const setPri = (i, v) => { G.pds[i].pri = SIDE(i) * clamp(v, -1, 1) * HW; };
+
+const CYCLE = 0.42;                      // shot cycle, seconds
+const VY = 0.16, VY_JIT = 0.010;         // fall speed
+/* big HP is 30 because DEFLECTION RAISED THE CEILING ON EXPOSURE. A rock that is
+   being shoved is a rock that is being slowed, and a slowed rock stays in the
+   wedge — a perfectly-tracked big rock takes up to 24 hits before it clears
+   (measured over 322 runs of the bench: __pd.deflect across start height,
+   offset and wedge count). At the old 18 it was being DESTROYED, which the
+   design forbids. 30 puts a 25 % margin over the worst case. */
+const KIND = [
+  { r:0.017, hp:3,  val:4,  big:false },
+  { r:0.033, hp:30, val:30, big:true  },
+];
+const RAMP = 180;                        // seconds to full transit intensity
+
+/* ── HULL: NO AUTO-REPAIR ─────────────────────────────────────────────────────
+   Damage stays. `platesLost` is cumulative and keeps counting past the twelve
+   the hull has, because the station bills for all of it — that is what keeps
+   "no fail state" true while still making damage cost something.
+   In-run you may PATCH: a manual control, PATCH_S seconds, one plate, from a
+   finite supply. Everything else is settled at berth at PLATE_PRICE each. */
+const HULL_MAX = 12;
+const PATCH_S = 4.0, PATCHES = 4;
+/* PLATE_PRICE is 12, and it is measured, not chosen to look right.
+     · BREAK-EVEN is 4.21 cr/plate — that is (credits given up by diverting) /
+       (plates saved by diverting) over paired 180 s runs. Anything above 4.21
+       makes diverting the better play; 12 clears it by ~2.9x.
+     · The CEILING is ~15.4, above which even a careful run cannot pay its own
+       repair bill and the currency stops meaning anything. At the first guess of
+       26 BOTH policies ended a transit deep in the red (−1183 and −355), which
+       flipped the trade and broke the economy at the same time.
+   At 12: farming nets −180 a transit, diverting nets +116. A careless run loses
+   money, a careful one makes it, and eating one big rock (3 plates = 36 cr)
+   costs five times what diverting it does (~7 cr of forgone income). */
+const PLATE_PRICE = 12;                  // credits per plate, at the station
+
+/* ── AMMUNITION: CLIPS ────────────────────────────────────────────────────────
+   One round per discharge. An empty PD stops firing and says so. Exchanging is
+   a manual action in the cabin: EXCHANGE_S seconds during which that PD is down
+   AND both consoles are out of reach, because it is the same pair of hands.
+   Sized in the report from the measured discharge rate. */
+/* MEASURED: a PD fires ~383 rounds over a 180 s transit (127/min, both PDs held
+   on targets throughout). 60 rounds is therefore ~6.4 exchanges per PD per
+   transit — one interruption every ~14 s across the pair, 13 in a run, 31 s of
+   the 180 with both hands occupied. 34 was the first guess and it was badly
+   wrong: it left both PDs DRY for 90-112 s of every run, which drowned every
+   other measurement. 6 spares (7 clips = 420 rounds against ~383 fired) means a
+   hard transit very nearly empties the locker without guaranteeing it. */
+const CLIP = 60, EXCHANGE_S = 2.4, SPARES = 6;
+
+/* ── DEFLECTION ───────────────────────────────────────────────────────────────
+   Every shot imparts an impulse ALONG THE SHIP→ROCK VECTOR — the gun shoves the
+   rock away from you — scaled inversely with mass. One rule, both kinds, no
+   special case. Mass goes as r², areal: these are flat polygons on a screen, and
+   the exponent is the only free parameter that separates the two failure modes.
+   At r³ the big rock is 7.32x heavier and the impulse needed to move it at all
+   flings SMALL rocks straight back out of the wedge on the first hit, before
+   they can take their three — the small invariant breaks. At r² the ratio is
+   3.77 and both hold. That is the whole reason for the exponent; it was chosen
+   by sweeping it, not by physics.
+
+   WHAT THIS ACTUALLY DOES, which is not what "deflect" first suggests. A rock on
+   a collision course is by definition nearly straight above the pod, so the
+   ship→rock vector is nearly straight UP: the impulse mostly DECELERATES it and
+   only bends it sideways as it closes and the radial direction swings lateral.
+   That is the honest consequence of the physical rule, and it reads better than
+   a sideways nudge would: sustained fire visibly stalls a big rock, then walks
+   it back up the screen and out of the top. The lateral drift is real but it is
+   the junior half of the effect.
+   It also means a rock being pushed is a rock that stays in the wedge longer,
+   which earns it more hits — positive feedback, and the reason early engagement
+   is worth so much more than late. See the sweep in __pd.deflect.
+
+   MEASURED THRESHOLDS at these numbers (7 offsets per start height):
+     one wedge  — clears every rock first engaged at y ≤ 0.200; 4/7 at y 0.250;
+                  2/7 by y 0.350. The deadline is y ≈ 0.22, a quarter of the way
+                  down the screen and just inside the top of the wedge.
+     two wedges — clears every rock to y ≤ 0.375, then collapses to 2/7 at 0.400.
+   So stacking both wedges nearly doubles the deadline. That is the capability
+   the second PD buys, and it is legible: you can see whether the rock is still
+   above the arc.                                                             */
+let DV0 = 0.065;                         // a SMALL rock's Δv per hit, du/s
+let MASS_EXP = 2;                        // (both `let` so the bench can sweep them)
+const massOf = (r) => Math.pow(r / KIND[0].r, MASS_EXP);
+const VMAX = 0.70;                       // speed clamp, so nothing tunnels
+
+const clamp = (v, lo, hi) => v < lo ? lo : v > hi ? hi : v;
+const clamp01 = (v) => clamp(v, 0, 1);
+
+/* angles are stored in RADIANS from straight up, +ve = to starboard (screen
+   right). The screen-space direction of a wedge at angle a is (sin a, −cos a). */
+/* `a` is the arc centreline; `pri` is the PRIORITY POINT as an offset from it,
+   clamped to ±HW — so it is inside its own arc by construction and swinging the
+   arc carries it along, with no second clamp to keep in sync. */
+const G = {
+  t: 0, money: 0, cleared: 0, passed: 0, diverted: 0,
+  platesLost: 0, patches: PATCHES,
+  act: null,                             // the one manual action in progress
+  pds: [ { name:'PD-1', a: -A_INNER, pri: 0, cool: 0, flash: 0,
+           rounds: CLIP, spares: SPARES },
+         { name:'PD-2', a:  A_INNER, pri: 0, cool: 0, flash: 0,
+           rounds: CLIP, spares: SPARES } ],
+  rocks: [], shots: [], parts: [], floats: [], stars: [],
+  spawnT: 0.8, jolt: 0,
+};
+const hullLeft = () => Math.max(0, HULL_MAX - G.platesLost);
+const bill = () => G.platesLost * PLATE_PRICE;
+/* one pair of hands: any manual action locks every console control */
+const handsFree = () => !G.act;
+const intensity = () => clamp01(G.t / RAMP);
+
+for (let i=0;i<70;i++)
+  G.stars.push({ x: Math.random()*VW, y: Math.random()*VH,
+                 z: 0.25 + Math.random()*0.85, r: 0.0006 + Math.random()*0.0011 });
+
+function spawnRock(atY){
+  const inten = intensity();
+  const k = Math.random() < (0.12 + 0.45*inten) ? 1 : 0;
+  const K = KIND[k];
+  const n = 7 + ((Math.random()*3)|0), pts = [], ord = [];
+  for (let i=0;i<n;i++){ pts.push(0.80 + Math.random()*0.34); ord.push(i); }
+  for (let i=n-1;i>0;i--){ const j=(Math.random()*(i+1))|0, tt=ord[i]; ord[i]=ord[j]; ord[j]=tt; }
+  const bite = []; for (let i=0;i<n;i++) bite[ord[i]] = i/n;
+  G.rocks.push({
+    x: 0.045 + Math.random()*(VW - 0.09),
+    y: atY != null ? atY : -K.r - 0.02,
+    vx: (Math.random()-0.5) * 0.024,
+    vy: VY + (Math.random()-0.5) * 2 * VY_JIT,
+    r: K.r, hp: K.hp, max: K.hp, val: K.val, k,
+    pts, bite, rot: Math.random()*6.283, spin: (Math.random()-0.5)*0.5, lit: 0,
+  });
+}
+function seedField(){ for (let i=0;i<7;i++) spawnRock(Math.random()*VH*0.7); }
+
+function burst(x, y, r, n){
+  for (let i=0;i<n;i++){
+    const a = Math.random()*6.283, s = 0.045 + Math.random()*0.14;
+    G.parts.push({ x, y, vx:Math.cos(a)*s, vy:Math.sin(a)*s,
+                   life:0.45 + Math.random()*0.4, t:0, r: 0.0012 + Math.random()*r*0.13 });
+  }
+}
+
+/* the signed angle from the ship to a point in design units, measured from
+   straight up, +ve to starboard */
+const angTo = (x, y) => Math.atan2(x - SHIP.x, SHIP.y - y);
+const dAng = (a, b) => { let d = (a-b) % (Math.PI*2);
+  if (d > Math.PI) d -= Math.PI*2; if (d < -Math.PI) d += Math.PI*2; return d; };
+/** point PD i as near a design-unit position as its own limits allow */
+function aimPD(i, x, y){
+  const [lo, hi] = pdLimits(i);
+  G.pds[i].a = clamp(angTo(x, y), lo, hi);
+}
+
+function stepGame(dt){
+  G.t += dt;
+  G.jolt = Math.max(0, G.jolt - dt*3.2);
+
+  /* spawn — the only difficulty curve there is */
+  const inten = intensity();
+  G.spawnT -= dt;
+  if (G.spawnT <= 0){ spawnRock(); G.spawnT = (0.95 - 0.59*inten) * (0.85 + Math.random()*0.30); }
+
+  /* the one manual action, and the one pair of hands running it */
+  if (G.act){
+    G.act.t -= dt;
+    if (G.act.t <= 0){
+      if (G.act.kind === 'clip'){
+        const pd = G.pds[G.act.k];
+        if (pd.spares > 0){ pd.spares--; pd.rounds = CLIP; }
+      } else if (G.act.kind === 'patch'){
+        if (G.patches > 0 && G.platesLost > 0){ G.patches--; G.platesLost--; }
+      }
+      G.act = null;
+      markDirty('A','C','D');
+    }
+  }
+
+  for (const pd of G.pds){
+    pd.cool = Math.max(0, pd.cool - dt);
+    pd.flash = Math.max(0, pd.flash - dt);
+  }
+
+  /* rocks */
+  for (let i = G.rocks.length - 1; i >= 0; i--){
+    const rk = G.rocks[i];
+    rk.x += rk.vx*dt; rk.y += rk.vy*dt; rk.rot += rk.spin*dt;
+    rk.lit = Math.max(0, rk.lit - dt*4);
+    if (rk.y - rk.r > VH + 0.03){ G.rocks.splice(i,1); G.passed++; continue; }
+    /* shoved back out of the top — the deflection's own exit, and the only
+       reason this build has a third outcome word on the ledger */
+    if (rk.y + rk.r < -0.06 && rk.vy < 0){ G.rocks.splice(i,1); G.diverted++; continue; }
+    if (rk.x + rk.r < -0.10 || rk.x - rk.r > VW + 0.10){ G.rocks.splice(i,1); G.diverted++; continue; }
+    /* the pod's own position — most rocks simply miss it */
+    if (Math.abs(rk.y - SHIP.y) < rk.r + 0.014 && Math.abs(rk.x - SHIP.x) < rk.r + 0.016){
+      G.platesLost += rk.k ? 3 : 1;                 // cumulative — nothing mends it
+      G.jolt = rk.k ? 0.010 : 0.005;
+      burst(rk.x, rk.y, rk.r, 10 + rk.k*8);
+      G.rocks.splice(i,1); continue;
+    }
+  }
+
+  /* THE SHOT — discrete, on a cycle. A PD with a rock in its wedge fires when
+     its cycle is ready, the rock loses 1 HP and takes an impulse, the cycle
+     resets.
+
+     TARGETING is two-axis. The ARC says where the PD *can* shoot; the PRIORITY
+     POINT — pd.a + pd.pri — says where inside it the PD concentrates. Among
+     rocks inside the arc, fire at the one nearest the PRIORITY POINT, ties to
+     the closer. With pri at 0 that is the old centreline rule; swung to an edge
+     it lets a PD hold a wide arc for coverage while still favouring one lane. */
+  for (let i = 0; i < G.pds.length; i++){
+    const pd = G.pds[i];
+    if (pd.cool > 0 || pd.rounds <= 0) continue;
+    if (G.act && G.act.kind === 'clip' && G.act.k === i) continue;   // clip out
+    const aim = pd.a + pd.pri;
+    let target = null, ba = 1e9, bd = 1e9;
+    for (const rk of G.rocks){
+      const dx = rk.x - SHIP.x, dy = rk.y - SHIP.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > R + rk.r) continue;
+      const ang = Math.atan2(dx, -dy);
+      if (Math.abs(dAng(ang, pd.a)) > HW) continue;                  // inside the ARC
+      const off = Math.abs(dAng(ang, aim));                          // near the POINT
+      if (off < ba - 1e-6 || (off < ba + 1e-6 && dist < bd)){ ba = off; bd = dist; target = rk; }
+    }
+    if (!target) continue;
+    pd.cool = CYCLE; pd.flash = 0.15; pd.rounds--;
+    target.hp -= 1; target.lit = 1;
+
+    /* the impulse — ship → rock, inversely with mass. See the DEFLECTION note. */
+    {
+      const ux = target.x - SHIP.x, uy = target.y - SHIP.y;
+      const d = Math.hypot(ux, uy) || 1;
+      const dv = DV0 / massOf(target.r);
+      target.vx += (ux/d) * dv;
+      target.vy += (uy/d) * dv;
+      const sp = Math.hypot(target.vx, target.vy);
+      if (sp > VMAX){ target.vx *= VMAX/sp; target.vy *= VMAX/sp; }
+    }
+
+    G.shots.push({ x: target.x, y: target.y, t: 0 });
+    if (target.hp <= 0){
+      G.money += target.val; G.cleared++;
+      burst(target.x, target.y, target.r, 7 + target.k*9);
+      G.floats.push({ x: target.x, y: target.y, t: 0, txt: '+$' + target.val });
+      G.rocks.splice(G.rocks.indexOf(target), 1);
+    }
+  }
+
+  for (let i = G.shots.length - 1; i >= 0; i--){
+    G.shots[i].t += dt; if (G.shots[i].t > 0.10) G.shots.splice(i,1);
+  }
+  for (let i = G.parts.length - 1; i >= 0; i--){
+    const p = G.parts[i]; p.t += dt; p.x += p.vx*dt; p.y += p.vy*dt; p.vx *= 0.94; p.vy *= 0.94;
+    if (p.t > p.life) G.parts.splice(i,1);
+  }
+  for (let i = G.floats.length - 1; i >= 0; i--){
+    const f = G.floats[i]; f.t += dt; f.y -= 0.055*dt; if (f.t > 1.4) G.floats.splice(i,1);
+  }
+  for (const s of G.stars){ s.y += 0.010*s.z*dt; if (s.y > VH) { s.y -= VH; s.x = Math.random()*VW; } }
+
+  for (const pl of pdLamps) pl.flash = G.pds[pl.k] ? G.pds[pl.k].flash : 0;
+}
+
+function resetGame(){
+  Object.assign(G, { t:0, money:0, cleared:0, passed:0, diverted:0,
+                     platesLost:0, patches:PATCHES, act:null,
+                     rocks:[], shots:[], parts:[], floats:[], spawnT:0.8, jolt:0 });
+  G.pds[0].a = -A_INNER; G.pds[1].a = A_INNER;
+  for (const pd of G.pds){ pd.pri = 0; pd.cool = 0; pd.flash = 0;
+                           pd.rounds = CLIP; pd.spares = SPARES; }
+  seedField();
+}
+
+/* ── the two manual actions, both gated on the one pair of hands ───────────── */
+function startClip(k){
+  const pd = G.pds[k];
+  if (!handsFree() || pd.spares <= 0 || pd.rounds >= CLIP) return false;
+  G.act = { kind:'clip', k, t:EXCHANGE_S, total:EXCHANGE_S };
+  markDirty('A','C'); return true;
+}
+function startPatch(){
+  if (!handsFree() || G.patches <= 0 || G.platesLost <= 0) return false;
+  G.act = { kind:'patch', t:PATCH_S, total:PATCH_S };
+  markDirty('A','C'); return true;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   8.  THE PANELS
+   ═══════════════════════════════════════════════════════════════════════════ */
+let caps = true, lampLvl = 0.62;
+const dirty = new Set(['A','B','BV','C','D','PORT','STBD','AFT','OVHD']);
+const markDirty = (...ids) => ids.forEach(i => dirty.add(i));
+
+const cap = (p, x, y, s, tone = 'ink3', align = 'left') => {
+  if (caps) p.text(x, y, s, { size:0.0088, tone, align, upper:true, tracking:0.14 });
+};
+const signedDeg = (rad) => {
+  const v = Math.round(rad * 180/Math.PI);
+  return (v < 0 ? '−' : '+') + String(Math.abs(v)).padStart(3,'0') + '°';
+};
+
+/* ── pointer state, read by the draw functions for their hover affordances ─── */
+const ui = { hover:null, gesture:null, hoverKey:null };
+const hoverIs = (panel, id) => !!ui.hover && ui.hover.panel === panel && ui.hover.id === id;
+const draggingIs = (panel, id) => !!ui.gesture && ui.gesture.reg.panel === panel
+                                               && ui.gesture.reg.id === id;
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   PANEL A — the ledger. Hull, and how hard the lane is trying.
+   ───────────────────────────────────────────────────────────────────────────*/
+function drawA(){
+  const p = PN.A.p, { h } = PN.A;
+  p.clear({ fill:'ground' });
+  cap(p, 0.03, h - 0.030, 'A · HULL & TRANSIT', 'lamp');
+
+  /* A is the ONLY home for the ledger now — the desk band and panel B's gutters
+     were both showing the same five numbers. */
+  const hl = hullLeft(), patching = G.act && G.act.kind === 'patch';
+  p.frame(0.050, 0.560, 0.540, 0.250, { label: caps ? 'HULL · 12 PLATES' : null,
+          tone: patching ? 'lamp' : 'line2' });
+  for (let i=0;i<HULL_MAX;i++){
+    p.bar(0.075 + i*0.042, 0.735, 0.034, 0.048, i < hl ? 1 : 0,
+          { tone: hl <= 3 ? 'warn' : 'lamp', track:'line', outline:null });
+  }
+  p.text(0.075, 0.696, hl + ' / ' + HULL_MAX + '  ·  ' + G.platesLost + ' lost  ·  no auto-repair',
+         { size:0.0098, tone:'ink3' });
+
+  /* THE PATCH CONTROL — the in-run half of the hull economy. Costs PATCH_S
+     seconds of the one pair of hands, which is PATCH_S seconds of not aiming. */
+  const pb = { x:0.075, y:0.588, w:0.235, h:0.052 };
+  const canPatch = handsFree() && G.patches > 0 && G.platesLost > 0;
+  const hotP = hoverIs('A', 'PATCH') && canPatch;
+  p.frame(pb.x, pb.y, pb.w, pb.h,
+          { tone: patching ? 'lamp' : (hotP ? 'lamp' : (canPatch ? 'line2' : 'line')),
+            fill: hotP ? 'surface' : null });
+  if (patching){
+    p.bar(pb.x + 0.006, pb.y + 0.006, pb.w - 0.012, pb.h - 0.012,
+          1 - G.act.t / G.act.total, { tone:'lamp', track:'line', outline:null });
+    p.text(pb.x + pb.w/2, pb.y + 0.018, 'PATCHING ' + G.act.t.toFixed(1) + ' S',
+           { size:0.0098, tone:'ink', align:'center', upper:true, tracking:0.10 });
+  } else {
+    p.text(pb.x + pb.w/2, pb.y + 0.018, G.patches > 0 ? 'PATCH A PLATE' : 'NO PATCHES',
+           { size:0.0098, tone: G.patches > 0 ? (canPatch ? 'lamp' : 'ink3') : 'warn',
+             align:'center', upper:true, tracking:0.10 });
+  }
+  p.text(0.330, 0.604, 'PATCHES ' + G.patches + ' / ' + PATCHES,
+         { size:0.0098, tone:'ink2', upper:true, tracking:0.10 });
+  p.text(0.330, 0.572, 'BERTH ' + PLATE_PRICE + ' CR/PLATE',
+         { size:0.0092, tone:'ink3', upper:true, tracking:0.10 });
+
+  p.frame(0.050, 0.360, 0.540, 0.170, { label: caps ? 'TRANSIT INTENSITY' : null, tone:'line2' });
+  p.bar(0.075, 0.388, 0.490, 0.042, intensity(), { tone:'phos', track:'line', outline:'line2' });
+  p.text(0.075, 0.452, Math.round(intensity()*100) + '%', { size:0.016, tone:'phos', weight:600 });
+  p.text(0.195, 0.452, 'spawn ' + (0.95 - 0.59*intensity()).toFixed(2) + ' s · big ' +
+         Math.round((0.12 + 0.45*intensity())*100) + '%', { size:0.0092, tone:'ink3' });
+
+  p.frame(0.050, 0.080, 0.540, 0.250, { label: caps ? 'RUN' : null, tone:'line2' });
+  cap(p, 0.075, 0.268, 'CREDITS', 'ink3');
+  p.text(0.075, 0.212, '$' + G.money, { size:0.022, tone:'phos', weight:600 });
+  cap(p, 0.330, 0.268, 'REPAIR BILL', 'ink3');
+  p.text(0.330, 0.212, '−$' + bill(),
+         { size:0.022, tone: bill() > 0 ? 'warn' : 'ink3', weight:600 });
+  const tri = [['CLEARED', G.cleared, 'phos'], ['DIVERTED', G.diverted, 'lamp'],
+               ['PASSED', G.passed, 'ink3']];
+  tri.forEach(([k, v, tone], i) => {
+    const x = 0.075 + i*0.175;
+    cap(p, x, 0.158, k, 'ink3');
+    p.text(x, 0.110, String(v), { size:0.015, tone, weight:600 });
+  });
+
+  cap(p, 0.050, 0.040, 'NET  $' + (G.money - bill()) + '  AFTER THE YARD', 'ink3');
+  p.commit();
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   PANEL B — THE PLATE the centre screen is set into, and now nothing else: a
+   bezel, a title, a maker's line. The ledger that used to live in its gutters
+   has moved to panel A, which already carried half of it.
+
+   The instructional silkscreen is gone too. The grab handles ride the outer arc
+   of each wedge with a stalk and grip ridges and they grow under the pointer —
+   at the new size they are ~11 screen px and read as knobs. A line of text on
+   the wall telling you to drag was the one piece of tutorial in the room, and
+   this design does not do tutorials.
+   ───────────────────────────────────────────────────────────────────────────*/
+function drawB(){
+  const rec = PN.B, p = rec.p, { w, h } = rec;
+  p.clear({ fill:'ground' });
+
+  /* Both lines live in the TOP band. There is no bottom band to put them in: the
+     plate's lowest 24 mm sits below the sightline over the desk shelf's top edge
+     (y 0.754 on this plane) and is invisible from the chair at any FOV. */
+  cap(p, VOX, h - 0.016, 'B · POINT-DEFENCE FIELD', 'lamp');
+  p.text(w - VOX, h - 0.016, 'REACH 0.40 · ARC 60°',
+         { size:0.0082, tone:'ink3', align:'right', upper:true, tracking:0.12 });
+
+  /* two hairline courses around where BV hangs, and four bezel screws. The play
+     area itself is a separate mesh 1 mm proud of this one — see the PN block. */
+  p.frame(VOX - 0.014, VOY - 0.014, PVW + 0.028, PVH + 0.028, { tone:'line2' });
+  p.frame(VOX - 0.004, VOY - 0.004, PVW + 0.008, PVH + 0.008, { tone:'line' });
+  for (const sx of [VOX - 0.009, VOX + PVW + 0.009])
+    for (const sy of [VOY - 0.009, VOY + PVH + 0.009])
+      p.rule(sx - 0.005, sy, sx + 0.005, sy, { tone:'line2' });
+
+  p.commit();
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   PANEL BV — THE CENTRE SCREEN ITSELF. 9:16 portrait, and the only surface in
+   the room that redraws on a clock rather than on a change.
+
+   The whole canvas IS the viewport, drawn under one transform so every game call
+   is in viewport metres with y DOWN. That transform is the only place the two
+   coordinate conventions meet.
+   ───────────────────────────────────────────────────────────────────────────*/
+function drawBV(){
+  const p = PN.BV.p, ppm = p.ppm, c = p.ctx;
+
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  /* K folds the physical size of the screen into the transform, so every game
+     call below stays in DESIGN UNITS and the tuning block never learns that the
+     panel got bigger. */
+  c.scale(ppm * K, ppm * K);               // 1 unit = 1 design unit, y DOWN
+  c.lineJoin = 'round';
+
+  c.fillStyle = T.void; c.fillRect(0, 0, VW, VH);
+
+  /* stars */
+  c.fillStyle = T.ink3; c.globalAlpha = 0.30;
+  for (const s of G.stars){
+    c.beginPath(); c.arc(s.x, s.y, s.r*s.z, 0, 6.2832); c.fill();
+  }
+  c.globalAlpha = 1;
+
+  /* wedges — PLAIN alpha, so overlap compounds and reads brighter. That is the
+     one thing this screen has to communicate before anything else. */
+  const WEDGE = '85,201,159';              // ROOM.phos as rgb
+  for (const pd of G.pds){
+    const a0 = pd.a - HW - Math.PI/2, a1 = pd.a + HW - Math.PI/2;
+    c.fillStyle = 'rgba(' + WEDGE + ',0.115)';
+    c.beginPath(); c.moveTo(SHIP.x, SHIP.y);
+    c.arc(SHIP.x, SHIP.y, R, a0, a1); c.closePath(); c.fill();
+  }
+  c.lineWidth = 0.0016; c.strokeStyle = 'rgba(' + WEDGE + ',0.45)';
+  for (const pd of G.pds){
+    const a0 = pd.a - HW - Math.PI/2, a1 = pd.a + HW - Math.PI/2;
+    c.beginPath(); c.arc(SHIP.x, SHIP.y, R, a0, a1); c.stroke();
+    c.beginPath(); c.moveTo(SHIP.x, SHIP.y);
+    c.lineTo(SHIP.x + Math.sin(pd.a - HW)*R, SHIP.y - Math.cos(pd.a - HW)*R); c.stroke();
+    c.beginPath(); c.moveTo(SHIP.x, SHIP.y);
+    c.lineTo(SHIP.x + Math.sin(pd.a + HW)*R, SHIP.y - Math.cos(pd.a + HW)*R); c.stroke();
+  }
+
+  /* the barrels — a short spoke down each wedge's centre line, lit while firing */
+  c.lineCap = 'round';
+  G.pds.forEach((pd, i) => {
+    const sx = Math.sin(pd.a), sy = -Math.cos(pd.a);
+    c.strokeStyle = pd.flash > 0 ? 'rgb(' + WEDGE + ')' : T.ink2;
+    c.lineWidth = 0.0075;
+    c.beginPath();
+    c.moveTo(SHIP.x + sx*0.020, SHIP.y + sy*0.020);
+    c.lineTo(SHIP.x + sx*0.050, SHIP.y + sy*0.050);
+    c.stroke();
+  });
+
+  /* THE PRIORITY POINT — a caret on the arc face at pd.a + pd.pri, showing where
+     inside the arc this PD is concentrating. It is a READOUT, not a handle:
+     there is nothing to grab on this screen any more. Both knobs live on the
+     panel-C console, which is the whole point of this pass. */
+  for (const pd of G.pds){
+    const aim = pd.a + pd.pri, sa = Math.sin(aim), ca = Math.cos(aim);
+    const r0 = R - 0.030, r1 = R - 0.004;
+    c.strokeStyle = 'rgba(' + WEDGE + ',0.85)'; c.lineWidth = 0.0030;
+    c.beginPath();
+    c.moveTo(SHIP.x + sa*r0, SHIP.y - ca*r0);
+    c.lineTo(SHIP.x + sa*r1, SHIP.y - ca*r1);
+    c.stroke();
+    /* a small open chevron at the tip, so it reads as a pointer not a spoke */
+    const w2 = 0.014;
+    c.lineWidth = 0.0024;
+    c.beginPath();
+    c.moveTo(SHIP.x + Math.sin(aim - w2)*r0, SHIP.y - Math.cos(aim - w2)*r0);
+    c.lineTo(SHIP.x + sa*r1, SHIP.y - ca*r1);
+    c.lineTo(SHIP.x + Math.sin(aim + w2)*r0, SHIP.y - Math.cos(aim + w2)*r0);
+    c.stroke();
+  }
+  c.lineCap = 'butt';
+
+  /* the pod — static, pointing up, in the bottom third */
+  c.fillStyle = T.ink;
+  c.beginPath();
+  c.moveTo(SHIP.x, SHIP.y - 0.019);
+  c.lineTo(SHIP.x + 0.014, SHIP.y + 0.014);
+  c.lineTo(SHIP.x - 0.014, SHIP.y + 0.014);
+  c.closePath(); c.fill();
+
+  /* rocks */
+  for (const rk of G.rocks){
+    const f = Math.max(0, rk.hp / rk.max), dmg = 1 - f;
+    if (rk.lit > 0.05){
+      c.strokeStyle = 'rgba(' + WEDGE + ',' + (0.40*rk.lit).toFixed(2) + ')';
+      c.lineWidth = 0.0016;
+      c.beginPath(); c.arc(rk.x, rk.y, rk.r*1.30, 0, 6.2832); c.stroke();
+    }
+    c.save(); c.translate(rk.x, rk.y); c.rotate(rk.rot);
+    c.beginPath();
+    for (let k=0;k<rk.pts.length;k++){
+      const ang = k/rk.pts.length*6.2832;
+      const chew = clamp01((dmg - rk.bite[k]) * 2.6);
+      const rr = rk.r * rk.pts[k] * (1 - 0.55*chew);
+      if (k === 0) c.moveTo(Math.cos(ang)*rr, Math.sin(ang)*rr);
+      else         c.lineTo(Math.cos(ang)*rr, Math.sin(ang)*rr);
+    }
+    c.closePath();
+    c.fillStyle = rk.k ? '#b3bfba' : '#77837e';
+    c.globalAlpha = 0.78 + 0.22*f;
+    c.fill(); c.globalAlpha = 1;
+    c.clip();
+    if (dmg > 0.10){
+      c.strokeStyle = 'rgba(0,0,0,0.55)';
+      c.lineWidth = Math.max(0.0014, rk.r*0.10);
+      for (let q=0;q<3;q++){
+        const ca = rk.bite[q]*6.2832 + q*2.1, ln = rk.r*0.90*Math.min(1, dmg*1.4);
+        c.beginPath();
+        c.moveTo(Math.cos(ca)*rk.r*0.10, Math.sin(ca)*rk.r*0.10);
+        c.lineTo(Math.cos(ca + 0.42)*ln, Math.sin(ca + 0.42)*ln);
+        c.stroke();
+      }
+    }
+    c.restore();
+  }
+
+  /* the shots themselves — one thin bright stroke per discharge, ~0.10 s */
+  c.lineCap = 'round';
+  for (const s of G.shots){
+    const al = 1 - s.t/0.10;
+    c.strokeStyle = 'rgba(' + WEDGE + ',' + (0.85*al).toFixed(2) + ')';
+    c.lineWidth = 0.0026;
+    c.beginPath(); c.moveTo(SHIP.x, SHIP.y - 0.006); c.lineTo(s.x, s.y); c.stroke();
+  }
+  c.lineCap = 'butt';
+
+  /* particles */
+  c.fillStyle = T.ink3;
+  for (const pt of G.parts){
+    c.globalAlpha = (1 - pt.t/pt.life) * 0.8;
+    c.beginPath(); c.arc(pt.x, pt.y, pt.r, 0, 6.2832); c.fill();
+  }
+  c.globalAlpha = 1;
+
+  /* floating money */
+  /* type is authored in px, so it is drawn with the transform unwound and the
+     coordinates pushed through by hand — a 0.020 du cap either way. */
+  const DPU = ppm * K;                      // device px per design unit
+  c.font = '600 ' + (0.020*DPU).toFixed(1) + 'px ' +
+           "'Inter','Segoe UI',system-ui,-apple-system,sans-serif";
+  c.textAlign = 'center';
+  c.fillStyle = T.phos;
+  c.save(); c.scale(1/DPU, 1/DPU);
+  for (const f of G.floats){
+    c.globalAlpha = clamp01((1.4 - f.t)/0.8);
+    c.fillText(f.txt, f.x*DPU, f.y*DPU);
+  }
+  c.restore();
+  c.globalAlpha = 1; c.textAlign = 'left';
+
+  c.restore();
+  p.commit();
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   PANEL C — THE CONSOLE. Two blocks, one per PD, and every control in the build
+   lives here now: a large ARC knob, a small PRIORITY knob, and a clip exchange.
+   The screen next door shows what is happening; this is where you do things.
+
+   KNOB GEOMETRY is shared with the hit regions below through KNOB[] — the
+   region is authored in the same panel metres as the drawing call, which is the
+   whole reason the raycast layer converts UV to metres rather than to pixels.
+   ───────────────────────────────────────────────────────────────────────────*/
+const BLOCK_Y = (i) => 0.455 - i*0.345;      // bottom of PD i's block, panel metres
+const KNOB = [];
+for (let i=0;i<2;i++){
+  const y0 = BLOCK_Y(i);
+  KNOB.push({ pd:i, kind:'arc', cx:0.135, cy:y0 + 0.132, r:0.056 });
+  KNOB.push({ pd:i, kind:'pri', cx:0.265, cy:y0 + 0.132, r:0.033 });
+}
+const EXCH = (i) => ({ x:0.330, y:BLOCK_Y(i) + 0.036, w:0.205, h:0.052 });
+
+/** a knob: round body, tick ring, and an index mark that IS the reading */
+function drawKnob(p, k, frac, hot, held){
+  const { cx, cy, r } = k;
+  p.frame(cx - r, cy - r, r*2, r*2, { tone:'ground', fill:'ground', radius:r });
+  p._circle(cx, cy, r, { stroke: p._t(hot || held ? 'lamp' : 'line2'),
+                         lw: held ? 0.0026 : 0.0016,
+                         fill: p._t('ground'), fillAlpha: 1 });
+  p._circle(cx, cy, r*0.62, { stroke: p._t('line'), lw:0.0010 });
+  /* travel ticks around the live range — 240° of sweep, gap at the bottom */
+  const A0 = Math.PI*1.20, A1 = -Math.PI*0.20;
+  for (let q=0;q<=8;q++){
+    const a = A0 + (A1-A0)*(q/8), rr0 = r*1.02, rr1 = r*1.16;
+    p.rule(cx + Math.cos(a)*rr0, cy + Math.sin(a)*rr0,
+           cx + Math.cos(a)*rr1, cy + Math.sin(a)*rr1,
+           { tone: q===0 || q===8 ? 'ink3' : 'line2', width:0.0012 });
+  }
+  const a = A0 + (A1-A0)*clamp01(frac);
+  p.rule(cx + Math.cos(a)*r*0.18, cy + Math.sin(a)*r*0.18,
+         cx + Math.cos(a)*r*0.92, cy + Math.sin(a)*r*0.92,
+         { tone: hot || held ? 'lamp' : 'ink', width: held ? 0.0034 : 0.0026 });
+  p._circle(cx, cy, r*0.14, { stroke:p._t('ink3'), lw:0.0012,
+                              fill:p._t(hot||held ? 'lamp':'ink3'), fillAlpha:1 });
+}
+
+function drawC(){
+  const p = PN.C.p, { w, h } = PN.C;
+  p.clear({ fill:'ground' });
+  cap(p, 0.03, h - 0.030, 'C · PD BATTERY', 'lamp');
+  const free = handsFree();
+
+  G.pds.forEach((pd, i) => {
+    const y0 = BLOCK_Y(i);
+    const reloading = G.act && G.act.kind === 'clip' && G.act.k === i;
+    const dry = pd.rounds <= 0;
+    /* no frame `label` — the name is drawn below, and the kit's label would put a
+       second smaller copy of it in the corner. */
+    p.frame(0.030, y0, w - 0.060, 0.320, { tone: reloading ? 'lamp' : 'line2' });
+
+    /* LEFT COLUMN: name, angle, then the two knobs under them. The angle used to
+       share a row with the cycle pips and the two collided. */
+    p.text(0.052, y0 + 0.282, pd.name,
+           { size:0.0160, tone: pd.flash > 0 ? 'phos' : 'ink', weight:600 });
+    p.text(0.052, y0 + 0.238, signedDeg(pd.a),
+           { size:0.0160, tone:'phos', weight:600 });
+
+    /* the two knobs */
+    const kArc = KNOB[i*2], kPri = KNOB[i*2 + 1];
+    drawKnob(p, kArc, spreadOf(i),
+             free && hoverIs('C', 'ARC' + i), draggingIs('C', 'ARC' + i));
+    drawKnob(p, kPri, (priOf(i) + 1) / 2,
+             free && hoverIs('C', 'PRI' + i), draggingIs('C', 'PRI' + i));
+    cap(p, kArc.cx, y0 + 0.040, 'ARC', 'ink3', 'center');
+    cap(p, kPri.cx, y0 + 0.040, 'PRIORITY', 'ink3', 'center');
+    p.text(kPri.cx, y0 + 0.012, signedDeg(pd.pri),
+           { size:0.0098, tone:'ink3', align:'center' });
+
+    /* RIGHT COLUMN: cycle, clip, exchange — stacked clear of the left column */
+    cap(p, 0.330, y0 + 0.282, 'CYCLE', 'ink3');
+    const lit = dry ? 0 : Math.round((1 - pd.cool / CYCLE) * 8);
+    for (let q=0;q<8;q++)
+      p.bar(0.330 + q*0.0262, y0 + 0.236, 0.0195, 0.0180, q < lit ? 1 : 0,
+            { tone: q < lit ? 'phos' : 'line', track:'line', outline:null });
+
+    cap(p, 0.330, y0 + 0.196, 'CLIP', 'ink3');
+    p.bar(0.330, y0 + 0.150, 0.205, 0.0220, pd.rounds / CLIP,
+          { tone: dry ? 'warn' : (pd.rounds < CLIP*0.25 ? 'lamp' : 'phos'),
+            track:'line', outline:'line2' });
+    p.text(0.330, y0 + 0.116, (dry ? 'EMPTY' : pd.rounds + '/' + CLIP) +
+           '  ·  SPARE ' + pd.spares,
+           { size:0.0092, tone: dry ? 'warn' : 'ink2', upper:true, tracking:0.10 });
+
+    /* the exchange control — a real latch, and the only way ammunition moves */
+    const e = EXCH(i);
+    const canExch = free && pd.spares > 0 && pd.rounds < CLIP;
+    const hotE = hoverIs('C', 'EXCH' + i) && canExch;
+    p.frame(e.x, e.y, e.w, e.h,
+            { tone: reloading ? 'lamp' : (hotE ? 'lamp' : (canExch ? 'line2' : 'line')),
+              fill: hotE ? 'surface' : null });
+    if (reloading){
+      p.bar(e.x + 0.006, e.y + 0.006, e.w - 0.012, e.h - 0.012,
+            1 - G.act.t / G.act.total, { tone:'lamp', track:'line', outline:null });
+      p.text(e.x + e.w/2, e.y + 0.018, 'EXCHANGING ' + G.act.t.toFixed(1) + ' S',
+             { size:0.0098, tone:'ink', align:'center', upper:true, tracking:0.10 });
+    } else {
+      p.text(e.x + e.w/2, e.y + 0.018,
+             pd.spares > 0 ? 'EXCHANGE CLIP' : 'NO SPARES',
+             { size:0.0098, tone: pd.spares > 0 ? (canExch ? 'lamp' : 'ink3') : 'warn',
+               align:'center', upper:true, tracking:0.10 });
+    }
+  });
+
+  cap(p, 0.030, 0.062, 'ARC SETS WHERE IT CAN SHOOT', 'ink3');
+  cap(p, 0.030, 0.030, 'PRIORITY SETS WHERE INSIDE THAT IT LOOKS FIRST', 'ink3');
+  p.commit();
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   PANEL D — the desk band. The log line, and nothing that needs reading fast.
+   ───────────────────────────────────────────────────────────────────────────*/
+function drawD(){
+  const p = PN.D.p, { w, h } = PN.D;
+  p.clear({ fill:'ground' });
+  cap(p, 0.03, h - 0.028, 'D · LOG', 'lamp');
+  p.rule(0.03, h - 0.048, w - 0.03, h - 0.048, { tone:'line' });
+
+  /* The desk band carried a second copy of credits / cleared / diverted /
+     passed / hull. Panel A is their one home now; D keeps only what A does not
+     say — the clock, and the yard's standing rates. */
+  const mm = Math.floor(G.t/60), ss = Math.floor(G.t%60);
+  const cells = [
+    ['ELAPSED',   `${mm}:${String(ss).padStart(2,'0')}`, 'ink'],
+    ['PLATE',     PLATE_PRICE + ' CR', 'ink2'],
+    ['CLIP',      CLIP + ' RD · ' + EXCHANGE_S.toFixed(1) + ' S', 'ink2'],
+    ['PATCH',     PATCH_S.toFixed(1) + ' S', 'ink2'],
+  ];
+  cells.forEach(([k, v, tone], i) => {
+    const x = 0.06 + i*0.330;
+    if (caps) p.text(x, 0.185, k, { size:0.0080, tone:'ink3', upper:true, tracking:0.16 });
+    p.text(x, 0.075, v, { size:0.0180, tone, weight:600 });
+  });
+  p.text(w - 0.06, 0.075, 'BIG ROCKS CANNOT BE BROKEN — ONLY SHOVED',
+         { size:0.0090, tone:'ink3', align:'right', upper:true, tracking:0.14 });
+  p.commit();
+}
+
+/* ── the wall panels: the wall's own drafting surface ─────────────────────── */
+function drawPORT(){
+  const p = PN.PORT.p, { h } = PN.PORT;
+  p.clear({ fill:'ground' });
+  cap(p, 0.03, h - 0.030, 'E · THE RACK', 'lamp');
+  p.frame(0.050, 0.660, 0.900, 0.340, { label: caps ? 'STORES · 6 SLOTS' : null, tone:'line2' });
+  p.frame(1.020, 0.600, 0.840, 0.400, { label: caps ? 'STANDING ORDERS' : null,
+    tone:'line2', dashed:true });
+  p.rows(1.045, 0.930, 0.800,
+    ['NOTHING ON THIS WALL IS A MECHANIC',
+     'IN THIS BUILD. THE RACK IS FURNITURE',
+     'AND THE LOCKER IS SHUT.',
+     '',
+     'THE GAME IS ON THE CENTRE SCREEN.'],
+    { lineH:0.052, size:0.0125, tone:'ink3', fade:false });
+  cap(p, 0.050, 0.615, 'scuffed latch on the slot you use most', 'ink3');
+  p.chalk(0.055, 0.245, 0.170, 0.248, { tone:'ink2' });
+  cap(p, 0.050, 0.225, 'TOOL ROLL — the last one taken leaves a bare shelf', 'ink3');
+  cap(p, 0.640, 0.225, 'PATCH MATS · 4', 'ink3');
+  cap(p, 1.240, 0.520, 'SPARES LOCKER', 'ink3');
+  p.commit();
+}
+function drawSTBD(){
+  const p = PN.STBD.p, { h } = PN.STBD;
+  p.clear({ fill:'ground' });
+  cap(p, 0.03, h - 0.030, 'THE PLANT', 'phos');
+  p.frame(0.050, 0.620, 0.700, 0.400, { label: caps ? 'COOLING MANIFOLD · 16 TAPS' : null, tone:'line2' });
+  const st = [];
+  for (let i=0;i<16;i++) st.push({ tone: i < 4 ? 'phos' : 'ink3', filled: i < 4 });
+  p.tiles(0.090, 0.655, 0.620, 0.300, 4, 4, st, { tone:'line2', notch:false });
+  cap(p, 0.050, 0.595, '4 of 16 open · nothing in this build draws on them', 'ink3');
+  p.frame(0.820, 0.620, 0.460, 0.400, { label: caps ? 'BUS · FUSE STRIPS' : null, tone:'line2' });
+  p.segments(0.850, 0.790, 0.400, 0.085, '26A', { cells:4, tone:'ink' });
+  for (let i=0;i<5;i++) p.rule(0.870 + i*0.078, 0.660, 0.870 + i*0.078, 0.760, { tone:'line2', width:0.004 });
+  p.frame(1.350, 0.620, 0.500, 0.400, { label: caps ? 'KETTLE · MUG · HOOK' : null, tone:'line2', dashed:true });
+  p.text(1.375, 0.870, 'off', { size:0.0125, tone:'ink2', maxW:0.450 });
+  cap(p, 0.470, 0.330, 'PUMP', 'ink3');
+  cap(p, 0.810, 0.330, 'SCRUBBER', 'ink3');
+  cap(p, 1.350, 0.470, 'kettle', 'ink3');
+  cap(p, 1.620, 0.470, 'mug', 'ink3');
+  p.commit();
+}
+function drawAFT(){
+  const p = PN.AFT.p;
+  p.clear({ fill:'ground' });
+  p.frame(0.380, 0.060, 0.740, 0.940, { tone:'line2' });
+  cap(p, 0.380, 1.020, 'HATCH — OPENS ONTO THE SAME ROOM', 'ink3');
+  p.placeholder(0.420, 0.100, 0.660, 0.820, { tone:'line2' });
+  p.dial(1.050, 0.520, 0.045, 0.3, { tone:'line2', ticks:0, needleTone:'ink3' });
+  p.frame(0.040, 0.700, 0.290, 0.230, { tone:'line2', dashed:true });
+  cap(p, 0.040, 0.950, 'TAPED PHOTOGRAPH', 'ink3');
+  p.greek(0.065, 0.890, 0.240, { lines:3, lineH:0.055, tone:'line2' });
+  p.frame(1.180, 0.560, 0.280, 0.130, { tone:'line2' });
+  cap(p, 1.180, 0.710, 'LOG BOOK', 'ink3');
+  p.commit();
+}
+function drawOVHD(){
+  const p = PN.OVHD.p, { w, h } = PN.OVHD;
+  p.clear({ fill:'ground' });
+  p.frame(0.030, 0.030, w - 0.060, h - 0.060, { tone:'line2', dashed:true });
+  p.text(w/2, h/2 + 0.020, 'CABIN LAMP  ' + Math.round(lampLvl*100) + '%',
+    { size:0.0135, tone:'lamp', align:'center', upper:true, tracking:0.12 });
+  p.text(w/2, h/2 - 0.045, 'the coziness dial',
+    { size:0.0105, tone:'ink3', align:'center' });
+  p.commit();
+}
+
+const DRAW = { A:drawA, B:drawB, BV:drawBV, C:drawC, D:drawD, PORT:drawPORT,
+               STBD:drawSTBD, AFT:drawAFT, OVHD:drawOVHD };
+
+/* ════════════════════════════════════════════════════════════════════════════
+   9.  PER-FRAME: the solid world reacts; the panels redraw on demand
+   ═══════════════════════════════════════════════════════════════════════════ */
+const ovClock = document.getElementById('ovClock');
+const stats = { bFrames:0, bRate:0, fps:0, frames:0, since:performance.now() };
+
+function paintWorld(){
+  /* the per-PD repeater lamps on the armrest */
+  for (const pl of pdLamps) pl.collar.material.opacity = pl.flash > 0 ? 1.0 : 0.20;
+
+  cozyKnob.rotation.y = -0.9 + lampLvl * 1.8;
+  cozyPointer.position.x = -0.92 + Math.sin(-0.9 + lampLvl * 1.8) * 0.024;
+  cozyPointer.position.z = (-L + 0.30) - Math.cos(-0.9 + lampLvl * 1.8) * 0.024;
+  cabinLamp.intensity = 0.14 + lampLvl * 1.95;
+
+  /* a hull strike is felt before it is read — the chair, not an instrument */
+  const j = G.jolt;
+  cam.position.set(EYE.x + Math.sin(G.t*112)*j, EYE.y + Math.sin(G.t*97)*j, EYE.z);
+  aimCamera();
+
+  const mm = Math.floor(G.t/60), ss = Math.floor(G.t%60);
+  const clk = `${mm}:${String(ss).padStart(2,'0')}`;
+  ovClock.querySelector('.cl').textContent =
+    `${clk} · ${G.rocks.length} rocks · B ${stats.bRate} Hz · ${stats.fps} fps`;
+  document.getElementById('vT').textContent = clk;
+}
+
+function flushPanels(force = false){
+  for (const rec of panels){
+    if (force || dirty.has(rec.id)){ DRAW[rec.id](); dirty.delete(rec.id); }
+  }
+}
+
+/* ── DIRTY ROUTING ────────────────────────────────────────────────────────────
+   BV animates continuously, so it is the one canvas that cannot be driven by a
+   change signature — it is marked on a fixed 30 Hz clock instead, which is the
+   redraw rate the whole build is budgeted against (360 x 640 x 4 B = 0.92 MB per
+   texImage2D, so ~27.6 MB/s). Everything else, INCLUDING B's plate, keeps the
+   MVE build's signature scheme: a panel redraws when — and only when — its own
+   rendering would differ, quantised to the precision it is drawn at.
+   ───────────────────────────────────────────────────────────────────────────*/
+const B_HZ = 30;
+let bAccum = 0;
+const SIG = {
+  A: () => [G.platesLost, G.patches, Math.round(intensity()*200), G.money,
+            G.cleared, G.diverted, G.passed, caps ? 1 : 0,
+            G.act ? G.act.kind + G.act.t.toFixed(1) : '-',
+            hoverIs('A','PATCH') ? 1 : 0].join('|'),
+  /* the plate has no live content left at all — this is a constant, and B
+     uploads exactly once per caps toggle. */
+  B: () => (caps ? 1 : 0) + '',
+  C: () => [G.pds.map(p => Math.round(p.a*180/Math.PI)).join(','),
+            G.pds.map(p => Math.round(p.pri*180/Math.PI)).join(','),
+            G.pds.map(p => Math.round((1 - p.cool/CYCLE)*8)).join(','),
+            G.pds.map(p => p.flash > 0 ? 1 : 0).join(','),
+            G.pds.map(p => p.rounds + '/' + p.spares).join(','),
+            G.act ? G.act.kind + G.act.k + G.act.t.toFixed(1) : '-',
+            ui.hoverKey || '-', ui.gesture ? ui.gesture.reg.id : '-',
+            caps ? 1 : 0].join('|'),
+  D: () => [Math.floor(G.t), caps ? 1 : 0].join('|'),
+  OVHD: () => [Math.round(lampLvl*100)].join('|'),
+};
+const lastSig = {};
+function markChanged(dt){
+  bAccum += dt;
+  /* subtract, don't zero: zeroing throws away the remainder, and at 60 fps that
+     is the difference between a true 30 Hz and a 24 Hz stutter (measured). */
+  if (bAccum >= 1/B_HZ){ bAccum -= 1/B_HZ; if (bAccum > 1/B_HZ) bAccum = 0; markDirty('BV'); }
+  for (const k in SIG){
+    const s = SIG[k]();
+    if (s !== lastSig[k]){ lastSig[k] = s; markDirty(k); }
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   10.  THE INTERACTION LAYER  —  kept whole from the MVE build
+
+   A THREE.Raycaster against the panel meshes and a small registry of fixture
+   meshes. A panel hit converts intersection.uv → (uv.x·w, uv.y·h) — PANEL METRES,
+   y-up, origin bottom-left, already the GUI kit's own coordinate contract — so
+   hit regions are authored in the same numbers as the drawing calls, with NO
+   FLIP. Every target is raycast together and the NEAREST WINS, so a fixture
+   standing in front of a wall panel occludes that panel's regions.
+   ═══════════════════════════════════════════════════════════════════════════ */
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+function setRay(e){
+  const r = stage.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1,
+          -((e.clientY - r.top) / r.height) * 2 + 1);
+  raycaster.setFromCamera(ndc, cam);
+}
+/** where on a given panel the pointer is, in PANEL METRES. null if it is off it. */
+function panelPoint(e, id){
+  setRay(e);
+  const rec = PN[id];
+  const hits = raycaster.intersectObject(rec.mesh, false);
+  if (!hits.length || !hits[0].uv) return null;
+  return { x: hits[0].uv.x * rec.w, y: hits[0].uv.y * rec.h };
+}
+const REGIONS = new Map();
+const HITMESH = [];
+
+/* ── THE CONSOLE ──────────────────────────────────────────────────────────────
+   Panel BV has NO region at all any more: the screen is a readout. Every verb
+   is on panel C, plus the patch latch on panel A.
+
+   CTL.11 — A KNOB FOLLOWS THE HAND. Both knobs drag in SCREEN PIXELS, not panel
+   metres, because panel C is canted 15° and read at ~40° obliquity: a
+   metre-space drag there has a gain that changes with where you are looking,
+   and a knob is a thing you turn by feel. The gesture is absolute from the value
+   it started on (valueAt), so it never accumulates drift. Vertical drag only —
+   pulling up opens the arc outward, which matches the index mark's sweep.
+
+   A region whose live() is false resolves to NULL, not to a disabled object: no
+   cursor, no hover mark, nothing to probe. While a manual action runs, that is
+   every control on the console — one pair of hands. */
+const HFREE = () => handsFree();
+const ARC_PX = 150, PRI_PX = 130;               // px of drag for full knob travel
+const cRegions = [];
+G.pds.forEach((pd, i) => {
+  const kA = KNOB[i*2], kP = KNOB[i*2 + 1], e = EXCH(i);
+  cRegions.push({
+    id:'ARC' + i, x0:kA.cx - kA.r, y0:kA.cy - kA.r, x1:kA.cx + kA.r, y1:kA.cy + kA.r,
+    cursor:'ns-resize', live:HFREE,
+    onDrag:(ev, g) => { setSpread(i, g.v0 + (g.y0 - ev.clientY) / ARC_PX);
+                        markDirty('C'); } });
+  cRegions.push({
+    id:'PRI' + i, x0:kP.cx - kP.r, y0:kP.cy - kP.r, x1:kP.cx + kP.r, y1:kP.cy + kP.r,
+    cursor:'ns-resize', live:HFREE,
+    onDrag:(ev, g) => { setPri(i, g.v0 + (g.y0 - ev.clientY) * 2 / PRI_PX);
+                        markDirty('C'); } });
+  cRegions.push({
+    id:'EXCH' + i, x0:e.x, y0:e.y, x1:e.x + e.w, y1:e.y + e.h,
+    cursor:'pointer', live:() => HFREE() && G.pds[i].spares > 0 && G.pds[i].rounds < CLIP,
+    onClick:() => { startClip(i); } });
+});
+REGIONS.set('C', cRegions);
+
+REGIONS.set('A', [
+  /* authored in the same panel metres as drawA's `pb` rectangle */
+  { id:'PATCH', x0:0.075, y0:0.588, x1:0.310, y1:0.640, cursor:'pointer',
+    live:() => HFREE() && G.patches > 0 && G.platesLost > 0,
+    onClick:() => { startPatch(); } },
+]);
+
+/** the value a drag starts from, so the gesture is absolute rather than a sum */
+function valueAt(reg){
+  if (reg.id && reg.id.startsWith('ARC')) return spreadOf(+reg.id.slice(3));
+  if (reg.id && reg.id.startsWith('PRI')) return priOf(+reg.id.slice(3));
+  return 0;
+}
+
+/** raycast everything, nearest wins, return a LIVE region or null */
+function resolveHit(e){
+  setRay(e);
+  const targets = panels.map(r => r.mesh);
+  for (const h of HITMESH) for (const m of h.meshes) targets.push(m);
+  const hits = raycaster.intersectObjects(targets, false);
+  if (!hits.length) return null;
+  const obj = hits[0].object;
+  for (const h of HITMESH){
+    if (!h.meshes.includes(obj)) continue;
+    if (h.live && !h.live()) return null;
+    return { ...h, panel:null, pip:null };
+  }
+  const rec = panels.find(r => r.mesh === obj);
+  if (!rec || !hits[0].uv) return null;
+  const px = hits[0].uv.x * rec.w, py = hits[0].uv.y * rec.h;   // PANEL METRES, no flip
+  const list = REGIONS.get(rec.id);
+  if (!list) return null;
+  for (const rg of list){
+    if (px < rg.x0 || px > rg.x1 || py < rg.y0 || py > rg.y1) continue;
+    if (rg.live && !rg.live()) return null;
+    return { ...rg, panel:rec.id, px, py, pip:null };
+  }
+  return null;
+}
+
+/* ── the pointer state machine ────────────────────────────────────────────── */
+let look = false, lx = 0, ly = 0, lastHover = 0;
+stage.addEventListener('pointerdown', e => {
+  const reg = resolveHit(e);
+  if (reg && (reg.onPress || reg.onDrag || reg.onClick)){
+    if (reg.onPress) reg.onPress(reg);
+    ui.gesture = { reg, x0:e.clientX, y0:e.clientY, v0:valueAt(reg), moved:0 };
+    stage.setPointerCapture(e.pointerId);
+    stage.style.cursor = reg.cursor || 'grabbing';
+    if (reg.panel) markDirty(reg.panel);
+    return;
+  }
+  look = true; lx = e.clientX; ly = e.clientY;
+  stage.classList.add('drag'); stage.setPointerCapture(e.pointerId);
+});
+stage.addEventListener('pointermove', e => {
+  const g = ui.gesture;
+  if (g){
+    g.moved = Math.max(g.moved, Math.hypot(e.clientX - g.x0, e.clientY - g.y0));
+    if (g.reg.onDrag) g.reg.onDrag(e, g);
+    return;
+  }
+  if (look){
+    yaw   += (e.clientX - lx) * 0.0042;      // drag right turns the view right
+    pitch -= (e.clientY - ly) * 0.0042;
+    pitch = Math.max(-1.15, Math.min(1.15, pitch));
+    lx = e.clientX; ly = e.clientY; aimCamera();
+    return;
+  }
+  /* hover, throttled to 30 Hz */
+  const now = performance.now();
+  if (now - lastHover < 33) return;
+  lastHover = now;
+  const h = resolveHit(e);
+  const key = h ? h.id + ':' + h.pip : null;
+  if (key === ui.hoverKey) return;
+  const before = ui.hover;
+  ui.hover = h; ui.hoverKey = key;
+  if (before && before.panel) markDirty(before.panel);
+  if (h && h.panel) markDirty(h.panel);
+  /* the cursor says only *a target exists*, never *which* */
+  stage.style.cursor = h ? h.cursor : '';
+});
+const endPointer = () => {
+  const g = ui.gesture;
+  if (g){
+    /* a click is a press that did not travel — 4 px, the MVE build's threshold.
+       A knob does NOT teleport on a click: an accidental press must never move
+       the solution, so ARC/PRI carry no onClick at all. */
+    if (g.moved < 4 && g.reg.onClick) g.reg.onClick(g);
+    if (g.reg.onRelease) g.reg.onRelease(g);
+    if (g.reg.panel) markDirty(g.reg.panel);
+    ui.gesture = null;
+    stage.style.cursor = '';
+  }
+  look = false; stage.classList.remove('drag');
+};
+stage.addEventListener('pointerup', endPointer);
+stage.addEventListener('pointercancel', endPointer);
+stage.addEventListener('wheel', e => {
+  e.preventDefault();
+  fov = clamp(fov + Math.sign(e.deltaY)*3, 40, 100); aimCamera();
+}, { passive:false });
+
+/* ════════════════════════════════════════════════════════════════════════════
+   11.  THE DEV DOCK  —  prototype chrome, deliberately not in-world
+   ═══════════════════════════════════════════════════════════════════════════ */
+let playing = true;
+const bPlay = document.getElementById('bPlay');
+bPlay.onclick = () => { playing = !playing; bPlay.setAttribute('aria-pressed', String(playing));
+  bPlay.textContent = playing ? 'Play' : 'Paused'; };
+document.getElementById('bRe').onclick = () => { resetGame(); flushPanels(true); };
+
+const LOOKS = [
+  { id:'CONSOLE', yaw: 0,          pitch: 0.02 },
+  { id:'SCREEN',  yaw: 0.045,      pitch: 0.14 },
+  { id:'RACK',    yaw:-Math.PI/2,  pitch:-0.02 },
+  { id:'PLANT',   yaw: Math.PI/2,  pitch:-0.02 },
+  { id:'HATCH',   yaw: Math.PI,    pitch:-0.06 },
+];
+const segLook = document.getElementById('segLook');
+LOOKS.forEach(k => {
+  const b = document.createElement('button');
+  b.textContent = k.id;
+  b.onclick = () => { yaw = k.yaw; pitch = k.pitch; aimCamera();
+    segLook.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); };
+  segLook.appendChild(b);
+});
+segLook.firstChild.setAttribute('aria-pressed','true');
+
+const tog = (id, fn, init) => {
+  const b = document.getElementById(id); let on = init;
+  b.setAttribute('aria-pressed', String(on));
+  b.onclick = () => { on = !on; b.setAttribute('aria-pressed', String(on)); fn(on); };
+  fn(on);
+};
+tog('bCaps',  v => { caps = v; flushPanels(true); }, true);
+tog('bSolid', v => { room.visible = v; }, true);
+tog('bFit',   v => { fixtures.visible = v; }, true);
+tog('bGrid',  v => { grid.visible = v; }, false);
+
+const rLamp = document.getElementById('rLamp');
+rLamp.oninput = () => {
+  lampLvl = rLamp.value / 100;
+  document.getElementById('vLamp').textContent = rLamp.value + '%';
+  markDirty('OVHD');
+};
+
+/* ════════════════════════════════════════════════════════════════════════════
+   12.  LOOP
+   ═══════════════════════════════════════════════════════════════════════════ */
+resize(); aimCamera();
+seedField();
+flushPanels(true); paintWorld();
+
+/* a debug handle — module scope is otherwise unreachable from the console, and
+   this is a prototype whose whole job is being poked at:
+     __pd.G                      live game state
+     __pd.G.pds[0].a = 0         point PD-1 straight up
+     __pd.tune                   the tuning block, resolved
+     __pd.stats                  panel-B redraw rate and frame rate          */
+window.__pd = {
+  scene, cam, ROOM, room, fixtures, panels, PN, G, stats,
+  R, HW, CYCLE, VY, KIND, VW, VH, K, PVW, PVH, PLW, PLH, VOX, VOY,
+  SHIP, HULL_MAX, massOf, VMAX, pdLimits, OVERLAP, A_INNER, A_OUTER,
+  CLIP, EXCHANGE_S, SPARES, PATCH_S, PATCHES, PLATE_PRICE,
+  get DV0(){ return DV0; }, set DV0(v){ DV0 = v; },
+  get MASS_EXP(){ return MASS_EXP; }, set MASS_EXP(v){ MASS_EXP = v; },
+  get tune(){
+    const trav = R / VY, travSlow = R / (VY - VY_JIT), travFast = R / (VY + VY_JIT);
+    /* the grazing case: offset just enough to miss the pod, so it leaves the
+       wedge dx/tan(HW) short of the ship */
+    const dx = KIND[0].r + 0.017, grazeLeft = dx / Math.tan(HW);
+    const graze = (R - grazeLeft) / (VY + VY_JIT);
+    return {
+      reach_m: R, speed_mps: VY, traversal_s: +trav.toFixed(3),
+      traversal_range_s: [+travFast.toFixed(3), +travSlow.toFixed(3)],
+      grazing_traversal_s: +graze.toFixed(3),
+      cycle_s: CYCLE,
+      shots_min_one_pd: Math.floor(travFast / CYCLE),
+      shots_max_one_pd: 1 + Math.floor(travSlow / CYCLE),
+      shots_min_grazing: Math.floor(graze / CYCLE),
+      small_hp: KIND[0].hp, big_hp: KIND[1].hp,
+      /* the un-deflected ceiling — what a big rock takes if it just falls past */
+      big_hits_if_not_tracked: 2 * (1 + Math.floor(travSlow / CYCLE)),
+      /* the real ceiling once deflection keeps it in the wedge; measured with
+         __pd.deflect over 322 runs, and the reason big_hp is 30 */
+      big_hits_if_tracked_max: 24,
+      deflect_dv_small: DV0, deflect_dv_big: +(DV0 / massOf(KIND[1].r)).toFixed(4),
+      mass_ratio: +massOf(KIND[1].r).toFixed(2), mass_exp: MASS_EXP,
+      deadline_y_one_wedge: 0.22, deadline_y_two_wedges: 0.39,
+    };
+  },
+  /* ── the deflection bench ─────────────────────────────────────────────────
+     Drops one rock on a hull-hit course and holds a wedge (or both) on it from
+     `fromY` down, stepping the REAL stepGame. Returns what happened to it.
+     __pd.deflect({ kind:1, fromY:0.10, wedges:1 })                          */
+  deflect({ kind = 1, fromY = 0.10, wedges = 1, offset = 0.012, steps = 3000 } = {}){
+    const was = playing; playing = false;
+    const snap = { rocks:G.rocks.slice(), t:G.t, cl:G.cleared, pa:G.passed, dv:G.diverted,
+                   pl:G.platesLost, a0:G.pds[0].a, a1:G.pds[1].a,
+                   r0:G.pds[0].rounds, r1:G.pds[1].rounds };
+    G.rocks.length = 0; G.spawnT = 1e9; G.platesLost = 0;
+    /* ammunition is a separate question from deflection — take it off the table */
+    for (const pd of G.pds){ pd.pri = 0; pd.rounds = 1e9; }
+    const c0 = G.cleared, p0 = G.passed, d0 = G.diverted;
+    spawnRock(0);
+    const rk = G.rocks[0], KD = KIND[kind];
+    Object.assign(rk, { x: SHIP.x + offset, y: fromY, vx:0, vy:VY,
+                        r:KD.r, hp:KD.hp, max:KD.hp, k:kind, val:KD.val });
+    let hits = 0, prev = rk.hp, dt = 1/240, tt = 0, engaged = false;
+    let minVy = VY, maxDx = Math.abs(offset), bendAt = null;
+    for (let i=0;i<steps;i++){
+      if (G.rocks.length){
+        const r2 = G.rocks[0];
+        /* a competent player holds the wedge(s) on it — CLAMPED TO EACH PD's OWN
+           LIMITS, which is what makes "two wedges" available only where the two
+           arcs actually overlap. */
+        aimPD(0, r2.x, r2.y);
+        if (wedges > 1) aimPD(1, r2.x, r2.y);
+        else G.pds[1].a = pdLimits(1)[1];
+        if (!engaged && Math.hypot(r2.x-SHIP.x, r2.y-SHIP.y) <= R + r2.r){
+          engaged = true; bendAt = +r2.y.toFixed(3);
+        }
+      }
+      stepGame(dt); tt += dt; G.spawnT = 1e9;
+      if (!G.rocks.length) break;
+      const r3 = G.rocks[0];
+      if (r3.hp !== prev){ hits += prev - r3.hp; prev = r3.hp; }
+      minVy = Math.min(minVy, r3.vy);
+      maxDx = Math.max(maxDx, Math.abs(r3.x - SHIP.x));
+    }
+    const outcome = G.diverted > d0 ? 'DIVERTED' : G.cleared > c0 ? 'KILLED'
+                  : G.passed  > p0 ? 'PASSED'   : G.platesLost > 0 ? 'HULL HIT' : 'still in flight';
+    const out = { outcome, hits, hp_left: G.rocks.length ? G.rocks[0].hp : 0,
+                  seconds: +tt.toFixed(2), engaged_at_y: bendAt,
+                  min_vy: +minVy.toFixed(4), max_offset_du: +maxDx.toFixed(4),
+                  hull_half_width_du: +(KD.r + 0.016).toFixed(4) };
+    G.rocks = snap.rocks; G.t = snap.t; G.cleared = snap.cl; G.passed = snap.pa;
+    G.diverted = snap.dv; G.platesLost = snap.pl;
+    G.pds[0].a = snap.a0; G.pds[1].a = snap.a1;
+    G.pds[0].rounds = snap.r0; G.pds[1].rounds = snap.r1;
+    G.spawnT = 0.5; playing = was;
+    return out;
+  },
+  REGIONS, HITMESH, ui, resolveHit, panelPoint, valueAt, aimPD, KNOB, EXCH,
+  spreadOf, setSpread, priOf, setPri, SIDE,
+  startClip, startPatch, hullLeft, bill, handsFree,
+  stepGame, resetGame, markDirty, flushPanels, seedField, spawnRock,
+  get playing(){ return playing; }, set playing(v){ playing = !!v; },
+};
+
+let prev = performance.now();
+renderer.setAnimationLoop(() => {
+  const now = performance.now();
+  const dt = Math.min(0.1, (now - prev) / 1000); prev = now;
+  if (playing) stepGame(dt);
+  markChanged(dt);
+
+  const before = dirty.has('BV');
+  flushPanels();
+  if (before) stats.bFrames++;
+  stats.frames++;
+  if (now - stats.since > 1000){
+    stats.bRate = stats.bFrames; stats.fps = stats.frames;
+    stats.bFrames = 0; stats.frames = 0; stats.since = now;
+  }
+  paintWorld();
+  renderer.render(scene, cam);
+});
+</script>
+</body>
+</html>

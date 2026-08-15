@@ -34,6 +34,7 @@ and a retired number is never reused.
 | **`REF.n`** | `REF.1`–`REF.22` | the three drafts (§13 in v2/v3) | `#ref-1` … |
 | **`SND.n`** | `SND.1`–`SND.44` | `soundboard.html` | in-page |
 | **`BED.n`** | `BED.1`–`BED.11` | `soundboard.html` | in-page |
+| **`MVE.n`** | `MVE.1`–`MVE.41` | `MVE-SPEC.md` *(internal)* | in-page |
 
 Details that matter when citing:
 
@@ -54,6 +55,12 @@ Details that matter when citing:
   named; `SND.41`–`SND.44` are the four only Draft Three commits (drum rattle, seating a drum,
   footsteps, the gradual-misreport family). A sound's *states* and a layer's *phase levels* are
   not handles — they live in the page's own tables.
+- **`MVE.n` — the Minimal Viable Experience's scope claims and rulings.** Internal, in
+  `MVE-SPEC.md`. Append-only on the same terms as `SCC.n`: a claim keeps its number when its
+  content changes, and the spec's revision log says what moved. **`MVE.n` are not design claims
+  about the game** — they are claims about one buildable slice of it, and where they answer a
+  silence in Draft Three they are **inventions, marked as such**, not readings. A fourth draft
+  would want `MVE.19`, `MVE.28`, `MVE.32`, `MVE.39` and above all `MVE.41` (the sensing law).
 
 Cite these from other pages, plans, and reviews.
 
@@ -67,7 +74,10 @@ Cite these from other pages, plans, and reviews.
 | `gdd-v3.html` | **Draft Three — the standing version.** Rewrite under `FRM.18`–`FRM.30` + `FUN.19`–`FUN.33`; adds `SCC.22`–`SCC.26`, `REF.21`–`REF.22`. §11 dispositions round 2 **and** re-dispositions three round-1 rows. **Read this one if you read only one.** |
 | `critiques.html` | The archive — all four critique reports, verbatim and unedited, every finding anchored (`#frm-n` / `#fun-n`). Round 2's reports include audit tables of the prior round's dispositions (verified / partial / rejection sound / regressed). |
 | `soundboard.html` | The sound bench. A self-contained Web Audio synthesis engine for every sound the GDD names (`SND.n`), plus the layered ambient bed of a nominal transit (`BED.n`). Built against Draft Three. Carries its own offline self-test. |
+| `prototype/` | **Intentionally unpublished** (same `glob("*.html")` top-level rule as `critique-sources/`). `run-view.html` — a three.js view of the pod interior during a transit, first-person from the chair, with a scripted Class-2 lane driving the instruments. Solid surfaces, the two light sources §9 allows, and every instrument drawn as a **GUI wireframe** into a `CanvasTexture` mapped onto a panel, so all in-world text is **world-space** (it foreshortens on the canted wings and the desk shelf); the only screen-space text left is the dev clock, which the page marks as chrome. **All gameplay is spoofed; nothing is connected.** `gui-wireframe.js` is the Canvas2D drawing kit it renders through — coordinates in metres, origin bottom-left, y up; three.js-agnostic. `vendor/three.module.min.js` + `three.core.min.js` (r180, MIT) are the **only vendored dependency in the musing**, which is why this stays in a subfolder: it cannot satisfy the "self-contained, opens from `file://`" invariant, and ES modules need http anyway. Preview with the `scc-prototype` launch config (`python -m http.server 8123 --directory space-cargo-cannon/prototype`); `smoke.html` is the vendoring check. `window.__scc` exposes the scene for console poking. |
 | `critique-sources/` | **Intentionally unpublished.** The raw `.md` critique reports as the critics wrote them. The build's `glob("*.html")` is top-level only, so a subfolder never deploys. This exists as **provenance**: `critiques.html` claims the reports are verbatim, and these sources let anyone verify that claim by diff. |
+| `MVE-SPEC.md` | **Intentionally unpublished** (`.md` is never copied). The **Minimal Viable Experience** spec — the gameplay limits of one playable slice: a single Class-1 transit at Rider rank, six minutes, seated, hands on the drivers. Carries the `MVE.n` series, the HITL decisions (§11), the rulings on Draft Three's silences (§7), the non-negotiables checklist (§8) and the SELECT ladder (§10). **Draft 3**; §13 logs what each revision moved and why. Two of its rulings reach past the slice into the game: `MVE.41` names a sensing law (extinction through the dust the Dust Counter already counts) that Draft Three never states, and `MVE.8` puts the Rider's LEAD dial on **closure rate** — the same quantity the Chief's closure register takes, which is what makes the automation inversion continuous. |
+| `prototype/mve/` | **Intentionally unpublished.** The MVE build — a copy of `run-view.html` with the hands wired in. `mve-run.html` adds an interaction layer (raycast → panel metres, hit-region registry, phase gating) to a room that previously had none, replaces auto-fire with two firing pads on the right armrest, and rebuilds the Closure Tape as a drawn strip-chart whose **log-length marks stack into tip-columns whose lean off plumb is the closure rate** — read against crew-chalked parallels, so the judgement is a parallelism null rather than an angle estimate. `run-view.html` stays frozen beside it as the pass-2 record; **the copy exists because pass 2 carried a comment sourcing `SEGMENT H4` to the GDD and the GDD never names the eight segments at all** (`MVE.28`). Same `scc-prototype` launch config, at `/mve/mve-run.html`. |
 | `AUTHORING-CONTRACT.md` | Internal chain brief — the shared file every author and critic in the chain read first: the verbatim brief from Panda, the handle scheme, the page style contract, and its **two palette amendments** (see Invariants). Never published. |
 | `emblem.svg` | Landing-row emblem: the cross-sectioned can at the apex of its own shot, a dashed trajectory occluded by the hull, a plated-over circle where a window is not. Colored only via `var(--m-*)`. |
 | `build-musing.py` | Verbatim copy of top-level `*.html` → `site/musings/<slug>/` (never copies `.md`, never descends into subfolders). |
@@ -116,6 +126,56 @@ Nothing is blocked; these are the honest loose ends.
   length is measured and stated rather than trimmed.
 - **`FUN.33` (open question)** — the committed paper prototype tests the Rider's verb; nothing
   yet tests the Chief's, which is the one the chain changed most.
+- **Three things `prototype/run-view.html` broke that no critique round caught**, all consequences
+  of putting the room in metres rather than in prose. A fourth draft should answer them:
+  1. **The panel does not fit the reach.** A 2.10 m console cannot be wholly in frame from a
+     seated human eye *and* wholly inside a ~0.75 m reach. §1's "you reach everything from where
+     you sit" and §5 / `SCC.23`'s 2–3 s walking repairs are not two readings of one room — they
+     are two different rooms. The prototype takes the second and shows the shortfall (0.45 m)
+     rather than hiding it.
+  2. **Plate I has no room elevation behind it.** It is a panel diagram; which wall carries which
+     cluster, and whether the console is flat or wraps, is nowhere stated. The prototype cants
+     clusters A and C ~20° inward, which is invented — and which buys back reach, so it is not a
+     neutral choice.
+  3. **First person is not covered by the camera rules.** §9's "never cuts, pans or zooms" was
+     written for the orthographic cutaway. `SCC.2` forbids an exterior view, not perspective, so
+     a first-person build falsifies nothing — but the document has no position on it.
+  4. **A marking colour and a light colour cannot share one value.** §9 assigns amber to "cabin
+     light and human things" and phosphor to "readouts and machine things" as though each hue is
+     one token. Driving an actual light with `--lamp` `#ff9a4d` turned every warm grey in the room
+     saturated orange; the prototype now carries a separate, barely-tinted pair for the two
+     sources (`#ffd8b4` / `#c6e9da`) and keeps the accents for ink on a plate. A fourth draft
+     should name four values, not two.
+  5. **A vertical band under canted wings is unreadable, so cluster D is furniture.** Plate I
+     draws THE LOG as a full-width band and says nothing about its plane. Anything flat below the
+     wings is occluded from a seated eye, so the prototype puts the manifest, fault strip, score
+     and slate on an angled **desk shelf** — which is also where a writing surface belongs, and
+     the slate and the clipboard are things you write on. Worth stating in the document.
+  6. **The bearing strip must encode strength as density, never size.** Pass 1 grew the pips with
+     return strength as a legibility crutch; height is a second channel and `SCC.3` allows exactly
+     one. Fixed, and the kit's `strip()` primitive now enforces it — but it is the sort of thing
+     an implementer will reach for again, so the claim could say so out loud.
+  7. **The document never says which way the g goes, and it is not down.** The pod is accelerated
+     up a barrel along its own long axis, so at boost apparent gravity points at the **aft
+     bulkhead** and under arrest it reverses toward the console. "Down" during both violent phases
+     is horizontal. Everything in §5/§6/§9 that involves an object staying put — the mug on its
+     hook, the roll of spent tape *on the floor*, a drum carried under one arm, the kettle — is
+     written as though the load were vertical. This is the largest single silence the room found,
+     because it determines the whole restraint grammar (hooks open aft, latch bars run
+     athwartships, the cargo net belongs on the aft wall because arrest aims that wall at the
+     pilot). Raised by the Fable consult on 2026-08-12.
+  8. **A ballistic coast is a weightless coast, and the doc has not ruled on it.** "Put the kettle
+     on", footsteps between the rack and the fault, and §9's flagship detail — the roll of spent
+     tape lying on the floor — all assume a floor the stated physics does not provide, and this
+     document declares no fiction to the contrary. It needs to, because it decides whether the
+     deck is a floor or simply the sixth wall. The prototype builds so that either ruling works.
+  9. **The survivable chair and the fixed camera are in conflict.** Ten g with hands unusable
+     wants an acceleration couch — shoulder wings, headrest, five-point harness. Measured from the
+     doc's own seated eye position, a full backrest 0.28 m behind the eye subtends ±40° and blanks
+     the entire aft half of the room the moment the player looks round, because a fixed head
+     position has no torso to twist. The prototype currently takes the low-back work stool and so
+     is on the wrong side of `SCC`'s own 10 g. Pick one: a couch plus some concession on the
+     camera, or a stool plus an explanation of how anyone survives launch.
 
 ## History
 

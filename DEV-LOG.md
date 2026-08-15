@@ -6,6 +6,94 @@ records *what changed*. Write an entry before every commit (Rule 5).
 
 ---
 
+## 2026-08-14 — SCC: the instrument game was too complicated, and the replacement is a screen in the same room
+
+Panda called it after the MVE was working: *"I feel like the game is still too complicated… it should be
+very simple to see it and know instantly what to do."* The MVE's verb — read a closure rate off a paper
+tape, dial it, commit early or late — is interesting and is a flight sim. The reference given was
+upgrade-incrementals: flat 2D, busy, legible in a still frame.
+
+New direction, in `prototype/tincan-pd.html`: the **same room**, with a 9:16 field on the forward
+screen. Rocks fall past a fixed ship; each PD projects a wedge; wedges overlap and the overlap is
+brighter. Small rocks die during a pass, big ones cannot be destroyed at all — they can only be shoved
+off course. The file went 3,386 lines → ~1,700 by deletion: the lead model, closure tape, hands budget,
+rung ladder, faults, heat, drums and phases all came out. `mve/` is kept intact beside it.
+
+**Three things worth keeping from the build.**
+
+- **A continuously-animating world-space panel is a different performance regime.** One 0.90 m panel at
+  800 ppm is a 2.07 MB `texImage2D` per frame, and re-uploading it at 30 Hz **halved the frame rate**
+  (32.2 fps vs 59.9 with the upload suppressed) — to re-send a bezel that had not changed. Fixed by
+  splitting the plate from the play area into two meshes: the plate redraws on a change signature
+  (effectively never), the viewport alone is on a clock. **Then, when the screen was enlarged, the same
+  trap reappeared inverted** — a bigger panel at the same density is a *worse* upload than the bug that
+  started it. The rule that came out: size a panel's canvas so its pixels land ~1:1 with its on-screen
+  size, and derive ppm from a measurement rather than from a habit.
+- **The room's furniture is a hard constraint on its screens.** The forward bulkhead cannot carry a
+  1.30 m screen: the desk shelf occludes everything below y 0.754 from the seated eye, at any FOV. The
+  usable band is 1.246 m. Nobody would have found that without measuring the sightline.
+- **A mechanic that only protects an unpunished resource is not a mechanic.** Deflection was added so
+  big rocks would have an answer; measured, diverting cost 13–22% of income and bought only hull, and
+  hull did nothing because there is no fail state. It became a decision only once hull damage stopped
+  auto-repairing and started costing patches in-run or credits at the yard. **The tuning window is
+  narrow and was found by overshooting first:** break-even is 6.96 cr/plate, and at 26 both policies go
+  bankrupt. 12 sits between, so a careless run loses money and a careful one makes it.
+
+**Also:** two rulings that read as pure flavour turned out to fight each other. The arc limiter (arcs
+overlap a little ahead, not at all aft) means a rock must be within ±5° of dead ahead to sit in both
+wedges — but a rock actually on a collision course is offset by the hull half-width, ~7° at maximum
+range. **The frontal overlap therefore never applies to the rock that is about to hit you.** Both
+rulings are individually sensible; the conflict exists only in their intersection, and only geometry
+found it.
+
+## 2026-08-12 — SCC: carving an MVE out of the standing GDD, and reproducing the exact defect the GDD's own round 2 caught
+
+Panda asked for the **Minimal Viable Experience** — an early flight, hands still on direct control,
+with the other readouts visibly running — and specified the sequence: iron out the gameplay limits
+→ HITL → world-space screen design → deploy onto a copy of the tin can → SELECT the most glaring
+absence → write the simulation → wire it → HITL → repeat. New internal spec: `MVE-SPEC.md`,
+mnemonic `MVE`, `MVE.1`–`MVE.41`. New build: `prototype/mve/`, with `run-view.html` frozen beside it.
+
+**The limits document reproduced round 2's defect on its first draft, and a critique pass caught
+it.** Draft 1 claimed the MVE's numbers "closed on themselves": that `2 tubes × 3.8 shots/min ×
+259 s = 32.8` independently confirmed Table 11's 32 rounds. Both figures descend from the same
+contact count — it was a number checked against itself, dressed as a cross-check. Two further
+figures had the same shape, and a fourth was measured against a denominator that had moved (48% of
+FIELDS presented as reproducing a 51% that is measured over *usable seconds*). **This is precisely
+what round 2 found in Draft Two of the GDD**, committed by an author who had read the finding and
+written a summary of it hours earlier. The lesson is not "check your arithmetic" — it is that a
+derivation that flatters the design is the one to distrust, and that this failure mode survives
+knowing about it. All four claims are withdrawn in the spec's §7/§13 rather than quietly repaired.
+
+**The deepest problem was two claims that were secretly the same claim.** `MVE.8` had the LEAD dial
+read *total dwell*; `MVE.34` said brightness must stay mass-confounded so it can never be a clock.
+The screen-design pass proved these are the same statement: for the tape's tilt to read total dwell,
+brightness must grow exponentially with time-constant `D`, which makes `ln(B/B₀)` *be* the elapsed
+fraction — the SCC.3 breach `MVE.34` exists to forbid. **The resolution was in the document all
+along and three passes walked past it.** §3: the tape's slope *is your closure rate*. §6: the
+closure register holds the player's estimate *of the closure rate*. SCC.15: the lay board has "no
+closure input but the player's written estimate." The game is built on a **rate**, not a time. So
+the dial takes closure — and the Rider's hand-set dial becomes the literal ancestor of the Chief's
+register, which makes the automation inversion continuous instead of a new quantity appearing at
+rank-up. Recorded as `MVE.41`, along with the sensing law it forces: returns are attenuated by
+**the dust the Dust Counter is already counting**, which turns §3's "earliest warning in the game,
+and free" from decoration into the reason the strip behaves as it does. Draft Three names no
+sensing law at all; this is the MVE's largest single invention.
+
+**Two process notes.**
+
+- **A subagent's technical map was wrong in a way only running the code could show.** It reported
+  `vendor/three.core.min.js` as "never imported by anything — 381 KB of dead file"; it had grepped
+  the HTML, not the bundle. `three.module.min.js` re-exports from it, and the copy died on load.
+  Cheap to fix, and a standing reminder that a map is not the territory even when it cites line
+  numbers.
+- **Parallel design agents will both take the same surface.** The closure-tape pass and the
+  control-surface pass each claimed panel B and neither knew the other had. The build gave the tape
+  the argument, which narrowed the Bearing Strip to 43% of its width and left the game's *primary
+  input surface* with ~11px click bands to serve the readout beside it. Caught by looking at a
+  screenshot, not by reading either spec — both were internally consistent. Panda ruled it
+  re-litigated across panel B as a whole rather than inherited.
+
 ## 2026-08-12 — Space Cargo Cannon: a GDD written three times, and two things that only came out because the reviewers were pointed at the author rather than the game
 
 Panda asked for a musing containing three versions of one game design document: an honest first

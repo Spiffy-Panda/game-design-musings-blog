@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SCC prototypes — dev index</title>
+<style>
+  /* Dev-only landing page for the prototype http server. This folder is
+     intentionally unpublished (the musing build copies top-level *.html only),
+     so this page is chrome for localhost, nothing more. */
+  :root{
+    --bg:#14171a; --panel:#1b2023; --line:#2c3438;
+    --ink:#d8ded9; --ink2:#98a49e;
+    --phos:#7fd4b8; --lamp:#ffb46e;
+  }
+  *{box-sizing:border-box}
+  body{margin:0; padding:3rem 1.5rem; background:var(--bg); color:var(--ink);
+       font:16px/1.55 ui-monospace,'Cascadia Code',Consolas,monospace}
+  main{max-width:44rem; margin:0 auto}
+  h1{font-size:1.15rem; font-weight:600; letter-spacing:.04em; color:var(--lamp); margin:0 0 .3rem}
+  p.sub{margin:0 0 2rem; color:var(--ink2); font-size:.85rem}
+  a.card{display:block; text-decoration:none; color:inherit;
+         background:var(--panel); border:1px solid var(--line); border-radius:6px;
+         padding:.9rem 1.1rem; margin:0 0 .8rem}
+  a.card:hover{border-color:var(--phos)}
+  a.card b{color:var(--phos); font-weight:600}
+  a.card span{display:block; color:var(--ink2); font-size:.85rem; margin-top:.15rem}
+  a.card.now{border-color:var(--lamp)}
+  a.card.now b{color:var(--lamp)}
+  em.tag{font-style:normal; font-size:.68rem; letter-spacing:.1em; text-transform:uppercase;
+         color:var(--bg); background:var(--lamp); border-radius:3px; padding:.1rem .35rem;
+         margin-left:.5rem; vertical-align:.08em}
+  h2{font-size:.72rem; font-weight:600; letter-spacing:.14em; text-transform:uppercase;
+     color:var(--ink2); margin:2rem 0 .7rem; border-top:1px solid var(--line); padding-top:1rem}
+  footer{margin-top:2.2rem; color:var(--ink2); font-size:.75rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>SPACE CARGO CANNON — prototype bench</h1>
+  <p class="sub">dev server index · nothing under this folder is published</p>
+
+  <a class="card now" href="tincan-pd.html">
+    <b>tincan-pd.html</b> — the point-defence can <em class="tag">current</em>
+    <span>The simple game, in the room. A 9:16 field on the forward screen: rocks fall past
+    a fixed ship, PD wedges shoot what enters them. Two knobs per PD on the console — arc
+    and priority — clips to exchange, plates to patch. Small rocks die; big ones can only be
+    shoved off course.</span>
+  </a>
+
+  <a class="card" href="pd-field.html">
+    <b>pd-field.html</b> — the field, on its own
+    <span>The same game with no room around it: full-window 2D, radial rather than falling,
+    with the upgrade list still attached. Opens from <code>file://</code>. Kept as the
+    readability reference.</span>
+  </a>
+
+  <h2>Earlier direction — the instrument game</h2>
+
+  <a class="card" href="mve/mve-run.html">
+    <b>mve/mve-run.html</b> — the MVE
+    <span>The hands wired in: raycast interaction, firing pads, the strip-chart tape.
+    One Class-1 transit at Rider rank. Aiming by reading a closure rate off paper —
+    set aside as too complicated, kept because the verb is interesting.</span>
+  </a>
+
+  <a class="card" href="run-view.html">
+    <b>run-view.html</b> — the tin can
+    <span>Pass 2, frozen. First-person pod interior, scripted Class-2 lane driving the
+    instruments. No interaction, no sound. The room every later build inherits.</span>
+  </a>
+
+  <a class="card" href="soundstage/soundstage.html">
+    <b>soundstage/soundstage.html</b> — the soundstage
+    <span>The tin can with ears: spatial Web Audio pass — ambient bed with fixture
+    origins, the thunk-thunk drivers, the knob mounted to the can, indicator beeps.</span>
+  </a>
+
+  <a class="card" href="smoke.html">
+    <b>smoke.html</b> — vendoring check
+    <span>Confirms the vendored three.js modules load.</span>
+  </a>
+
+  <footer>Serve with the <code>scc-prototype</code> launch config
+  (<code>utils/python/serve_prototype.py</code>); ES modules need http, not file://.</footer>
+</main>
+</body>
+</html>

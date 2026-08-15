@@ -6,6 +6,13 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["utils/python/serve_site.py", "--port", "8000"],
       "port": 8000
+    },
+    {
+      "name": "scc-prototype",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["utils/python/serve_prototype.py"],
+      "autoPort": true,
+      "port": 8123
     }
   ]
 }

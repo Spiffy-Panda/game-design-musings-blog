@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PD Field</title>
+<style>
+  :root{
+    --bg:#f4f2ee; --field:#faf9f6; --ink:#1d2024; --ink-soft:#767c85;
+    --line:#dedbd4; --panel:#ffffff; --rock:#8a8f98; --rock2:#bcc1c8; --rock3:#5d636e;
+    --pod:#23262b; --wedge:14,116,255; --accent:#0f9d58; --hull:#e2664a;
+    --lamp-off:#d9d6cf;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#101215; --field:#15181c; --ink:#eef1f4; --ink-soft:#8b939d;
+      --line:#282d33; --panel:#1a1e23; --rock:#7d848e; --rock2:#4f565f; --rock3:#aab2bc;
+      --pod:#f2f4f7; --wedge:120,190,255; --accent:#43d18a; --hull:#ff7d5e;
+      --lamp-off:#2a3038;
+    }
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg); color:var(--ink); overflow:hidden;
+    font-family:ui-sans-serif,system-ui,"Segoe UI",Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{display:flex; height:100%; width:100%}
+  #stage{position:relative; flex:1 1 auto; min-width:0; background:var(--field)}
+  canvas{position:absolute; inset:0; width:100%; height:100%; display:block; cursor:grab}
+  canvas.grabbing{cursor:grabbing}
+
+  /* ---- top strip ---- */
+  #top{
+    position:absolute; left:0; right:0; top:0; padding:14px 18px 26px;
+    display:flex; align-items:center; gap:16px; pointer-events:none;
+    background:linear-gradient(to bottom, var(--field) 55%, transparent);
+  }
+  #track{flex:1 1 auto; height:10px; border-radius:6px; background:var(--line); overflow:hidden}
+  #fill{height:100%; width:0%; background:var(--ink); opacity:.75; border-radius:6px}
+  .tag{font-size:11px; letter-spacing:.14em; font-weight:700; color:var(--ink-soft)}
+  #hull{display:flex; gap:4px}
+  .pip{width:11px; height:14px; border-radius:3px; background:var(--hull)}
+  .pip.gone{background:var(--line)}
+
+  /* ---- cabin strip ---- */
+  #cabin{
+    position:absolute; left:0; right:0; bottom:0; height:38px;
+    border-top:1px solid var(--line); background:var(--panel);
+    display:flex; align-items:center; justify-content:center; gap:12px;
+    pointer-events:none;
+  }
+  .lamp{width:12px; height:12px; border-radius:50%; background:var(--lamp-off);
+        transition:background .06s linear, box-shadow .06s linear}
+  .lamp.on{background:var(--hull); box-shadow:0 0 9px 1px var(--hull)}
+
+  /* ---- berth overlay ---- */
+  #berth{
+    position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+    background:color-mix(in srgb, var(--field) 88%, transparent);
+    backdrop-filter:blur(2px);
+  }
+  #berth.show{display:flex}
+  #card{
+    background:var(--panel); border:1px solid var(--line); border-radius:16px;
+    padding:26px 30px; min-width:290px; text-align:center;
+    box-shadow:0 18px 50px rgba(0,0,0,.14);
+  }
+  #card h2{font-size:13px; letter-spacing:.18em; color:var(--ink-soft); margin-bottom:14px}
+  #earn{font-size:44px; font-weight:800; color:var(--accent); letter-spacing:-.02em}
+  #brk{margin:14px 0 20px; font-size:14px; color:var(--ink-soft); line-height:1.7}
+  #brk b{color:var(--ink); font-weight:700}
+  #go{
+    font:inherit; font-size:16px; font-weight:800; letter-spacing:.04em;
+    padding:13px 34px; border:0; border-radius:10px; cursor:pointer;
+    background:var(--ink); color:var(--field);
+  }
+  #go:hover{opacity:.86}
+
+  /* ---- side panel ---- */
+  #panel{
+    flex:0 0 296px; background:var(--panel); border-left:1px solid var(--line);
+    display:flex; flex-direction:column; overflow:hidden;
+  }
+  #wallet{padding:20px 20px 16px; border-bottom:1px solid var(--line)}
+  #cash{font-size:38px; font-weight:800; color:var(--accent); letter-spacing:-.02em; line-height:1}
+  #ups{overflow-y:auto; padding:10px}
+  .up{
+    display:grid; grid-template-columns:1fr auto; gap:3px 12px;
+    grid-template-areas:"n c" "d l";
+    padding:12px 12px; border-radius:10px; cursor:pointer; user-select:none;
+    border-bottom:1px solid var(--line);
+  }
+  .up:last-child{border-bottom:0}
+  .up:hover{background:color-mix(in srgb, var(--ink) 7%, transparent)}
+  .up .n{grid-area:n; font-size:16px; font-weight:800; letter-spacing:-.01em}
+  .up .d{grid-area:d; font-size:12.5px; color:var(--ink-soft); line-height:1.35}
+  .up .c{grid-area:c; font-size:16px; font-weight:800; color:var(--accent); text-align:right; font-variant-numeric:tabular-nums}
+  .up .l{grid-area:l; font-size:12px; color:var(--ink-soft); text-align:right; font-variant-numeric:tabular-nums}
+  .up.no{opacity:.36; cursor:default}
+  .up.no:hover{background:transparent}
+  .up.max .c{color:var(--ink-soft)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="top">
+      <div class="tag">TRANSIT</div>
+      <div id="track"><div id="fill"></div></div>
+      <div class="tag">HULL</div>
+      <div id="hull"></div>
+    </div>
+    <div id="cabin"></div>
+    <div id="berth"><div id="card">
+      <h2>BERTHED</h2>
+      <div id="earn">$0</div>
+      <div id="brk"></div>
+      <button id="go">LAUNCH</button>
+    </div></div>
+  </div>
+  <div id="panel">
+    <div id="wallet"><div class="tag" style="margin-bottom:6px">CREDITS</div><div id="cash">$0</div></div>
+    <div id="ups"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+var stage=document.getElementById('stage');
+var W=0,H=0,cx=0,cy=0,dpr=1;
+
+function resize(){
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  W=stage.clientWidth; H=stage.clientHeight;
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  cx=W/2; cy=(H-38)/2+6;
+}
+window.addEventListener('resize',resize);
+
+// ---------- palette ----------
+var C={};
+function readPalette(){
+  var s=getComputedStyle(document.documentElement);
+  ['ink','ink-soft','line','rock','rock2','rock3','pod','accent','hull','field'].forEach(function(k){
+    C[k]=s.getPropertyValue('--'+k).trim();
+  });
+  C.wedge=s.getPropertyValue('--wedge').trim(); // "r,g,b"
+  C.dark=matchMedia('(prefers-color-scheme: dark)').matches;
+}
+readPalette();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){setTimeout(readPalette,30);});
+
+// ---------- state ----------
+var S={
+  money:0, hull:14, hullMax:14, mend:0,
+  lv:{pd:2, arc:0, reach:0, dmg:0, hull:0, lane:0},
+  t:0, dur:75, running:true,
+  earned:0, kills:0, leaks:0,
+  turrets:[{a:-Math.PI/2,fire:0},{a:Math.PI/2,fire:0}],
+  rocks:[], parts:[], floats:[], stars:[],
+  spawnT:1.6, drag:-1
+};
+function arcW(){ return (52+8*S.lv.arc)*Math.PI/180; }        // half-width is arcW()/2
+function reach(){ return 300+30*S.lv.reach; }
+function dps(){ return 14+7*S.lv.dmg; }
+function payMul(){ return Math.pow(1.15,S.lv.lane); }
+function duration(){ return 75+12*S.lv.lane; }
+
+// ---------- upgrades ----------
+var UPS=[
+ {k:'pd',   n:'Add PD',        d:'another turret wedge', cost:function(l){return Math.round(30*Math.pow(2.3,l-1));}, max:6,  lvl:function(){return S.lv.pd;},
+  buy:function(){ S.lv.pd++; S.turrets.push({a:-Math.PI/2+(S.turrets.length)*2.4, fire:0}); buildCabin(); }},
+ {k:'arc',  n:'Wider arc',     d:'wedges cover more angle', cost:function(l){return Math.round(18*Math.pow(1.5,l));}, max:14, lvl:function(){return S.lv.arc;},
+  buy:function(){S.lv.arc++;}},
+ {k:'reach',n:'Longer reach',  d:'wedges extend further out', cost:function(l){return Math.round(16*Math.pow(1.5,l));}, max:14, lvl:function(){return S.lv.reach;},
+  buy:function(){S.lv.reach++;}},
+ {k:'dmg',  n:'Heavier rounds',d:'more damage per wedge', cost:function(l){return Math.round(22*Math.pow(1.55,l));}, max:20, lvl:function(){return S.lv.dmg;},
+  buy:function(){S.lv.dmg++;}},
+ {k:'hull', n:'Hull plating',  d:'take more hits before it hurts', cost:function(l){return Math.round(20*Math.pow(1.5,l));}, max:12, lvl:function(){return S.lv.hull;},
+  buy:function(){S.lv.hull++; S.hullMax=14+4*S.lv.hull; S.hull+=4; buildHull();}},
+ {k:'lane', n:'Bigger lanes',  d:'longer transit, bigger payouts', cost:function(l){return Math.round(40*Math.pow(1.7,l));}, max:12, lvl:function(){return S.lv.lane;},
+  buy:function(){S.lv.lane++;}}
+];
+var upsEl=document.getElementById('ups'), rows=[];
+UPS.forEach(function(u,i){
+  var e=document.createElement('div'); e.className='up';
+  e.innerHTML='<div class="n"></div><div class="c"></div><div class="d"></div><div class="l"></div>';
+  e.querySelector('.n').textContent=u.n; e.querySelector('.d').textContent=u.d;
+  e.addEventListener('click',function(){ buy(i); });
+  upsEl.appendChild(e); rows.push(e);
+});
+function buy(i){
+  var u=UPS[i], l=u.lvl(); if(l>=u.max) return;
+  var c=u.cost(l); if(S.money<c) return;
+  S.money-=c; u.buy(); paintPanel();
+}
+function paintPanel(){
+  document.getElementById('cash').textContent='$'+Math.floor(S.money);
+  UPS.forEach(function(u,i){
+    var l=u.lvl(), e=rows[i], maxed=l>=u.max, c=u.cost(l);
+    e.querySelector('.l').textContent = (u.k==='pd'? l+' / '+u.max : 'Lv '+l);
+    e.querySelector('.c').textContent = maxed? 'MAX' : '$'+c;
+    e.className='up'+(maxed?' max no':(S.money<c?' no':''));
+  });
+}
+
+// ---------- hull pips + cabin lamps ----------
+var hullEl=document.getElementById('hull'), cabEl=document.getElementById('cabin'), lamps=[];
+function buildHull(){
+  hullEl.innerHTML='';
+  for(var i=0;i<S.hullMax;i++){ var d=document.createElement('div'); d.className='pip'; hullEl.appendChild(d); }
+  paintHull();
+}
+function paintHull(){
+  for(var i=0;i<hullEl.children.length;i++) hullEl.children[i].className='pip'+(i<S.hull?'':' gone');
+}
+function buildCabin(){
+  cabEl.innerHTML=''; lamps=[];
+  for(var i=0;i<S.turrets.length;i++){ var d=document.createElement('div'); d.className='lamp'; cabEl.appendChild(d); lamps.push(d); }
+}
+buildHull(); buildCabin(); paintPanel();
+
+// ---------- stars (parallax drift) ----------
+function seedStars(){
+  S.stars=[]; var n=Math.round((W*H)/9000);
+  for(var i=0;i<n;i++) S.stars.push({x:Math.random(),y:Math.random(),z:0.25+Math.random()*0.9,r:0.6+Math.random()*1.5});
+}
+
+// ---------- rocks ----------
+var KIND=[
+  {r:14, hp:20,  val:3},
+  {r:22, hp:70,  val:12},
+  {r:33, hp:240, val:32}
+];
+function ringR(){ return Math.max(W,H)*0.60+40; }
+function spawnRock(inten,forceK,atRad){
+  var k;
+  if(forceK!=null) k=forceK;
+  else if(Math.random() < 0.16+0.46*inten) k = (inten>0.35 && Math.random()<0.22+0.5*inten) ? 2 : 1;
+  else k=0;
+  var K=KIND[k];
+  var ang=Math.random()*Math.PI*2;
+  var rad=atRad!=null?atRad:ringR();
+  var i, pts=[], n=7+((Math.random()*3)|0), ord=[];
+  for(i=0;i<n;i++){ pts.push(0.80+Math.random()*0.34); ord.push(i); }
+  for(i=n-1;i>0;i--){ var j=(Math.random()*(i+1))|0, t=ord[i]; ord[i]=ord[j]; ord[j]=t; }
+  var bite=[]; for(i=0;i<n;i++) bite[ord[i]]=i/n;    // the order chunks get knocked off
+  var sp=27+Math.random()*8;
+  S.rocks.push({
+    x:cx+Math.cos(ang)*rad, y:cy+Math.sin(ang)*rad,
+    vx:-Math.cos(ang)*sp, vy:-Math.sin(ang)*sp,
+    r:K.r, hp:K.hp, max:K.hp, val:K.val, k:k,
+    pts:pts, bite:bite, rot:Math.random()*6.28, spin:(Math.random()-0.5)*0.4, lit:0
+  });
+}
+// start every transit with traffic already in flight, so second one is busy
+function seedField(){
+  var ring=ringR();
+  for(var i=0;i<20;i++) spawnRock(0, null, 230+Math.random()*(ring-230));
+}
+
+function burst(x,y,r,n){
+  for(var i=0;i<n;i++){
+    var a=Math.random()*6.28, s=30+Math.random()*90;
+    S.parts.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:0.45+Math.random()*0.4,t:0,r:1+Math.random()*(r*0.14)});
+  }
+}
+function floatTxt(x,y,txt){ S.floats.push({x:x,y:y,t:0,txt:txt}); }
+
+// ---------- input: drag a turret ----------
+var dragging=-1, hovered=-1;
+function angAt(ev){
+  var b=cv.getBoundingClientRect();
+  return Math.atan2(ev.clientY-b.top-cy, ev.clientX-b.left-cx);
+}
+function dAng(a,b){ var d=(a-b)%(Math.PI*2); if(d>Math.PI)d-=Math.PI*2; if(d<-Math.PI)d+=Math.PI*2; return d; }
+function nearestTurret(a){
+  var best=-1, bd=1e9;
+  for(var i=0;i<S.turrets.length;i++){ var d=Math.abs(dAng(a,S.turrets[i].a)); if(d<bd){bd=d;best=i;} }
+  return best;
+}
+cv.addEventListener('pointerdown',function(ev){
+  var a=angAt(ev);
+  dragging=nearestTurret(a); hovered=dragging;
+  S.turrets[dragging].a=a; cv.className='grabbing';
+  try{ cv.setPointerCapture(ev.pointerId); }catch(e){}
+});
+cv.addEventListener('pointermove',function(ev){
+  var a=angAt(ev);
+  if(dragging>=0) S.turrets[dragging].a=a; else hovered=nearestTurret(a);
+});
+cv.addEventListener('pointerleave',function(){ if(dragging<0) hovered=-1; });
+function endDrag(){ dragging=-1; cv.className=''; }
+cv.addEventListener('pointerup',endDrag);
+cv.addEventListener('pointercancel',endDrag);
+
+// ---------- transit flow ----------
+var berth=document.getElementById('berth');
+function endTransit(){
+  S.running=false;
+  document.getElementById('earn').textContent='$'+Math.floor(S.earned);
+  document.getElementById('brk').innerHTML=
+    '<b>'+S.kills+'</b> rocks cleared<br><b>'+S.leaks+'</b> got through';
+  berth.classList.add('show');
+  paintPanel();
+}
+document.getElementById('go').addEventListener('click',function(){
+  berth.classList.remove('show');
+  S.t=0; S.dur=duration(); S.earned=0; S.kills=0; S.leaks=0;
+  S.hullMax=14+4*S.lv.hull; S.hull=S.hullMax; buildHull();
+  S.rocks=[]; S.parts=[]; S.floats=[]; S.spawnT=1.0; S.running=true; seedField();
+});
+
+// ---------- update ----------
+function update(dt){
+  var i,j,r,tu;
+  for(i=0;i<S.turrets.length;i++) S.turrets[i].fire=Math.max(0,S.turrets[i].fire-dt*7);
+
+  if(S.running){
+    S.t+=dt;
+    var inten=Math.min(1,S.t/S.dur);
+    S.spawnT-=dt;
+    if(S.spawnT<=0){ spawnRock(inten); S.spawnT=1.1-0.55*inten + Math.random()*0.2; }
+    S.mend+=dt;                                    // hull slowly seals itself
+    if(S.mend>4.5){ S.mend=0; if(S.hull<S.hullMax){ S.hull++; paintHull(); } }
+    if(S.t>=S.dur && S.rocks.length===0) endTransit();
+    else if(S.t>=S.dur+6) { S.rocks.length=0; endTransit(); }
+  }
+
+  var R=reach(), HW=arcW()/2, D=dps();
+  for(i=S.rocks.length-1;i>=0;i--){
+    r=S.rocks[i];
+    r.x+=r.vx*dt; r.y+=r.vy*dt; r.rot+=r.spin*dt;
+    var dx=r.x-cx, dy=r.y-cy, dist=Math.sqrt(dx*dx+dy*dy);
+
+    // wedge coverage -> stacked damage
+    var n=0;
+    if(dist<=R+r.r){
+      var ra=Math.atan2(dy,dx);
+      for(j=0;j<S.turrets.length;j++){
+        tu=S.turrets[j];
+        if(Math.abs(dAng(ra,tu.a))<=HW){ n++; tu.fire=1; }
+      }
+    }
+    if(n>0){ r.hp-=D*n*dt; r.lit=Math.min(1,r.lit+dt*6); }
+    else r.lit=Math.max(0,r.lit-dt*5);
+
+    if(r.hp<=0){
+      var v=r.val*payMul();
+      S.money+=v; S.earned+=v; S.kills++;
+      burst(r.x,r.y,r.r, 6+r.k*7);
+      floatTxt(r.x,r.y,'+$'+Math.round(v));
+      S.rocks.splice(i,1); continue;
+    }
+    if(dist<26+r.r*0.4){
+      S.hull=Math.max(0,S.hull-1); S.leaks++;
+      burst(r.x,r.y,r.r,10); paintHull();
+      S.rocks.splice(i,1); continue;
+    }
+  }
+
+  for(i=S.parts.length-1;i>=0;i--){
+    var p=S.parts[i]; p.t+=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vx*=0.94; p.vy*=0.94;
+    if(p.t>p.life) S.parts.splice(i,1);
+  }
+  for(i=S.floats.length-1;i>=0;i--){ S.floats[i].t+=dt; S.floats[i].y-=24*dt; if(S.floats[i].t>1.5) S.floats.splice(i,1); }
+
+  for(i=0;i<lamps.length;i++){
+    var on=S.turrets[i] && S.turrets[i].fire>0.02;
+    if(on !== (lamps[i].className.indexOf('on')>0)) lamps[i].className='lamp'+(on?' on':'');
+  }
+  document.getElementById('fill').style.width=(Math.min(1,S.t/S.dur)*100).toFixed(1)+'%';
+}
+
+// ---------- draw ----------
+var bgT=0;
+function draw(dt){
+  bgT+=dt;
+  ctx.clearRect(0,0,W,H);
+
+  // parallax star drift
+  ctx.fillStyle=C.ink; ctx.globalAlpha=C.dark?0.16:0.10;
+  for(var i=0;i<S.stars.length;i++){
+    var s=S.stars[i];
+    var y=((s.y + bgT*0.012*s.z)%1+1)%1;
+    var x=((s.x - bgT*0.004*s.z)%1+1)%1;
+    ctx.beginPath(); ctx.arc(x*W,y*H,s.r*s.z,0,6.2832); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+
+  var R=reach(), HW=arcW()/2;
+
+  // wedges: plain alpha, so overlap compounds and reads brighter/denser
+  for(i=0;i<S.turrets.length;i++){
+    var a=S.turrets[i].a;
+    var g=ctx.createRadialGradient(cx,cy,10,cx,cy,R);
+    // near-flat: overlap, not distance, is what changes the brightness
+    g.addColorStop(0,'rgba('+C.wedge+',0.26)');
+    g.addColorStop(1,'rgba('+C.wedge+',0.20)');
+    ctx.fillStyle=g;
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,R,a-HW,a+HW); ctx.closePath(); ctx.fill();
+  }
+  // wedge rims
+  ctx.lineWidth=2; ctx.strokeStyle='rgba('+C.wedge+',0.55)';
+  for(i=0;i<S.turrets.length;i++){
+    var a2=S.turrets[i].a;
+    ctx.beginPath(); ctx.arc(cx,cy,R,a2-HW,a2+HW); ctx.stroke();
+  }
+  // turret barrels — a short spoke down each wedge's centre line
+  ctx.lineCap='round';
+  for(i=0;i<S.turrets.length;i++){
+    var a3=S.turrets[i].a, ca=Math.cos(a3), sa=Math.sin(a3);
+    ctx.strokeStyle=S.turrets[i].fire>0.02? 'rgb('+C.wedge+')' : C.pod;
+    ctx.lineWidth=7;
+    ctx.beginPath(); ctx.moveTo(cx+ca*20,cy+sa*20); ctx.lineTo(cx+ca*48,cy+sa*48); ctx.stroke();
+  }
+
+  // grab handles — a knob riding the outer arc, which grows under the pointer
+  for(i=0;i<S.turrets.length;i++){
+    var a4=S.turrets[i].a, hx=cx+Math.cos(a4)*R, hy=cy+Math.sin(a4)*R;
+    var hot=(i===hovered), grabbed=(i===dragging);
+    var rad=grabbed?16:(hot?15:11.5);
+    ctx.strokeStyle='rgba('+C.wedge+',0.9)'; ctx.lineWidth=grabbed?5:3.5;
+    ctx.beginPath(); ctx.moveTo(cx+Math.cos(a4)*(R-13),cy+Math.sin(a4)*(R-13));
+    ctx.lineTo(hx,hy); ctx.stroke();
+    ctx.fillStyle= hot||grabbed ? 'rgb('+C.wedge+')' : 'rgba('+C.wedge+',0.82)';
+    ctx.beginPath(); ctx.arc(hx,hy,rad,0,6.2832); ctx.fill();
+    ctx.strokeStyle=C.field; ctx.lineWidth=2.5;
+    ctx.beginPath(); ctx.arc(hx,hy,rad,0,6.2832); ctx.stroke();
+    // grip ridges, so it reads as a thing you take hold of
+    ctx.strokeStyle=C.field; ctx.lineWidth=2;
+    for(var q=-1;q<=1;q++){
+      var pa=a4+Math.PI/2;
+      ctx.beginPath();
+      ctx.moveTo(hx+Math.cos(pa)*q*4.5-Math.cos(a4)*rad*0.42, hy+Math.sin(pa)*q*4.5-Math.sin(a4)*rad*0.42);
+      ctx.lineTo(hx+Math.cos(pa)*q*4.5+Math.cos(a4)*rad*0.42, hy+Math.sin(pa)*q*4.5+Math.sin(a4)*rad*0.42);
+      ctx.stroke();
+    }
+  }
+  ctx.lineCap='butt';
+
+  // pod
+  ctx.fillStyle=C.pod;
+  ctx.beginPath();
+  ctx.moveTo(cx,cy-17); ctx.lineTo(cx+13,cy+13); ctx.lineTo(cx-13,cy+13);
+  ctx.closePath(); ctx.fill();
+
+  // rocks
+  for(i=0;i<S.rocks.length;i++){
+    var r=S.rocks[i], f=Math.max(0,r.hp/r.max), dmg=1-f;
+    if(r.lit>0.05){                                   // quiet "under fire" tick
+      ctx.strokeStyle='rgba('+C.wedge+','+(0.30*r.lit).toFixed(2)+')';
+      ctx.lineWidth=1.2;
+      ctx.beginPath(); ctx.arc(r.x,r.y,r.r*1.25,0,6.2832); ctx.stroke();
+    }
+    ctx.save(); ctx.translate(r.x,r.y); ctx.rotate(r.rot);
+    ctx.beginPath();
+    for(var k=0;k<r.pts.length;k++){
+      var ang=k/r.pts.length*6.2832;
+      // chunks get knocked off the silhouette in a fixed order as HP falls
+      var chew=Math.max(0,Math.min(1,(dmg-r.bite[k])*2.6));
+      var rr=r.r*r.pts[k]*(1-0.58*chew);
+      if(k===0) ctx.moveTo(Math.cos(ang)*rr,Math.sin(ang)*rr);
+      else ctx.lineTo(Math.cos(ang)*rr,Math.sin(ang)*rr);
+    }
+    ctx.closePath();
+    ctx.fillStyle = r.k===0 ? C.rock2 : (r.k===1 ? C.rock : C.rock3);
+    ctx.globalAlpha = 0.82+0.18*f;
+    ctx.fill(); ctx.globalAlpha=1;
+    ctx.clip();                                       // keep cracks inside the silhouette
+    if(dmg>0.12){                                     // cracks that lengthen
+      ctx.strokeStyle=C.dark?'rgba(0,0,0,0.55)':'rgba(0,0,0,0.32)';
+      ctx.lineWidth=Math.max(1.4,r.r*0.09);
+      for(var q2=0;q2<2;q2++){
+        var ca2=r.bite[q2]*6.2832+q2*2.1, ln=r.r*0.85*Math.min(1,dmg*1.4);
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ca2)*r.r*0.12,Math.sin(ca2)*r.r*0.12);
+        ctx.lineTo(Math.cos(ca2+0.4)*ln,Math.sin(ca2+0.4)*ln);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  // particles
+  for(i=0;i<S.parts.length;i++){
+    var p=S.parts[i], al=1-p.t/p.life;
+    ctx.globalAlpha=al*0.8; ctx.fillStyle=C.rock;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,6.2832); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+
+  // floating money
+  ctx.font='800 17px ui-sans-serif,system-ui,sans-serif';
+  ctx.textAlign='center'; ctx.fillStyle=C.accent;
+  for(i=0;i<S.floats.length;i++){
+    var fl=S.floats[i];
+    ctx.globalAlpha=Math.max(0,Math.min(1,(1.5-fl.t)/0.9));
+    ctx.fillText(fl.txt,fl.x,fl.y);
+  }
+  ctx.globalAlpha=1; ctx.textAlign='left';
+}
+
+// ---------- loop ----------
+var last=performance.now(), acc=0;
+function frame(now){
+  var dt=Math.min(0.05,(now-last)/1000); last=now;
+  update(dt); draw(dt);
+  acc+=dt; if(acc>0.25){acc=0; paintPanel();}
+  requestAnimationFrame(frame);
+}
+resize(); seedStars(); seedField();
+window.addEventListener('resize',function(){seedStars();});
+S.dur=duration();
+requestAnimationFrame(frame);
+
+window.G=S; window.G.spawnRock=spawnRock; window.G.buy=buy; window.G.UPS=UPS;
+window.G.geo=function(){return {cx:cx,cy:cy,R:reach(),HW:arcW()/2,dps:dps()};};
+})();
+</script>
+</body>
+</html>

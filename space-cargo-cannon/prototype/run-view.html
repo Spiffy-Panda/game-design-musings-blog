@@ -1,0 +1,1649 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space Cargo Cannon — the run view (pass 2: solid room, GUI-wireframe instruments)</title>
+<meta name="description" content="The cargo pod's interior as the player sees it during a transit: solid surfaces, two light sources, and every instrument drawn as a GUI wireframe in world space.">
+<style>
+  /* ── SCC identity palette, both round-2 amendments applied ───────────────── */
+  :root{
+    --ground:#e9edeb; --surface:#f5f7f5; --line:#ccd3d0; --line2:#adb8b4;
+    --ink:#1e2422; --ink2:#3f4a47; --ink3:#5f6a67;
+    --lamp:#a94f15;   /* amber — cabin light, human things */
+    --phos:#1d7460;   /* phosphor — readouts, machine things */
+    --warn:#a8452f;   /* fault only (SCC.14) */
+    --lamp-wash:rgba(169,79,21,.07); --phos-wash:rgba(29,116,96,.07);
+    --sans:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
+    --mono:'Cascadia Code',Consolas,'SF Mono',ui-monospace,monospace;
+    --serif:'Iowan Old Style','Palatino Linotype',Georgia,serif;
+    /* the room's own surfaces — "restricted warm greys" (§9). The panel tokens
+       are separate from --surface on purpose: an instrument face is a lit grey
+       plate, not a sheet of paper. Drawn near-white it becomes a third light
+       source and blows out a room §9 gives exactly two. */
+    --hull:#c9cfcb; --hull2:#bcc4bf; --deck:#aeb6b1; --void:#dfe4e2;
+    --panel:#dce1de; --panelwall:#ccd3cf;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ground:#0b0f0e; --surface:#121817; --line:#232c2a; --line2:#3a4644;
+      --ink:#dfe7e3; --ink2:#aab5b1; --ink3:#808d88;
+      --lamp:#ff9a4d; --phos:#55c99f; --warn:#ff8a70;
+      --lamp-wash:rgba(255,154,77,.06); --phos-wash:rgba(85,201,159,.06);
+      --hull:#4a534f; --hull2:#3e4744; --deck:#333b38; --void:#070a09;
+      --panel:#1e2523; --panelwall:#181e1c;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--ground); color:var(--ink); font:16px/1.6 var(--sans);
+    background-image:
+      radial-gradient(44% 36% at 96% 0%, var(--lamp-wash), transparent 70%),
+      radial-gradient(46% 40% at 2% 92%, var(--phos-wash), transparent 70%);}
+  a{color:var(--lamp)} a:hover{color:var(--ink)}
+  a:focus-visible{outline:2px solid var(--lamp); outline-offset:2px; border-radius:2px}
+
+  .wrap{max-width:1180px; margin-inline:auto; padding:22px clamp(14px,3vw,28px) 40px}
+  .back{display:inline-block; font:600 .92rem/1.5 var(--sans); padding:6px 2px; color:var(--lamp)}
+  .eyebrow{font:700 11px/1.5 var(--sans); letter-spacing:.2em; text-transform:uppercase;
+    color:var(--ink3); margin:14px 0 8px}
+  .eyebrow b{color:var(--lamp)}
+  h1{font:700 clamp(25px,4.2vw,40px)/1.08 var(--sans); letter-spacing:-.025em; margin:0 0 8px}
+  h1 .dim{color:var(--ink3); font-weight:400}
+  .sub{color:var(--ink2); max-width:78ch; margin:8px 0 0; font-size:15.5px}
+  .sub b{color:var(--ink)}
+
+  .flags{margin:18px 0 0; display:grid; gap:9px}
+  .flags div{border-left:3px solid var(--line2); padding:3px 0 3px 13px; max-width:88ch;
+    font-size:14.5px; color:var(--ink2)}
+  .flags div b{color:var(--ink)} .flags div.lamp{border-left-color:var(--lamp)}
+  .flags div.phos{border-left-color:var(--phos)}
+
+  /* ── the viewport ───────────────────────────────────────────────────────── */
+  #stage{position:relative; width:100%; aspect-ratio:16/10; min-height:420px;
+    background:var(--void); border:1px solid var(--line2); border-radius:4px;
+    overflow:hidden; cursor:grab; touch-action:none}
+  #stage.drag{cursor:grabbing}
+  #stage canvas{display:block; width:100%; height:100%}
+
+  /* prototype chrome — deliberately NOT in-world. Every readout the player is
+     meant to read lives on a panel inside the room; these two boxes are the
+     dev clock and the dev echo, and they are the only screen-space text left. */
+  .ov{position:absolute; font:600 11px/1.7 var(--mono); letter-spacing:.05em;
+    color:var(--ink3); pointer-events:none;
+    background:color-mix(in srgb, var(--void) 82%, transparent); padding:6px 9px;
+    border:1px dashed var(--line2); border-radius:3px}
+  #ovPhase{left:10px; top:10px}
+  #ovPhase .ph{display:block; font:700 13px/1.4 var(--mono); letter-spacing:.14em; color:var(--lamp)}
+  #ovPhase .cl{color:var(--ink2)}
+  #ovPhase .tagc{display:block; font:600 9px/1.5 var(--mono); letter-spacing:.16em;
+    text-transform:uppercase; color:var(--ink3); opacity:.75}
+  #ovHint{right:10px; bottom:10px; color:var(--ink3); font-size:10px}
+  #ribbon{position:absolute; left:10px; top:76px; width:330px; max-width:46%; height:5px;
+    display:flex; gap:2px; pointer-events:none}
+  #ribbon i{display:block; height:100%; background:var(--line2); opacity:.5;
+    border-radius:1px; position:relative}
+  #ribbon i.on{background:var(--lamp); opacity:.85}
+  #ribbon .pin{position:absolute; top:-4px; width:2px; height:13px; background:var(--ink2)}
+
+  /* ── control dock ───────────────────────────────────────────────────────── */
+  .dock{margin:14px 0 0; background:var(--surface); border:1px solid var(--line);
+    border-radius:4px; padding:13px 15px; display:grid; gap:13px}
+  .row{display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center}
+  .row > .lbl{font:700 10px/1.6 var(--sans); letter-spacing:.16em; text-transform:uppercase;
+    color:var(--ink3); min-width:74px}
+  button{font:600 12px/1 var(--sans); color:var(--ink2); background:var(--ground);
+    border:1px solid var(--line2); border-radius:3px; padding:7px 11px; cursor:pointer}
+  button:hover{border-color:var(--lamp); color:var(--ink)}
+  button[aria-pressed="true"]{border-color:var(--lamp); color:var(--lamp);
+    background:var(--lamp-wash)}
+  button:focus-visible{outline:2px solid var(--lamp); outline-offset:2px}
+  input[type=range]{accent-color:var(--lamp); width:200px; max-width:52vw}
+  .val{font:700 11.5px/1 var(--mono); color:var(--phos); min-width:64px}
+  .seg{display:flex; gap:0}
+  .seg button{border-radius:0; margin-left:-1px}
+  .seg button:first-child{border-radius:3px 0 0 3px; margin-left:0}
+  .seg button:last-child{border-radius:0 3px 3px 0}
+
+  .foot{margin-top:30px; border-top:1px solid var(--line); padding-top:16px;
+    font:13.5px/1.85 var(--sans); color:var(--ink3); max-width:88ch}
+  .foot b{color:var(--ink2)}
+  .foot code{font-family:var(--mono); font-size:.9em; color:var(--ink2)}
+  .foot ul{margin:8px 0 0; padding-left:19px} .foot li{margin:0 0 5px}
+  .m{font-family:var(--mono); font-size:.9em; color:var(--phos); font-weight:600}
+  #err{display:none; margin:14px 0 0; border-left:3px solid var(--warn); padding:8px 13px;
+    color:var(--warn); font:600 13px/1.6 var(--mono); white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <a class="back" href="../index.html">&larr; Space Cargo Cannon</a>
+
+  <p class="eyebrow">Prototype &middot; <b>pass 2 — solid room, GUI-wireframe instruments</b> &middot; not published</p>
+  <h1>The run view <span class="dim">— 2.4 &times; 3.1 &times; 2.0 m of hard box</span></h1>
+  <p class="sub">The inside of the can during a transit. The room is solid, lit by the two sources
+  §9 allows — the dimmable cabin lamp and the instruments' own backlight. Every instrument is a
+  <b>GUI wireframe</b>, drawn into a canvas and mapped onto a panel in the room, so all of its text
+  is <b>world-space</b>: it sits on the surface, turns with the surface, and goes oblique when you
+  look at it from the side. Nothing billboards. Drag to look; the seat never moves.
+  <b>All gameplay is spoofed.</b></p>
+
+  <div id="stage">
+    <div class="ov" id="ovPhase"><span class="ph">—</span><span class="cl">—</span><span class="tagc">prototype chrome — not in-world</span></div>
+    <div id="ribbon"></div>
+    <div class="ov" id="ovHint">drag&nbsp;=&nbsp;look &middot; scroll&nbsp;=&nbsp;fov</div>
+  </div>
+  <div id="err"></div>
+
+  <div class="dock">
+    <div class="row">
+      <span class="lbl">Transit</span>
+      <div class="seg">
+        <button id="bPlay" aria-pressed="true">Play</button>
+        <button id="bRe">Restart</button>
+      </div>
+      <input type="range" id="rT" min="0" max="1000" value="0" aria-label="Transit progress">
+      <span class="val" id="vT">0:00</span>
+      <span class="lbl" style="min-width:auto">Rate</span>
+      <div class="seg">
+        <button data-rate="1" aria-pressed="true">1&times;</button>
+        <button data-rate="8">8&times;</button>
+        <button data-rate="30">30&times;</button>
+      </div>
+    </div>
+    <div class="row">
+      <span class="lbl">Jump to</span>
+      <div class="seg" id="segPhase"></div>
+      <span class="lbl" style="min-width:auto">Look at</span>
+      <div class="seg" id="segLook"></div>
+    </div>
+    <div class="row">
+      <span class="lbl">Show</span>
+      <button id="bCaps" aria-pressed="true">Panel captions</button>
+      <button id="bTape" aria-pressed="true">Tape print</button>
+      <button id="bSolid" aria-pressed="true">Solid surfaces</button>
+      <button id="bFit" aria-pressed="true">Fixtures</button>
+      <button id="bReach" aria-pressed="false">Seated reach (0.75 m)</button>
+      <button id="bGrid" aria-pressed="false">Metre grid</button>
+    </div>
+    <div class="row">
+      <span class="lbl">Fit-out</span>
+      <span class="lbl" style="min-width:auto">Tubes</span>
+      <input type="range" id="rTubes" min="2" max="8" value="4" step="1" aria-label="Driver tubes">
+      <span class="val" id="vTubes">4</span>
+      <span class="lbl" style="min-width:auto">Cabin lamp</span>
+      <input type="range" id="rLamp" min="0" max="100" value="62" aria-label="Cabin lamp dimmer">
+      <span class="val" id="vLamp">62%</span>
+    </div>
+  </div>
+
+  <div class="flags">
+    <div class="lamp"><b>Everything here is spoofed.</b> The contacts, faults, temperatures, tape
+    rows and counters are a scripted Class-2 lane (11&nbsp;min, 1,200&nbsp;Mm) on a clock you can
+    scrub. No game logic exists and nothing is connected to anything.</div>
+    <div class="phos"><b>Two light sources, per §9.</b> A dimmable amber cabin lamp overhead, and
+    the instrument backlight — which here is literal: the instrument panels are unlit surfaces
+    carrying their own image, so they are the second source. Take the dimmer to zero and the room
+    goes dark while the panels stay readable, which is the claim §9 is making.</div>
+    <div><b>Still a departure from the stated art direction.</b> §9 commits to a flat-lit 2.5D
+    cutaway from a fixed orthographic camera; this is first person from the chair. It falsifies
+    nothing — no exterior view, no schematic of the surroundings, no range readout anywhere
+    (<span class="m">SCC.2</span>) — but the document has no position on perspective.</div>
+    <div><b>The reach problem is unchanged and still visible.</b> A 2.10&nbsp;m console cannot be
+    wholly in frame from a seated eye and wholly inside a 0.75&nbsp;m reach. Turn on
+    <em>Seated reach</em>.</div>
+  </div>
+
+  <div class="foot">
+    <p><b>What changed in pass 2.</b> The room's surfaces are solid meshes instead of edge lines,
+    lit by two point sources. Every instrument moved from projected HTML labels — which billboarded,
+    always facing the camera — into <code>CanvasTexture</code> panels mapped onto planes, so the text
+    is genuinely in the room. The bearing strip's pips now carry strength as <b>fill density only</b>;
+    pass 1 also grew them in height, which was a second channel and a quiet violation of
+    <span class="m">SCC.3</span>.</p>
+    <p><b>Still invented, and still the doc's silences:</b> the octagonal cross-section and the
+    tile&nbsp;→&nbsp;facet mapping; the ~20° cant on clusters A and C; which wall carries what; the
+    1.16&nbsp;m seated eye; instrument bezel depths; the run script, the contact rates, and the fault
+    flash rhythms (<span class="m">SCC.16</span> requires fault-specific rhythms and the doc authors
+    none). Deliberately absent: any exterior view, any range readout, any HUD over the world, any
+    decorative red (<span class="m">SCC.14</span>).</p>
+  </div>
+</div>
+
+<script type="module">
+const errBox = document.getElementById('err');
+const fail = (m) => { errBox.style.display='block'; errBox.textContent = 'Prototype failed to start:\n' + m; };
+
+let THREE, GUI;
+try {
+  THREE = await import('./vendor/three.module.min.js');
+  GUI   = await import('./gui-wireframe.js');
+} catch (e) {
+  fail('a module did not load — this page must be served over http, not opened from disk (ES modules are CORS-blocked on file://).\n\n' + e.message);
+  throw e;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   0.  ROOM CONSTANTS  —  §9: "2.4 x 3.1 x 2.0 m of hard box"
+   The doc never labels which axis is which. Read here as:
+     x = width  2.4  (beam)                    → half-width W = 1.2
+     y = height 2.0  (deck to ceiling)
+     z = length 3.1  (the flight axis)          → half-length L = 1.55
+   ═══════════════════════════════════════════════════════════════════════════ */
+const W = 1.2, H = 2.0, L = 1.55;
+const CHAM = 0.42;                       // chamfer — makes the 8-facet count work
+const EYE  = new THREE.Vector3(0, 1.16, -0.35);
+const REACH = 0.75;
+const FOV0 = 76;                         // ≈102° horizontal — wide, but the cabin is 2.4 m
+const CANT = 0.26;                       // ~15° inward cant on the console wings
+
+/* ── the ROOM's palette, which does NOT follow the page theme ─────────────────
+   The page chrome above and below the viewport tracks light/dark as every page
+   in this musing does. The room does not, and shouldn't: it is a windowless pod
+   lit by one dimmed amber lamp, so it is dark at noon. Rendering it in the light
+   palette made every instrument face a sheet of white paper — a third light
+   source in a room §9 gives exactly two, and the blowout that produced was the
+   most obviously wrong thing about pass 2's first build.
+   These are the SCC identity accents at their dark-mode values (the brighter,
+   more legible pair) over warm greys. Contrast against --panel #1e2523:
+   ink 13.9:1 · ink2 7.4:1 · ink3 5.2:1 · lamp 7.4:1 · phos 8.0:1 · warn 6.8:1. */
+const ROOM = {
+  hull:'#4a534f', hull2:'#3e4744', deck:'#333b38', void:'#070a09',
+  panel:'#1e2523', panelwall:'#181e1c',
+  ink:'#e6ede9', ink2:'#a9b4b0', ink3:'#8b9893',
+  line:'#2a3331', line2:'#46524e',
+  lamp:'#ff9a4d', phos:'#55c99f', warn:'#ff8a70',
+  /* The accents above are MARKING colours — ink on a plate. Used literally as
+     light colours they turn every warm grey in the room into saturated orange,
+     which is the second thing the geometry caught the document out on: §9 says
+     "amber for cabin light and human things, phosphor for readouts and machine
+     things" as though a paint and a lamp can share one value. They can't. These
+     are the same two hues as light: warm and barely tinted. */
+  lampLight:'#ffd8b4', phosLight:'#c6e9da',
+  /* felt, canvas and tape: the soft things. Warm but desaturated, so the drum
+     rack's liner reads as felt without drifting toward the red SCC.14 reserves. */
+  felt:'#554a41', canvas:'#6a6156', tape:'#7a7266',
+  /* Round-type coding on the drum end caps. Muted, not the accent values: a lit
+     Lambert surface in full --lamp is the brightest thing in a room whose only
+     lamp is dimmed, and ammunition should not out-shout the instruments. */
+  slugCap:'#a4642e', canCap:'#3d8770',
+};
+const T = ROOM;
+/* the kit's `surface` is an instrument face; its `ground` is bare wall */
+const theme = () => ({ surface:T.panel, ground:T.panelwall, line:T.line, line2:T.line2,
+                       ink:T.ink, ink2:T.ink2, ink3:T.ink3,
+                       lamp:T.lamp, phos:T.phos, warn:T.warn });
+
+/* ════════════════════════════════════════════════════════════════════════════
+   1.  RENDERER + CAMERA
+   ═══════════════════════════════════════════════════════════════════════════ */
+const stage = document.getElementById('stage');
+stage.style.background = ROOM.void;      // the frame matches the room, not the page
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(T.void);
+const cam = new THREE.PerspectiveCamera(FOV0, 16/10, 0.02, 40);
+cam.position.copy(EYE);
+
+let yaw = 0, pitch = 0.02, fov = FOV0;
+function aimCamera(){
+  cam.fov = fov; cam.updateProjectionMatrix();
+  const cp = Math.cos(pitch);
+  cam.lookAt(cam.position.x + Math.sin(yaw)*cp, cam.position.y + Math.sin(pitch),
+             cam.position.z - Math.cos(yaw)*cp);
+}
+function resize(){
+  const r = stage.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  cam.aspect = r.width / Math.max(1, r.height);
+  aimCamera();
+}
+new ResizeObserver(resize).observe(stage);
+
+/* ════════════════════════════════════════════════════════════════════════════
+   2.  THE TWO LIGHT SOURCES  (§9 commits to exactly two)
+     1. the dimmable amber cabin lamp — "that dimmer is the coziness dial"
+     2. the instrument backlight — which here is literal: every panel is an
+        unlit (MeshBasic) surface carrying its own image, so the panels ARE the
+        second source. The point light below is its spill into the room.
+   The tiny ambient term is a cheat, and the only one: without it the deck reads
+   as a void rather than as a dark floor.
+   ═══════════════════════════════════════════════════════════════════════════ */
+/* The lamp hangs in the MIDDLE of the room, not over the console. Two reasons:
+   a camper has one ceiling light and it is central, and with it over the desk the
+   aft two-thirds — the rack, the locker, the whole half of the room the Chief
+   walks to — was too dark to read. §9 also says flat-lit, so the falloff is
+   nearly linear rather than physical. */
+const LAMP_Z = 0.10;
+const cabinLamp = new THREE.PointLight(new THREE.Color(T.lampLight), 1, 8.5, 1.0);
+cabinLamp.position.set(0, H - 0.17, LAMP_Z);
+scene.add(cabinLamp);
+const backlight = new THREE.PointLight(new THREE.Color(T.phosLight), 0.45, 3.4, 1.4);
+backlight.position.set(0, 1.30, -L + 0.42);
+scene.add(backlight);
+const ambient = new THREE.AmbientLight(0xffffff, 0.17);
+scene.add(ambient);
+
+/* ════════════════════════════════════════════════════════════════════════════
+   3.  THE HULL, SOLID  —  8 facets = the 8 tiles on the Integrity Board
+   Irregular octagon: DECK, ceiling, PORT, STBD, and four chamfers. INVENTED —
+   the doc says "8 hull segments" and calls the room a can; it gives no
+   cross-section, and the soundboard models a hard rectangular box.
+   ═══════════════════════════════════════════════════════════════════════════ */
+const SECT = [
+  [-W+CHAM, 0], [ W-CHAM, 0], [ W, CHAM], [ W, H-CHAM],
+  [ W-CHAM, H], [-W+CHAM, H], [-W, H-CHAM], [-W, CHAM],
+];
+/* the doc's fault text says "SEGMENT H4", so the tiles are handled H1–H8 and the
+   long name is what the Chief would call the surface they walk to */
+const FACET_NAMES = ['DECK','STBD LWR','STBD','STBD UPR','OVHD','PORT UPR','PORT','PORT LWR'];
+const FACET_IDS   = ['H1','H2','H3','H4','H5','H6','H7','H8'];
+
+const room = new THREE.Group(); scene.add(room);
+
+function quadMesh(p0, p1, p2, p3, material){
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(
+    [...p0, ...p1, ...p2, ...p0, ...p2, ...p3], 3));
+  g.computeVertexNormals();
+  return new THREE.Mesh(g, material);
+}
+function polyMesh(pts2, z, material){       // a bulkhead: fan from the centroid
+  const cx = pts2.reduce((s,p) => s + p[0], 0) / pts2.length;
+  const cy = pts2.reduce((s,p) => s + p[1], 0) / pts2.length;
+  const v = [];
+  for (let i=0;i<pts2.length;i++){
+    const a = pts2[i], b = pts2[(i+1) % pts2.length];
+    v.push(cx, cy, z, a[0], a[1], z, b[0], b[1], z);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+  g.computeVertexNormals();
+  return new THREE.Mesh(g, material);
+}
+
+const surf = (colorKey) => new THREE.MeshLambertMaterial({
+  color: new THREE.Color(T[colorKey]), side: THREE.DoubleSide });
+
+const facets = [];
+FACET_NAMES.forEach((name, i) => {
+  const a = SECT[i], b = SECT[(i+1) % 8];
+  const m = surf(i === 0 ? 'deck' : (i === 4 ? 'hull2' : 'hull'));
+  const mesh = quadMesh([a[0],a[1],-L], [b[0],b[1],-L], [b[0],b[1],L], [a[0],a[1],L], m);
+  room.add(mesh);
+  facets.push({ name, mesh, mat:m, base: i === 0 ? 'deck' : (i === 4 ? 'hull2' : 'hull'),
+                state:'sound' });
+});
+room.add(polyMesh(SECT, -L, surf('hull2')));     // forward bulkhead (takes the barrel load)
+room.add(polyMesh(SECT,  L, surf('hull2')));     // aft bulkhead
+
+/* the seams, kept as hairlines so the 8 segments are countable */
+{
+  const seam = new THREE.LineBasicMaterial({ color:new THREE.Color(T.line2),
+    transparent:true, opacity:.55 });
+  const pts = [];
+  for (const [x,y] of SECT){ pts.push(new THREE.Vector3(x,y,-L), new THREE.Vector3(x,y,L)); }
+  for (const z of [-L, L]){
+    for (let i=0;i<8;i++){
+      const a = SECT[i], b = SECT[(i+1)%8];
+      pts.push(new THREE.Vector3(a[0],a[1],z), new THREE.Vector3(b[0],b[1],z));
+    }
+  }
+  room.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), seam));
+}
+
+/* metre grid + seated-reach sphere, both off by default */
+const grid = new THREE.Group(); grid.visible = false; scene.add(grid);
+{
+  const m = new THREE.LineBasicMaterial({ color:new THREE.Color(T.ink3), transparent:true, opacity:.35 });
+  const p = [];
+  for (let x=-1; x<=1; x+=0.5){ p.push(new THREE.Vector3(x,0.004,-L), new THREE.Vector3(x,0.004,L)); }
+  for (let z=-1.5; z<=1.5; z+=0.5){ p.push(new THREE.Vector3(-W,0.004,z), new THREE.Vector3(W,0.004,z)); }
+  grid.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(p), m));
+}
+const reach = new THREE.Group(); reach.visible = false; scene.add(reach);
+{
+  const m = new THREE.LineBasicMaterial({ color:new THREE.Color(T.lamp), transparent:true, opacity:.40 });
+  for (let k=0;k<3;k++){
+    const p = [];
+    for (let i=0;i<=48;i++){ const a = i/48*Math.PI*2; p.push(new THREE.Vector3(Math.cos(a)*REACH, Math.sin(a)*REACH, 0)); }
+    const c = new THREE.Line(new THREE.BufferGeometry().setFromPoints(p), m);
+    if (k===1) c.rotation.x = Math.PI/2;
+    if (k===2) c.rotation.y = Math.PI/2;
+    reach.add(c);
+  }
+  reach.position.set(EYE.x, EYE.y - 0.05, EYE.z);
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   4.  MOUNTS  —  a group per surface; fixtures are authored in local (u,v) on
+   that surface with +z pointing into the room.
+   ═══════════════════════════════════════════════════════════════════════════ */
+function mount(x, y, z, rotY, rotX = 0){
+  const g = new THREE.Group();
+  g.position.set(x, y, z); g.rotation.set(rotX, rotY, 0);
+  scene.add(g); return g;
+}
+const FWD  = mount(0, 0, -L, 0);
+const FA   = mount(0, 0, -L,  CANT);      // port wing — cluster A
+const FC   = mount(0, 0, -L, -CANT);      // stbd wing — cluster C
+/* Cluster D is not more flat wall — it is the desk. A vertical band below canted
+   wings is occluded by them from any seated eye, which is why real consoles put
+   the reading surfaces upright and the writing surface on an angled shelf. The
+   log band (manifest, fault strip, score, slate) is the writing surface, so it
+   goes on the shelf, tipped ~60° back toward the chair. Plate I draws it as a
+   full-width band and says nothing about its plane; this is a reading of that. */
+const DESK = mount(0, 0.63, -1.36, 0, -1.05);
+const AFT  = mount(0, 0,  L, Math.PI);
+const PORT = mount(-W, 0, 0,  Math.PI/2);
+const STBD = mount( W, 0, 0, -Math.PI/2);
+const OVHD = mount(0, H, 0, 0, Math.PI/2);
+
+/* ════════════════════════════════════════════════════════════════════════════
+   5.  DISPLAY PANELS  —  a GUI wireframe drawn into a canvas, mapped onto a
+   plane. This is where every piece of in-world text lives. Nothing billboards:
+   a panel is a surface in the room and reads obliquely when seen from the side.
+   ═══════════════════════════════════════════════════════════════════════════ */
+const panels = [];
+function addPanel(parent, id, w, h, x, y, z, ppm = 760){
+  const p = GUI.createPanel({ w, h, ppm, theme: theme() });
+  const tex = new THREE.CanvasTexture(p.canvas);
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  tex.colorSpace = THREE.SRGBColorSpace;
+  p.onCommit = () => { tex.needsUpdate = true; };
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+    new THREE.MeshBasicMaterial({ map: tex }));   // unlit — the instrument backlight
+  mesh.position.set(x, y, z);
+  parent.add(mesh);
+  const rec = { id, p, tex, mesh, w, h, dirty:true };
+  panels.push(rec);
+  return rec;
+}
+
+/* bezel carriers, so a panel reads as a mounted instrument rather than a decal */
+function bezel(parent, w, h, d, x, y, colorKey = 'hull2'){
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), surf(colorKey));
+  m.position.set(x, y, d/2);
+  parent.add(m);
+  return m;
+}
+const DEPTH = { cluster:0.045, band:0.032, wall:0.028 };
+
+bezel(FA,   0.68, 0.90, DEPTH.cluster, -0.72, 1.28);
+bezel(FWD,  0.94, 0.94, DEPTH.cluster,  0.06, 1.38);
+bezel(FC,   0.62, 0.90, DEPTH.cluster,  0.76, 1.28);
+bezel(DESK, 2.12, 0.38, DEPTH.band,     0.00, 0.00);
+
+const PN = {
+  A:    addPanel(FA,  'A',    0.64, 0.86,  -0.72, 1.28, DEPTH.cluster + 0.001, 900),
+  B:    addPanel(FWD, 'B',    0.90, 0.90,   0.06, 1.38, DEPTH.cluster + 0.001, 900),
+  C:    addPanel(FC,  'C',    0.58, 0.86,   0.76, 1.28, DEPTH.cluster + 0.001, 900),
+  D:    addPanel(DESK,'D',    2.08, 0.34,   0.00, 0.00, DEPTH.band + 0.001,    620),
+  PORT: addPanel(PORT,'PORT', 1.90, 1.10,   0.05, 1.00, DEPTH.wall,            560),
+  STBD: addPanel(STBD,'STBD', 1.90, 1.10,   0.00, 1.00, DEPTH.wall,            560),
+  AFT:  addPanel(AFT, 'AFT',  1.50, 1.10,   0.00, 0.92, 0.010,                 520),
+  OVHD: addPanel(OVHD,'OVHD', 0.62, 0.26,   0.00, 0.34, 0.030,                 700),
+};
+/* the wall panels are the wall's own drafting surface — no bezel behind them */
+
+/* ════════════════════════════════════════════════════════════════════════════
+   6.  SOLID FIXTURES  —  furniture, not displays. Their captions are drawn on
+   the wall panel behind them, so the text stays in world space.
+   ═══════════════════════════════════════════════════════════════════════════ */
+const fixtures = new THREE.Group(); scene.add(fixtures);
+function box(w, h, d, x, y, z, colorKey = 'hull', parent = fixtures){
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), surf(colorKey));
+  m.position.set(x, y, z); m.userData.tone = colorKey; parent.add(m); return m;
+}
+/** Place a fixture using its PANEL's coordinates (metres, bottom-left origin).
+    The wall mounts rotate local x onto world z, so hand-authoring world
+    positions for wall furniture silently mirrors it against the readout drawn
+    behind it. Going through the panel frame makes the two align by
+    construction — `px, py` is the fixture's centre on the panel, `d` is how far
+    it stands off the wall. */
+function panelBox(mountGroup, rec, px, py, bw, bh, d, colorKey = 'hull'){
+  const o = rec.mesh.position;
+  return box(bw, bh, d,
+    o.x - rec.w/2 + px, o.y - rec.h/2 + py, o.z + d/2,
+    colorKey, mountGroup);
+}
+
+/* ── primitives ───────────────────────────────────────────────────────────────
+   Two light sources means most of this room is lit by raking light from one
+   overhead lamp or read in near-silhouette, so detail has to be relief and
+   outline. Every solid gets optional hairline edges: in the dim aft half they
+   are often the only thing separating one object from another. */
+const edgeMat = new THREE.LineBasicMaterial({ color:new THREE.Color(T.line2),
+  transparent:true, opacity:.5 });
+function edged(mesh, threshold = 24){
+  mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, threshold), edgeMat));
+  return mesh;
+}
+/** a box with its edges drawn — the default for anything the player handles */
+function eBox(w, h, d, x, y, z, key = 'hull', parent = fixtures){
+  return edged(box(w, h, d, x, y, z, key, parent));
+}
+/** cylinder along 'x' | 'y' | 'z' */
+function cyl(r, len, x, y, z, axis = 'y', key = 'hull', parent = fixtures, seg = 12){
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, seg), surf(key));
+  if (axis === 'x') m.rotation.z = Math.PI/2;
+  if (axis === 'z') m.rotation.x = Math.PI/2;
+  m.position.set(x, y, z); m.userData.tone = key; parent.add(m); return m;
+}
+/** a tapered cylinder — kettle bodies, funnels, feet */
+function cone(r0, r1, len, x, y, z, axis = 'y', key = 'hull', parent = fixtures, seg = 12){
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, len, seg), surf(key));
+  if (axis === 'x') m.rotation.z = Math.PI/2;
+  if (axis === 'z') m.rotation.x = Math.PI/2;
+  m.position.set(x, y, z); m.userData.tone = key; parent.add(m); return m;
+}
+/** a torus — mug handles, hooks, gaskets, hose loops */
+function ring(R, r, x, y, z, key = 'hull', parent = fixtures, seg = 10, rad = 16){
+  const m = new THREE.Mesh(new THREE.TorusGeometry(R, r, seg, rad), surf(key));
+  m.position.set(x, y, z); m.userData.tone = key; parent.add(m); return m;
+}
+/** a thin bar spanning two points — rails, struts, straps, pipe runs */
+function strut(a, b, r, key = 'hull2', parent = fixtures, seg = 8){
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+  const d = new THREE.Vector3().subVectors(B, A);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), seg), surf(key));
+  m.position.copy(A).addScaledVector(d, 0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), d.clone().normalize());
+  m.userData.tone = key; parent.add(m); return m;
+}
+/** a thin plate lying along the chord between two cross-section vertices, at z —
+    the room's ring frames, kick strips and coamings are all this shape */
+function chordPlate(ai, bi, z, wide, deep, key = 'hull2', parent = fixtures){
+  const a = SECT[ai], b = SECT[bi];
+  const mx = (a[0]+b[0])/2, my = (a[1]+b[1])/2;
+  const len = Math.hypot(b[0]-a[0], b[1]-a[1]);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(len, wide, deep), surf(key));
+  m.position.set(mx, my, z);
+  m.rotation.z = Math.atan2(b[1]-a[1], b[0]-a[0]);
+  m.userData.tone = key; parent.add(m); return m;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   6a.  THE ROOM'S OWN STRUCTURE  —  the deck, the ceiling, the frames.
+   These are the two biggest surfaces in the pod and the document says nothing
+   about either. Everything here is invented, but it is invented from the
+   constraint the doc IS explicit about: ten-plus g at launch. A room that gets
+   fired out of a barrel is a room where every surface is a tie-down, every run
+   is clipped down, and nothing is merely resting on anything.
+   ═══════════════════════════════════════════════════════════════════════════ */
+const structure = new THREE.Group(); room.add(structure);
+const tiedowns = [];
+{
+  /* ring frames — the pod is a pressure hull and shows its ribs inside */
+  for (const z of [-1.02, -0.40, 0.34, 1.06]){
+    for (let i=0;i<8;i++) chordPlate(i, (i+1)%8, z, 0.055, 0.022, 'hull2', structure);
+  }
+
+  /* the walkway grating: the only part of the deck you stand on, so it is the
+     only part that is grating. Bars run across the walk, the way you'd want
+     them under a boot. */
+  const g = new THREE.Group(); structure.add(g);
+  for (let z = -1.16; z <= 1.36; z += 0.126)
+    box(1.06, 0.038, 0.058, 0, 0.024, z, 'hull', g);
+  box(0.055, 0.058, 2.66, -0.555, 0.030, 0.10, 'hull2', g);   // walkway stringers
+  box(0.055, 0.058, 2.66,  0.555, 0.030, 0.10, 'hull2', g);
+
+  /* kick strips where the deck meets the lower chamfers — every camper has them
+     and they are the first thing to get scuffed */
+  box(0.10, 0.06, 3.02, -0.80, 0.030, 0, 'hull2', structure);
+  box(0.10, 0.06, 3.02,  0.80, 0.030, 0, 'hull2', structure);
+
+  /* deck tie-downs. Six of them, because the crates and drums the chandler
+     sells arrive on this floor and have to be strapped down before the next
+     shot. The doc has the player stow purchases by hand and never says into
+     what — this is the what. */
+  for (const [x, z] of [[-0.34,-0.90],[0.34,-0.90],[-0.34,0.10],[0.34,0.10],[-0.34,1.10],[0.34,1.10]]){
+    const r = ring(0.036, 0.008, x, 0.026, z, 'hull2', structure, 8, 12);
+    r.rotation.x = Math.PI/2 - 0.35;      // lying over, the way an unused ring does
+    tiedowns.push(r);
+  }
+  /* a floor drain, off the walkway, under the plant where a loop would weep */
+  cyl(0.055, 0.014, 0.72, 0.008, 0.34, 'y', 'hull2', structure, 12);
+
+  /* ceiling: two conduit runs and a bundle, clipped down at intervals. The bus
+     has to get from the board to twelve breeches somehow, and the doc costs
+     0.12 m³ per tube without ever routing the cable. */
+  cyl(0.040, 2.90, -0.58, 1.935, 0.05, 'z', 'hull2', structure, 10);
+  cyl(0.040, 2.90,  0.58, 1.935, 0.05, 'z', 'hull2', structure, 10);
+  for (const dx of [-0.03, 0, 0.03])
+    cyl(0.016, 2.90, -0.80 + dx, 1.905 + Math.abs(dx), 0.05, 'z', 'hull2', structure, 6);
+  for (const z of [-1.02, -0.40, 0.34, 1.06]){
+    for (const x of [-0.58, 0.58, -0.80]) box(0.11, 0.030, 0.036, x, 1.895, z, 'hull', structure);
+  }
+
+  /* the grab rail. In a room that pulls ten g and has nothing to look out of,
+     this is the handhold you use to get out of the chair and cross to the rack
+     — and the piece of the room that will be worn smoothest. */
+  cyl(0.022, 2.10, 0.40, 1.855, 0.20, 'z', 'hull', structure, 10);
+  for (const z of [-0.80, 0.30, 1.20]) strut([0.40, 1.855, z], [0.40, 1.985, z], 0.014, 'hull2', structure);
+}
+
+/* ── the chair — "not an instrument"; a haptic channel ─────────────────────── */
+{
+  const c = new THREE.Group(); fixtures.add(c);
+  const cx = EYE.x, cz = EYE.z + 0.06;
+  edged(box(0.48, 0.075, 0.44, cx, 0.455, cz, 'hull2', c));            // pan
+  /* A LOW back, not an armchair. Partly because a 2.4 m room gets a work stool
+     rather than a seat, and partly measured: a full backrest 0.28 m from the eye
+     subtends ±40° and blanks the entire aft half of the room the moment you turn
+     your head. The camera has a fixed head position and no torso to twist. */
+  edged(box(0.42, 0.30, 0.070, cx, 0.655, cz + 0.215, 'hull2', c));
+  box(0.115, 0.30, 0.115, cx, 0.29, cz, 'deck', c);                    // post
+  cyl(0.19, 0.035, cx, 0.145, cz, 'y', 'hull2', c, 14);                // base plate
+  for (const [dx, dz] of [[-0.15,-0.15],[0.15,-0.15],[-0.15,0.15],[0.15,0.15]])
+    strut([cx+dx*0.2, 0.145, cz+dz*0.2], [cx+dx, 0.030, cz+dz], 0.020, 'hull2', c);
+  /* armrests — and the harness. Ten g with hands unusable means you are
+     strapped in for BOOST and ARRESTOR, which the doc implies and never states.
+     The buckle rides on the left because the right hand is the one on the pad. */
+  for (const dx of [-0.285, 0.285]){
+    box(0.055, 0.045, 0.30, cx + dx, 0.655, cz - 0.02, 'hull', c);
+    strut([cx+dx, 0.635, cz+0.10], [cx+dx, 0.500, cz+0.16], 0.016, 'hull2', c);
+  }
+  /* the harness, off the low back's top corners. Ten g with hands unusable means
+     you are strapped in for BOOST and ARRESTOR — implied throughout and never
+     stated. The buckle rides left because the right hand is the one on the pad. */
+  strut([cx-0.19, 0.800, cz+0.20], [cx-0.06, 0.535, cz-0.13], 0.018, 'hull', c);
+  strut([cx+0.19, 0.800, cz+0.20], [cx+0.02, 0.535, cz-0.13], 0.018, 'hull', c);
+  edged(box(0.080, 0.070, 0.050, cx - 0.050, 0.522, cz - 0.135, 'hull2', c));      // buckle
+}
+
+/* the carcass under the desk shelf — every surface does two jobs, so it is a
+   drawer, and the drawer is the one that is never quite shut */
+{
+  edged(box(2.12, 0.30, 0.30, 0, 0.40, -L + 0.20, 'hull2'));
+  const dr = edged(box(0.86, 0.17, 0.26, -0.30, 0.405, -L + 0.245, 'hull'));
+  dr.position.z += 0.035;                                    // left proud
+  cyl(0.014, 0.34, -0.30, 0.405, -L + 0.385, 'x', 'hull2', fixtures, 8);   // drawer pull
+  edged(box(0.60, 0.17, 0.26, 0.62, 0.405, -L + 0.245, 'hull'));
+  cyl(0.014, 0.24, 0.62, 0.405, -L + 0.360, 'x', 'hull2', fixtures, 8);
+}
+
+/* the cabin lamp — a shade, because a bare source in a 2 m room is a glare
+   source, and because the dimmer is the coziness dial and a dial wants a fixture */
+{
+  const lz = LAMP_Z;
+  cyl(0.022, 0.10, 0, H - 0.05, lz, 'y', 'hull2', fixtures, 8);      // stem
+  cone(0.055, 0.155, 0.11, 0, H - 0.135, lz, 'y', 'hull', fixtures, 16);  // shade
+  edged(box(0.20, 0.035, 0.20, 0, H - 0.018, lz, 'hull2'));          // ceiling rose
+  ring(0.145, 0.010, 0, H - 0.192, lz, 'hull2', fixtures, 8, 20).rotation.x = Math.PI/2;
+}
+
+/* ── THE RESTRAINT GRAMMAR ────────────────────────────────────────────────────
+   Four keepers, instanced everywhere, and the room's real vocabulary. On a boat
+   or in a van "everything has its place" is not an aesthetic — it is what a latch
+   means, and the scuffed one is the dent you put there. So: the cam latch (rigid,
+   high-use), the spring clip (small, frequent), the net (bulk and irregular), the
+   tether (things that are in use and must not leave). An object caught BETWEEN
+   states — an unbuckled harness, a latch hanging open on an empty slot, a strap
+   coiled on its hook — is how the room tells time, and it costs no new geometry.
+   ─────────────────────────────────────────────────────────────────────────────*/
+/** panel coords → the mount's local frame, so any primitive can be placed on a
+    wall in the same numbers its readout is drawn in */
+const pPt = (rec, px, py, d = 0) => {
+  const o = rec.mesh.position;
+  return [o.x - rec.w/2 + px, o.y - rec.h/2 + py, o.z + d];
+};
+/** a cam latch. `open` swings the lever — the state that tells the time. */
+function camLatch(x, y, z, open, key = 'hull2', parent = fixtures, scale = 1){
+  const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g);
+  edged(box(0.042*scale, 0.030*scale, 0.016*scale, 0, 0, 0.008*scale, key, g));   // keeper plate
+  const lev = box(0.014*scale, 0.062*scale, 0.011*scale, 0, 0, 0.022*scale, 'hull', g);
+  lev.rotation.x = open ? -1.15 : 0;
+  lev.position.y = open ? 0.020*scale : 0;
+  return g;
+}
+/** a spring clip — a U of wire that grips what it is holding */
+function springClip(x, y, z, r = 0.030, key = 'hull2', parent = fixtures){
+  const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g);
+  const c = ring(r, 0.0045, 0, 0, 0, key, g, 6, 14);
+  c.rotation.y = Math.PI/2;
+  box(0.014, 0.014, 0.012, 0, -r, 0, key, g);
+  return g;
+}
+/** a tether or a slack strap — three segments with a sag, so it reads as line
+    rather than as a rod. Deliberately sagging in −y: whether coast is ballistic
+    (and therefore weightless, and therefore nothing sags) is a question the
+    document has never answered — see the notes below the viewport. */
+function tether(a, b, sag = 0.05, r = 0.006, key = 'hull', parent = fixtures){
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+  const pts = [A];
+  for (let i=1;i<=2;i++){
+    const f = i/3;
+    const p = new THREE.Vector3().lerpVectors(A, B, f);
+    p.y -= Math.sin(f * Math.PI) * sag;
+    pts.push(p);
+  }
+  pts.push(B);
+  for (let i=0;i<3;i++) strut(pts[i].toArray(), pts[i+1].toArray(), r, key, parent, 6);
+}
+/** a cargo net: a tube frame with crossed lacing */
+function cargoNet(x, y, z, w, h, rotY, parent = fixtures){
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rotY; parent.add(g);
+  const r = 0.010;
+  strut([-w/2,-h/2,0],[ w/2,-h/2,0], r, 'hull2', g); strut([-w/2, h/2,0],[ w/2, h/2,0], r, 'hull2', g);
+  strut([-w/2,-h/2,0],[-w/2, h/2,0], r, 'hull2', g); strut([ w/2,-h/2,0],[ w/2, h/2,0], r, 'hull2', g);
+  for (let i=1;i<4;i++){
+    const f = i/4;
+    strut([-w/2 + w*f, -h/2, 0.012], [-w/2 + w*f + 0.10, h/2, 0.012], 0.0045, 'hull', g);
+    strut([-w/2 + w*f, h/2, 0.012], [-w/2 + w*f + 0.10, -h/2, 0.012], 0.0045, 'hull', g);
+  }
+  return g;
+}
+
+/* CLUSTER E — the rack, on the port wall aft of the seat. Plate I draws E as the
+   panel's bottom band; the doc requires crossing the room to it. Read as: the
+   band is the readout, the rack is the furniture below it. Placement invented. */
+const drums = [];
+let mug, mugHomeZ;
+{
+  /* an OPEN frame — posts and rails, not a cabinet: you have to see which slot
+     is empty from across the room, and the felt liner the doc names has to show */
+  const [rx, ry, rz] = pPt(PN.PORT, 0.50, 0.42, 0);
+  const fr = new THREE.Group(); PORT.add(fr);
+  for (const dy of [-0.17, 0.17]) box(0.90, 0.030, 0.150, rx, ry + dy, rz + 0.075, 'hull2', fr);
+  for (let i=0;i<7;i++) box(0.024, 0.34, 0.150, rx - 0.45 + i*0.15, ry, rz + 0.075, 'hull2', fr);
+  box(0.90, 0.34, 0.014, rx, ry, rz + 0.007, 'felt', fr);            // the felt liner, inset
+  for (let i=0;i<6;i++){
+    const [dx, dy, dz] = pPt(PN.PORT, 0.10 + i*0.14, 0.42, 0.075);
+    /* drums are CYLINDERS with a coloured end cap per round type — the doc codes
+       them by round, amber slug / phosphor canister, and never red. A short
+       capping cylinder, not a ring: a floating torus reads as a doughnut and was
+       the brightest thing in the room. */
+    const d = cyl(0.052, 0.130, dx, dy, dz, 'z', 'hull', PORT, 14);
+    const capKey = i % 2 ? 'canCap' : 'slugCap';
+    const cap = cyl(0.046, 0.018, dx, dy, dz + 0.070, 'z', capKey, PORT, 14);
+    const grab = strut([dx - 0.030, dy + 0.062, dz], [dx + 0.030, dy + 0.062, dz], 0.008, 'hull2', PORT);
+    /* An empty slot is a drum that is currently seated in a tube — so the rack's
+       physical state mirrors the readout above it, which is this document's whole
+       epistemology expressed as furniture. Its latch hangs open. */
+    const latch = camLatch(dx, dy - 0.185, dz - 0.030, false, 'hull2', PORT);
+    drums.push({ mesh:d, cap, grab, latch, home:dy });
+  }
+
+  /* the tool roll — canvas, with the tool handles standing out of it, and the
+     bare shelf under the one taken last */
+  {
+    const [tx, ty, tz] = pPt(PN.PORT, 0.22, 0.13, 0);
+    cyl(0.065, 0.42, tx, ty, tz + 0.070, 'x', 'hull', PORT, 12);
+    for (let i=0;i<5;i++)
+      cyl(0.010, 0.085, tx - 0.155 + i*0.078, ty + 0.085, tz + 0.070, 'y', 'hull2', PORT, 6);
+    for (const dx of [-0.13, 0.13])                                  // the roll straps
+      strut([tx+dx, ty - 0.068, tz+0.070], [tx+dx, ty + 0.068, tz+0.070], 0.007, 'hull2', PORT);
+  }
+  /* patch mats, four of them, under a bungee */
+  {
+    const [px2, py2, pz2] = pPt(PN.PORT, 0.72, 0.13, 0);
+    for (let i=0;i<4;i++) box(0.185, 0.022, 0.115, px2, py2 - 0.033 + i*0.026, pz2 + 0.060, 'hull', PORT);
+    strut([px2-0.10, py2+0.055, pz2+0.050], [px2+0.10, py2+0.055, pz2+0.050], 0.006, 'hull2', PORT);
+  }
+  /* the spares locker — piano hinge, two toggle latches, and one dented corner:
+     the dent you put there, in geometry rather than in a texture */
+  {
+    const [lx, ly, lz] = pPt(PN.PORT, 1.45, 0.26, 0);
+    edged(box(0.44, 0.44, 0.30, lx, ly, lz + 0.15, 'hull2', PORT));
+    cyl(0.010, 0.42, lx - 0.215, ly, lz + 0.29, 'y', 'hull', PORT, 8);     // piano hinge
+    camLatch(lx + 0.185, ly + 0.11, lz + 0.30, false, 'hull2', PORT, 1.3);
+    camLatch(lx + 0.185, ly - 0.11, lz + 0.30, false, 'hull2', PORT, 1.3);
+    const dent = box(0.075, 0.075, 0.075, lx + 0.205, ly - 0.205, lz + 0.30, 'deck', PORT);
+    dent.rotation.set(0.6, 0.5, 0.4);                                      // a clipped corner
+  }
+}
+
+/* ── the plant, starboard: tap handles, pipe runs, cells with stirrups ─────── */
+{
+  /* pump and scrubber as cylindrical bodies with flanges — round because hands
+     touch them, and because a pump is a pump */
+  const [ux, uy, uz] = pPt(PN.STBD, 0.62, 0.16, 0);
+  cyl(0.135, 0.28, ux, uy, uz + 0.14, 'z', 'hull2', STBD, 14);
+  ring(0.140, 0.014, ux, uy, uz + 0.27, 'hull', STBD, 6, 18);
+  const [sx, sy, sz] = pPt(PN.STBD, 0.98, 0.16, 0);
+  edged(box(0.34, 0.28, 0.30, sx, sy, sz + 0.15, 'hull2', STBD));
+  cyl(0.062, 0.10, sx + 0.09, sy, sz + 0.32, 'z', 'hull', STBD, 12);       // cartridge door
+  camLatch(sx - 0.10, sy, sz + 0.31, false, 'hull2', STBD);
+  const [spx, spy, spz] = pPt(PN.STBD, 1.20, 0.12, 0);
+  cyl(0.055, 0.16, spx, spy, spz + 0.09, 'z', 'hull', STBD, 12);           // a spent cartridge
+  springClip(spx, spy + 0.075, spz + 0.09, 0.026, 'hull2', STBD);
+
+  /* the sixteen taps get T-handles, and the four that are OPEN sit at a
+     different angle — tap angle is game state you can read from the doorway */
+  const taps = [];
+  for (let i=0;i<16;i++){
+    const [tx, ty, tz] = pPt(PN.STBD, 0.135 + (i % 4)*0.1665, 0.905 - Math.floor(i/4)*0.0865, 0);
+    cyl(0.020, 0.055, tx, ty, tz + 0.028, 'z', 'hull2', STBD, 8);
+    const hb = cyl(0.008, 0.070, tx, ty, tz + 0.062, 'y', 'hull', STBD, 6);
+    hb.rotation.z = i < 4 ? Math.PI/2 : 0;                                 // open vs shut
+    taps.push(hb);
+  }
+  /* pipe runs, pump → manifold → wall glands. The doc costs a cooling loop at
+     1.5 A and 0.03 m³ and never routes one. */
+  strut([...pPt(PN.STBD, 0.62, 0.32, 0.10)], [...pPt(PN.STBD, 0.62, 0.60, 0.05)], 0.018, 'hull2', STBD);
+  strut([...pPt(PN.STBD, 0.62, 0.60, 0.05)], [...pPt(PN.STBD, 0.30, 0.60, 0.05)], 0.018, 'hull2', STBD);
+  for (const px3 of [0.30, 0.62, 0.90]) springClip(...pPt(PN.STBD, px3, 0.60, 0.05), 0.026, 'hull', STBD);
+
+  /* four cells in an open frame with stirrup handles — and one sitting proud,
+     the one swapped in a hurry */
+  for (let i=0;i<4;i++){
+    const [cx2, cy2, cz2] = pPt(PN.STBD, 0.108 + i*0.090, 0.395, 0);
+    const proud = i === 2 ? 0.030 : 0;
+    edged(box(0.072, 0.145, 0.110, cx2, cy2, cz2 + 0.055 + proud, 'hull', STBD));
+    const st = ring(0.026, 0.006, cx2, cy2 + 0.085, cz2 + 0.055 + proud, 'hull2', STBD, 6, 12);
+    st.rotation.y = Math.PI/2;
+  }
+
+  /* the kettle: body, spout, folding bail, and a heater base it latches into.
+     Near-boiling water in a vehicle that pulls ten g needs that base, and the
+     latches are the room saying so. */
+  const [kx, ky, kz] = pPt(PN.STBD, 1.45, 0.30, 0);
+  edged(box(0.16, 0.028, 0.16, kx, ky - 0.085, kz + 0.080, 'hull2', STBD));    // heater base
+  cone(0.058, 0.068, 0.135, kx, ky, kz + 0.080, 'z', 'hull', STBD, 14);
+  cyl(0.014, 0.075, kx + 0.062, ky + 0.030, kz + 0.080, 'x', 'hull2', STBD, 6);  // spout
+  const bail = ring(0.058, 0.007, kx, ky + 0.055, kz + 0.080, 'hull2', STBD, 6, 14);
+  bail.rotation.y = Math.PI/2;
+  camLatch(kx - 0.070, ky - 0.062, kz + 0.090, false, 'hull2', STBD);
+  camLatch(kx + 0.070, ky - 0.062, kz + 0.090, false, 'hull2', STBD);
+  tether([kx + 0.055, ky - 0.070, kz + 0.030], [kx + 0.150, ky - 0.010, kz + 0.020], 0.035, 0.005, 'hull', STBD);
+
+  /* the mug on its hook, and the seating ring on the shelf below it — geometry
+     doing the coffee-ring's job. Per the g-axis note, the hook's throat opens
+     AFT, so boost presses the mug into it rather than out of it. */
+  const [mx, my, mz] = pPt(PN.STBD, 1.68, 0.28, 0);
+  mug = cyl(0.043, 0.095, mx, my, mz + 0.058, 'z', 'hull', STBD, 14);
+  mugHomeZ = mug.position.z;
+  const mh = ring(0.032, 0.006, mx + 0.052, my, mz + 0.058, 'hull2', STBD, 6, 12);
+  mh.rotation.y = Math.PI/2;                                              // the handle
+  cyl(0.008, 0.055, mx, my + 0.075, mz + 0.040, 'y', 'hull2', STBD, 6);   // the hook post
+  const hook = ring(0.020, 0.006, mx, my + 0.052, mz + 0.062, 'hull2', STBD, 6, 12);
+  hook.rotation.x = Math.PI/2;                                            // throat opening aft
+  const seat = ring(0.048, 0.005, mx, my - 0.085, mz + 0.020, 'hull2', STBD, 6, 18);
+  seat.rotation.x = Math.PI/2;
+  edged(box(0.16, 0.022, 0.14, mx, my - 0.098, mz + 0.070, 'hull2', STBD));   // the shelf
+}
+/* the hatch is flush with the aft bulkhead, so it is drawn on the panel rather
+   than built — see drawAFT(). */
+
+/* ── the desk's own clutter — the things in use ────────────────────────────── */
+{
+  /* THE COZINESS DIAL. §9 calls the lamp dimmer "the coziness dial" and it is
+     the most thematically loaded control in the game; until now it existed only
+     as a percentage on a ceiling panel. It gets an oversized knob with a detent
+     arc, at the port end of the desk, inside seated reach. */
+  const [kx, ky, kz] = [-0.92, 0.70, -L + 0.30];
+  cyl(0.038, 0.030, kx, ky, kz, 'y', 'hull', fixtures, 16);
+  box(0.010, 0.034, 0.052, kx, ky + 0.004, kz - 0.024, 'lamp', fixtures);   // the pointer
+  for (let i=0;i<9;i++){
+    const a = -0.9 + i * 0.225;
+    box(0.006, 0.010, 0.006, kx + Math.sin(a)*0.052, ky - 0.012, kz - Math.cos(a)*0.052,
+      'hull2', fixtures);
+  }
+  /* The clipboard sits over the panel's own MANIFEST CLIP block and nowhere
+     else: the desk shelf is a readout surface, and a prop parked over the fault
+     strip is the same legibility bug as a wall tinting itself. The physical
+     clutter is confined to the two places the drawing leaves empty — the manifest
+     block, and the near lip below the fault strip. */
+  const cb = edged(box(0.22, 0.012, 0.27, -0.885, 0.680, -L + 0.335, 'hull'));
+  cb.rotation.x = -1.05;
+  box(0.14, 0.016, 0.028, -0.885, 0.735, -L + 0.245, 'hull2');              // the clip bar
+  cyl(0.007, 0.15, -0.720, 0.694, -L + 0.320, 'z', 'hull2', fixtures, 6);   // the pencil
+  tether([-0.720, 0.694, -L + 0.395], [-0.640, 0.615, -L + 0.450], 0.040, 0.004, 'hull');
+
+  /* three paper slips under a spring-clip rail, on the near lip, each at a
+     slightly different skew — one crooked thing is human, ten is a shipwreck */
+  cyl(0.008, 0.34, 0.10, 0.578, -L + 0.318, 'x', 'hull2', fixtures, 6);
+  for (let i=0;i<3;i++){
+    const s = edged(box(0.080, 0.005, 0.085, -0.03 + i*0.105, 0.566, -L + 0.352, 'hull'));
+    s.rotation.set(-1.05, (i % 2 ? 1 : -1) * (0.045 + i*0.02), 0);
+  }
+  /* the roll of spent tape. The doc puts it on the floor; under ten g a loose
+     cylinder on the floor is a projectile, so a careful person wedges it under
+     the bungee on the desk carcass — which is also what makes it a career
+     rather than litter. A cylinder now, not a box. */
+  strut([-0.06, 0.545, -L + 0.36], [0.34, 0.545, -L + 0.36], 0.006, 'hull2');
+  cyl(0.072, 0.075, 0.06, 0.520, -L + 0.345, 'x', 'tape', fixtures, 14);
+  cyl(0.070, 0.070, 0.22, 0.515, -L + 0.345, 'x', 'tape', fixtures, 14);
+}
+
+/* ── the human aft wall ────────────────────────────────────────────────────── */
+{
+  /* the taped photograph, three degrees off square. The skew is the human, and
+     it is the ONLY image in the room — one is a life, three is set dressing. */
+  const [px, py, pz] = pPt(PN.AFT, 0.185, 0.815, 0.004);
+  const ph2 = box(0.26, 0.20, 0.006, px, py, pz, 'hull', AFT);
+  ph2.rotation.z = 0.052;
+  for (const [ax, ay] of [[-0.13,0.10],[0.13,0.10],[-0.13,-0.10],[0.13,-0.10]])
+    box(0.045, 0.030, 0.003, px + ax, py + ay, pz + 0.004, 'tape', AFT);
+
+  /* the slate's chalk ledge — two sticks, one a stub, and an eraser */
+  const [sx, sy, sz] = pPt(PN.AFT, 1.32, 0.545, 0.004);
+  box(0.30, 0.016, 0.045, sx, sy, sz + 0.022, 'hull2', AFT);
+  cyl(0.010, 0.075, sx - 0.090, sy + 0.018, sz + 0.024, 'x', 'hull', AFT, 8);
+  cyl(0.010, 0.032, sx - 0.005, sy + 0.018, sz + 0.024, 'x', 'hull', AFT, 8);
+  edged(box(0.060, 0.030, 0.038, sx + 0.095, sy + 0.024, sz + 0.024, 'felt', AFT));
+
+  /* the cargo net, port of the hatch. Under arrest the aft wall becomes a
+     launcher pointed at the chair, so it is rightly the most disciplined
+     surface in the room — and the rolled jacket in it is the entire answer to
+     "where does the body live", without a bunk falsifying the 40-minute clock. */
+  const [nx, ny, nz] = pPt(PN.AFT, 0.185, 0.330, 0.10);
+  cargoNet(nx, ny, nz, 0.42, 0.44, 0, AFT);
+  cyl(0.070, 0.30, nx, ny, nz - 0.045, 'x', 'canvas', AFT, 14);
+  for (const dx of [-0.09, 0.09]){
+    const b = ring(0.074, 0.007, nx + dx, ny, nz - 0.045, 'hull2', AFT, 6, 14);
+    b.rotation.y = Math.PI/2;
+  }
+}
+
+/* ── one old hull patch, port lower chamfer, visible from the chair when you
+   turn toward the hatch. A patch is proud of the surface by nature, so it reads
+   as relief rather than as the decal an earlier note deferred it to — and it is
+   the first entry in the wear layer the doc says is never auto-cleared. ─────── */
+{
+  const p = chordPlate(7, 0, 0.82, 0.30, 0.020, 'hull', structure);
+  p.position.x *= 0.965; p.position.y *= 0.965;
+  for (const d of [-0.10, 0.10]){
+    const dog = box(0.036, 0.055, 0.030, p.position.x * 0.99, p.position.y * 0.99, 0.82 + d,
+      'hull2', structure);
+    dog.rotation.z = p.rotation.z;
+  }
+}
+
+/* ── the deck kit. The CENTRE STAYS EMPTY: it is the loading floor where a
+   carried drum and a berth-bought crate exist, and that negative space is the
+   room's lung. ─────────────────────────────────────────────────────────────── */
+{
+  /* the tread path — chair → rack → locker → hatch, 2 mm proud, and the two
+     most-trafficked plates in a different tone because they were replaced,
+     not painted. "Used in the places their hands go", for feet. */
+  const tread = [[-0.30,-0.35,0],[-0.34,0.05,1],[-0.30,0.45,1],[-0.16,0.85,0],[0.02,1.20,0]];
+  for (const [x, z, worn] of tread)
+    box(0.42, 0.012, 0.34, x, 0.049, z, worn ? 'hull2' : 'deck', structure);
+
+  /* foot restraints at the three work stations — heel hoops. They answer a
+     ballistic (and therefore weightless) coast if that is the ruling, and read
+     as deliberate in silhouette either way. */
+  for (const [x, z, rot] of [[0.0,-0.62,0],[-0.42,0.10,Math.PI/2],[0.46,-0.10,Math.PI/2]]){
+    const hoop = ring(0.062, 0.010, x, 0.052, z, 'hull2', structure, 6, 14);
+    hoop.rotation.set(0, rot, 0);
+  }
+  /* a clip bin of spent rolls in the forward-port corner: a career, not litter */
+  edged(box(0.20, 0.16, 0.20, -0.62, 0.105, -1.28, 'hull2', structure));
+  cyl(0.062, 0.070, -0.62, 0.150, -1.31, 'x', 'tape', structure, 12);
+  cyl(0.060, 0.070, -0.62, 0.150, -1.24, 'x', 'tape', structure, 12);
+
+  /* the grab rail gets a tape wrap where the hand actually lands — the Chief's
+     own grip repair, and the piece of this room that will wear smoothest */
+  cyl(0.030, 0.26, 0.40, 1.855, 0.32, 'z', 'tape', structure, 10);
+
+  /* one authored duct run: scrubber → starboard chamfer → forward bulkhead, with
+     pipe clamps, one of them replaced by a tape wrap. One duct with a story
+     beats ten greebles, and the ceiling's real job is to hold the light. */
+  const duct = box(0.13, 0.11, 2.30, 0.0, 0.0, 0.0, 'hull2', structure);
+  duct.position.set(0.94, 1.63, -0.10); duct.rotation.z = -0.42;
+  for (const z of [-1.02, -0.40, 0.34, 1.06])
+    box(0.16, 0.030, 0.040, 0.94 + (z + 0.10) * 0, 1.63, z, 'hull', structure)
+      .rotation.z = -0.42;
+  cyl(0.078, 0.10, 0.94, 1.63, 0.70, 'z', 'tape', structure, 10);
+}
+
+/* tube breeches, intruding on the upper chamfers. Rebuilt with the tube count. */
+const breeches = new THREE.Group(); fixtures.add(breeches);
+
+/* ════════════════════════════════════════════════════════════════════════════
+   7.  THE RUN  —  a scripted Class-2 lane. All of it is spoofed.
+   Phase fractions are the doc's (§2); everything inside them is invented.
+   ═══════════════════════════════════════════════════════════════════════════ */
+const LANE = { name:'CLASS 2', secs:660, mm:1200 };
+const PHASES = [
+  { id:'BOOST',       a:0.00, b:0.02, note:'ten-plus g · hands unusable' },
+  { id:'CLEAN COAST', a:0.02, b:0.20, note:'charge, seat, set the bug, chalk a band' },
+  { id:'FIELDS',      a:0.20, b:0.92, note:'1–5 debris fields · every budget is measured here' },
+  { id:'ARRESTOR',    a:0.92, b:1.00, note:'structural load · bad patches say so now' },
+];
+const FIELDS = [
+  { a:0.24, b:0.42, rate:22, spread:[2, 11], sig:'a wall, low on the port side' },
+  { a:0.50, b:0.66, rate:14, spread:[9, 18], sig:'constant-closure pairs' },
+  { a:0.72, b:0.90, rate:30, spread:[4, 22], sig:'one wide cluster' },
+];
+const FAULT_FAMILY = [
+  { w:'FUSE POP — PD-2 FEED',       c:'tube',  rhythm:[1,0,1,0,0,0] },
+  { w:'COIL SAG — PD-1 OVER 75 °C', c:'tube',  rhythm:[1,1,0,0,0,0] },
+  { w:'FEED JAM — PD-3 TRAY',       c:'tube',  rhythm:[1,0,0,1,0,0] },
+  { w:'MICRO-BREACH — SEGMENT H4',  c:'hull',  rhythm:[1,1,1,0,0,0] },
+  { w:'SCRUBBER SATURATION',        c:'plant', rhythm:[1,0,0,0,1,0] },
+  { w:'CELL DEAD — STACK 3',        c:'plant', rhythm:[1,1,0,1,0,0] },
+];
+const NPIP = 24;
+
+/* Open at real time, a little way into CLEAN COAST. BOOST at 8× is 1.6 s of
+   shaking and then it is over, which is no way to get a feel for the room. */
+const T_START = 0.035 * 660;             // ≈0:23 — ballistic, kettle not on yet
+let t = T_START, playing = true, rate = 1, TUBES = 4;
+const tubes = [];
+const sim = {
+  contacts:[], tape:[], score:0, dust:40, pres:101, skin:22, core:18, amps:26,
+  cells:[1,1,1,0], taps:4, fault:null, faultT:0, spawnAcc:0, seed:1234, tapeMark:null,
+  slew:0, lead:0.5,
+};
+const rnd = () => (sim.seed = (sim.seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+const phaseAt = (f) => PHASES.find(p => f < p.b) || PHASES[3];
+
+function buildTubes(n){
+  breeches.clear(); tubes.length = 0;
+  for (let i=0;i<n;i++){
+    const side = i % 2 ? 1 : -1, k = Math.floor(i/2);
+    const bx = side*(W-0.30), by = H-0.34, bz = -0.55 + k*0.62;
+    const m = box(0.17, 0.17, 0.44, bx, by, bz, 'hull2', breeches);
+    m.rotation.z = side * -0.5;
+    /* breech dressing: a ring of studs on the face, a cocking handle, and the
+       charge cable in a catenary down to a wall gland with a clip mid-span. The
+       machines obey the same restraint grammar as the mug — that consistency is
+       what makes the room read as one system rather than a set of props. */
+    const face = cyl(0.075, 0.030, bx, by, bz + 0.235, 'z', 'hull', breeches, 14);
+    face.rotation.z = side * -0.5;
+    for (let s=0;s<6;s++){
+      const a = s / 6 * Math.PI * 2;
+      box(0.018, 0.018, 0.014, bx + Math.cos(a)*0.062, by + Math.sin(a)*0.062, bz + 0.252,
+        'hull2', breeches);
+    }
+    cyl(0.011, 0.085, bx + side*0.10, by - 0.06, bz + 0.20, 'x', 'hull', breeches, 6);
+    tether([bx, by - 0.085, bz - 0.10], [side*(W - 0.045), 1.34, bz - 0.10], 0.055, 0.007,
+      'hull', breeches);
+    springClip(side*(W - 0.075), 1.40, bz - 0.10, 0.022, 'hull2', breeches);
+    tubes.push({ mesh:m, chg:100, temp:38, drum:40, fault:null, busy:0 });
+  }
+  document.getElementById('vTubes').textContent = n;
+  markDirty('C','PORT');
+}
+
+function resetSim(){
+  sim.contacts = []; sim.tape = []; sim.score = 0; sim.dust = 40;
+  sim.pres = 101; sim.skin = 22; sim.core = 18; sim.fault = null; sim.faultT = 0;
+  sim.spawnAcc = 0; sim.seed = 1234; sim.tapeMark = null; sim.slew = 0;
+  facets.forEach(f => f.state = 'sound');
+  tubes.forEach(tb => { tb.chg = 100; tb.temp = 38; tb.drum = 40; tb.fault = null; tb.busy = 0; });
+  markDirty('A','B','C','D','PORT','STBD');
+}
+
+let lastTapeSec = -1;
+function step(dt){
+  const f = t / LANE.secs, ph = phaseAt(f).id;
+
+  const nearField = FIELDS.some(fd => f > fd.a - 0.05 && f < fd.b);
+  sim.dust += ((nearField ? 900 + rnd()*400 : 60) - sim.dust) * Math.min(1, dt * 0.6);
+
+  if (ph === 'FIELDS'){
+    const fd = FIELDS.find(x => f >= x.a && f <= x.b);
+    if (fd){
+      sim.spawnAcc += dt * fd.rate / 60;
+      while (sim.spawnAcc > 1){
+        sim.spawnAcc -= 1;
+        const b = Math.floor(fd.spread[0] + rnd() * (fd.spread[1] - fd.spread[0]));
+        sim.contacts.push({ pip:b, bright:0.04, closure:0.024 + rnd()*0.045, dead:false });
+      }
+    }
+  }
+  for (const c of sim.contacts){
+    if (c.dead){ c.bright *= Math.max(0, 1 - dt*3); continue; }
+    c.bright = Math.min(1, c.bright + c.closure * dt);
+    /* the drivers fire themselves — the spoof, not a design claim. A tube stays
+       busy 2.4 s per engagement, ≈ SCC.24's ≤1-event-per-2.5-s tempo budget. */
+    if (c.bright > 0.62){
+      const tb = tubes.find(x => !x.fault && x.drum > 0 && x.temp < 78 && x.chg > 40 && x.busy <= 0);
+      if (tb){
+        tb.busy = 2.4; tb.drum -= 1; tb.temp += 9; tb.chg -= 6;
+        const clean = rnd() > 0.22;
+        c.dead = true; if (clean) sim.score += 1;
+        sim.slew = Math.round((c.pip - 11.5) * 7.5);
+        sim.tapeMark = { pip:c.pip, hit:clean };
+      }
+    }
+    /* a rock that keeps brightening to full is a STRIKE — the pip vanishes, the
+       room bangs, the hull takes it (Table 1: 0 score, 0 rounds, a fault, a clause) */
+    if (!c.dead && c.bright >= 1){
+      c.dead = true;
+      const seg = facets[Math.floor(rnd()*8)];
+      if (seg.state === 'sound') seg.state = 'holed';
+      else if (seg.state === 'holed'){ seg.state = 'breach'; sim.pres -= 6; }
+    }
+  }
+  sim.contacts = sim.contacts.filter(c => c.bright > 0.02);
+
+  tubes.forEach((tb, i) => {
+    tb.busy = Math.max(0, tb.busy - dt);
+    const cool = 0.55 + (i < sim.taps ? 0.45 : 0);
+    tb.temp = Math.max(24, tb.temp - cool * dt);
+    tb.chg = Math.min(100, tb.chg + 3.5 * dt);
+    if (tb.drum <= 0 && rnd() < dt * 0.5) tb.drum = 40;     // the Chief seated a drum
+  });
+
+  sim.amps = 26 + tubes.length * 6 + sim.taps * 1.5 + Math.sin(t * 1.7) * 1.4;
+  sim.skin = 22 + Math.sin(f * Math.PI * 1.3) * 26 + (ph === 'BOOST' ? 40 : 0)
+             + (ph === 'ARRESTOR' ? 18 : 0);
+  sim.core = 18 + Math.sin(f * Math.PI) * 6;
+  sim.lead = 0.5 + Math.sin(t * 0.4) * 0.3;
+  sim.pres = Math.max(52, sim.pres - facets.filter(x => x.state === 'breach').length * 0.9 * dt);
+
+  sim.faultT += dt;
+  if (!sim.fault && ph !== 'BOOST' && rnd() < dt * 0.045){
+    sim.fault = FAULT_FAMILY[Math.floor(rnd() * FAULT_FAMILY.length)];
+    sim.faultT = 0;
+    if (sim.fault.c === 'tube'){ const tb = tubes[Math.floor(rnd()*tubes.length)]; if (tb) tb.fault = sim.fault; }
+    if (sim.fault.c === 'hull'){ const s = facets[Math.floor(rnd()*8)]; if (s.state === 'sound') s.state = 'holed'; }
+    if (sim.fault.c === 'plant'){ sim.cells = [1,1,0,0]; }
+  }
+  if (sim.fault && sim.faultT > 9){
+    tubes.forEach(tb => { if (tb.fault === sim.fault) tb.fault = null; });
+    sim.cells = [1,1,1,0]; sim.fault = null;
+  }
+
+  const sec = Math.floor(t);
+  if (sec !== lastTapeSec){
+    lastTapeSec = sec;
+    const row = new Array(NPIP).fill('·');
+    for (const c of sim.contacts) if (!c.dead && c.bright > 0.08) row[c.pip] = ':';
+    for (const c of sim.contacts) if (!c.dead && c.bright > 0.40) row[c.pip] = '|';
+    let extra = '';
+    if (sim.tapeMark){
+      row[sim.tapeMark.pip] = sim.tapeMark.hit ? 'X' : 'o';
+      extra = sim.tapeMark.hit ? ' break' : ' MISS';
+      sim.tapeMark = null;
+    }
+    sim.tape.unshift(String(sec % 1000).padStart(3,'0') + ' ' + row.join('') + extra);
+    if (sim.tape.length > 9) sim.tape.pop();
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   8.  DRAWING THE PANELS  —  every instrument, as a GUI wireframe
+   ═══════════════════════════════════════════════════════════════════════════ */
+let caps = true, showTape = true, lampLvl = 0.62;
+const dirty = new Set(['A','B','C','D','PORT','STBD','AFT','OVHD']);
+const markDirty = (...ids) => ids.forEach(i => dirty.add(i));
+
+const cap = (p, x, y, s, tone = 'ink3', align = 'left') => {
+  if (caps) p.text(x, y, s, { size:0.0088, tone, align, upper:true, tracking:0.14 });
+};
+const stateTone = (s) => s === 'breach' ? 'warn' : s === 'holed' ? 'lamp' : 'phos';
+/* SCC.16: a fault signals on at least two of three non-colour channels — a
+   fault-specific flash rhythm, a notched silhouette, and words at audio latency. */
+const flashOn = () => sim.fault ? !!sim.fault.rhythm[Math.floor(t * 4) % 6] : false;
+
+function drawA(){
+  const p = PN.A.p, { w, h } = PN.A;
+  p.clear({ fill:'surface', border:'line2' });
+  cap(p, 0.03, h - 0.028, 'A · THE CAN', 'phos');
+
+  /* INTEGRITY BOARD — 8 backlit tiles, 2 rows × 4, states from the hull facets */
+  const st = facets.map((f, i) => ({
+    tone: stateTone(f.state),
+    filled: f.state !== 'sound',
+    notched: f.state === 'breach',
+    label: FACET_IDS[i],
+  }));
+  p.tiles(0.04, h - 0.215, w - 0.08, 0.145, 4, 2, st, { tone:'line2' });
+  cap(p, w/2, h - 0.243, 'INTEGRITY BOARD · 8', 'ink3', 'center');
+
+  /* PRESSURE COLUMN — liquid tube, 0–120 kPa, with a hand-set bug */
+  const pf = Math.max(0, Math.min(1, sim.pres / 120));
+  p.bar(0.045, 0.14, 0.055, 0.30, pf, { vertical:true, tone: sim.pres < 74 ? 'warn' : 'phos' });
+  p.rule(0.030, 0.14 + 0.30*0.62, 0.115, 0.14 + 0.30*0.62, { tone:'lamp', width:0.0022 });
+  p.segments(0.020, 0.455, 0.105, 0.032, sim.pres.toFixed(0), { cells:3, tone: sim.pres < 74 ? 'warn' : 'ink' });
+  /* not run through cap(): the unit's case is load-bearing — kPa, not KPA */
+  if (caps) p.text(0.020, 0.105, 'PRESS kPa', { size:0.0088, tone:'ink3', tracking:0.12 });
+
+  /* THERMAL PAIR — SKIN / CORE */
+  p.dial(0.255, 0.325, 0.078, Math.max(0, Math.min(1, (sim.skin + 20) / 140)),
+         { label:'SKIN', sub: sim.skin.toFixed(0) + '°', tone:'line2', needleTone:'ink' });
+  p.dial(0.455, 0.325, 0.078, Math.max(0, Math.min(1, (sim.core + 20) / 140)),
+         { label:'CORE', sub: sim.core.toFixed(0) + '°', tone:'line2', needleTone:'ink' });
+
+  /* AMP DRAW — one needle against a printed bus ceiling */
+  const busCeil = 90;
+  p.arcGauge(0.360, 0.115, 0.105, Math.min(1.02, sim.amps / busCeil),
+             { label:'AMP DRAW', sub: sim.amps.toFixed(0) + ' / ' + busCeil + ' A',
+               tone:'line2', needleTone: sim.amps > busCeil ? 'warn' : 'ink' });
+
+  /* CELL STACK readout — mirrors the physical rack on the starboard wall */
+  p.tiles(0.475, 0.055, 0.130, 0.060, 4, 1,
+    sim.cells.map(v => ({ tone: v ? 'phos' : 'ink3', filled: !!v })), { tone:'line2' });
+  cap(p, 0.475, 0.030, 'CELLS 4', 'ink3');
+  p.commit();
+}
+
+function drawB(){
+  const p = PN.B.p, { w, h } = PN.B;
+  p.clear({ fill:'surface', border:'line2' });
+  cap(p, 0.03, h - 0.028, 'B · THE OUTSIDE', 'lamp');
+
+  /* BEARING STRIP — SCC.3: one loudness scalar per bearing, brightness only.
+     strip() encodes strength as fill density and never as size, which is the
+     bug pass 1 had: it grew the pips, and height is a second channel. */
+  const lit = new Array(NPIP).fill(0);
+  for (const c of sim.contacts) lit[c.pip] = Math.max(lit[c.pip], c.bright);
+  /* the strip is the instrument the whole run is read through, so it gets a
+     bezel of its own and a socket floor high enough to count the pips when the
+     sky is empty — an unlit strip that reads as blank panel is a legibility bug,
+     not restraint */
+  p.frame(0.032, h - 0.168, w - 0.064, 0.098, { tone:'line2' });
+  p.strip(0.045, h - 0.155, w - 0.09, 0.072, NPIP, lit, { tone:'lamp', floor:0.32 });
+  cap(p, 0.045, h - 0.176, '−90°', 'ink3');
+  cap(p, w - 0.045, h - 0.176, '+90°', 'ink3', 'right');
+  cap(p, w/2, h - 0.176, 'BEARING STRIP · 24 PIP · STRENGTH ONLY', 'ink3', 'center');
+
+  /* HAND BAND — a chalk mark on the strip itself (SCC.15) */
+  const x0 = 0.045, span = w - 0.09;
+  p.chalk(x0 + span*9/NPIP, h - 0.166, x0 + span*14/NPIP, h - 0.163, { tone:'ink2' });
+  cap(p, x0 + span*11.5/NPIP, h - 0.196, 'HAND BAND (CHALK)', 'ink2', 'center');
+
+  /* CLOSURE TAPE — a till roll. One row per second; after every shot it prints
+     the driver's solution beside the rock's actual track. */
+  p.frame(0.040, 0.115, 0.470, 0.480, { label: caps ? 'CLOSURE TAPE · 1 ROW/S' : null, tone:'line2' });
+  p.rule(0.055, 0.520, 0.400, 0.520, { tone:'line2' });          // the print head
+  p.dial(0.445, 0.545, 0.038, 0, { tone:'line2', ticks:0, needleTone:'line2' }); // the roll
+  if (showTape) p.rows(0.058, 0.492, 0.430, sim.tape, { lineH:0.0405, size:0.0125, tone:'ink2' });
+  else p.greek(0.058, 0.470, 0.400, { lines:8, lineH:0.045, tone:'line2' });
+
+  /* WAY DRUM — 5 digit wheels, Mm, counting down. No hidden timer. */
+  const f = t / LANE.secs;
+  p.segments(0.560, 0.470, 0.290, 0.075,
+    String(Math.max(0, Math.round(LANE.mm * (1 - f)))).padStart(5,'0'), { cells:5, tone:'ink' });
+  cap(p, 0.560, 0.444, 'WAY DRUM · Mm', 'ink3');
+
+  /* DUST COUNTER — passive, audible, leads the strip by 20–40 s */
+  p.segments(0.560, 0.300, 0.235, 0.068, String(Math.round(sim.dust)).padStart(4,'0'),
+             { cells:4, tone:'ink' });
+  p.text(0.812, 0.334, sim.dust > 300 ? '↑' : '·', { size:0.020, tone:'lamp' });
+  cap(p, 0.560, 0.274, 'DUST · CLICKS/MIN', 'ink3');
+
+  /* the field signature, as a paper note the player would have written */
+  const fd = FIELDS.find(x => f >= x.a && f <= x.b);
+  p.frame(0.555, 0.115, 0.300, 0.130, { tone:'line2', dashed:true });
+  if (caps) p.text(0.570, 0.196, 'FIELD', { size:0.0088, tone:'ink3', upper:true, tracking:0.14 });
+  p.text(0.570, 0.150, fd ? fd.sig : 'clean', { size:0.0105, tone:'ink2', maxW:0.270 });
+  p.commit();
+}
+
+function drawC(){
+  const p = PN.C.p, { w, h } = PN.C;
+  p.clear({ fill:'surface', border:'line2' });
+  cap(p, 0.03, h - 0.028, 'C · THE DRIVERS', 'phos');
+
+  /* PER-TUBE STATUS ROWS — CHG % · coil °C · rounds left in the seated drum */
+  const rowH = 0.072, top = h - 0.075;
+  tubes.forEach((tb, i) => {
+    const y = top - (i + 1) * (rowH + 0.012);
+    if (y < 0.235) return;
+    const bad = !!tb.fault, hot = tb.temp > 75;
+    const tone = bad ? 'warn' : hot ? 'lamp' : 'phos';
+    p.frame(0.030, y, w - 0.060, rowH, { tone: bad ? 'warn' : 'line2' });
+    p.tiles(0.042, y + 0.018, 0.036, 0.036, 1, 1,
+      [{ tone, filled: bad ? flashOn() : !hot, notched: bad }], { tone:'line2' });
+    p.text(0.092, y + 0.026, 'PD-' + (i+1), { size:0.0125, tone:'ink', weight:700 });
+    p.text(w - 0.042, y + 0.026,
+      'CHG ' + tb.chg.toFixed(0) + ' · ' + tb.temp.toFixed(0) + '°C · DRUM ' + tb.drum,
+      { size:0.0112, tone: bad ? 'warn' : 'ink2', align:'right' });
+  });
+
+  /* SLEW register — a bearing, never a rock. LEAD — set from the tape's slope. */
+  p.segments(0.030, 0.130, 0.185, 0.062,
+    (sim.slew < 0 ? '−' : '+') + String(Math.abs(sim.slew)).padStart(3,'0'),
+    { cells:4, tone:'ink' });
+  cap(p, 0.030, 0.106, 'SLEW', 'ink3');
+  p.dial(0.288, 0.160, 0.058, sim.lead, { label:'LEAD', tone:'line2', needleTone:'ink' });
+
+  /* BEARING PAD — a verb–noun punch pad (REF.16, the Apollo DSKY) */
+  p.keypad(0.370, 0.115, 0.180, 0.095, 3, 2, { tone:'line2',
+    labels:['VERB','NOUN','ENTR','7','8','9'] });
+  cap(p, 0.370, 0.092, 'BEARING PAD', 'ink3');
+  p.commit();
+}
+
+function drawD(){
+  const p = PN.D.p, { w, h } = PN.D;
+  p.clear({ fill:'surface', border:'line2' });
+  cap(p, 0.016, h - 0.024, 'D · THE LOG', 'lamp');
+
+  /* MANIFEST CLIP — signed at arrest, against a reading you know may lie */
+  p.frame(0.030, 0.035, 0.250, 0.235, { label: caps ? 'MANIFEST CLIP' : null, tone:'line2' });
+  p.greek(0.046, 0.205, 0.215, { lines:4, lineH:0.036, tone:'line2' });
+  p.rule(0.046, 0.062, 0.180, 0.062, { tone:'line2', dashed:true });
+
+  /* FAULT STRIP — one line, fixed position: the sound in words, at audio
+     latency (SCC.8) and never carried by hue alone (SCC.16) */
+  const fw = sim.fault ? sim.fault.w
+           : (phaseAt(t / LANE.secs).id === 'BOOST' ? 'HANDS UNUSABLE — TEN G' : '');
+  p.frame(0.310, 0.150, 1.180, 0.115, { tone: sim.fault ? 'warn' : 'line2' });
+  if (sim.fault && flashOn()) p.rule(0.310, 0.150, 1.490, 0.150, { tone:'warn', width:0.004 });
+  p.text(0.330, 0.192, fw, { size:0.0165, tone: sim.fault ? 'warn' : 'ink3', maxW:1.140, weight:700 });
+  cap(p, 0.310, 0.126, 'FAULT STRIP', 'ink3');
+
+  /* SCORE COUNTER — split-flap, rocks broken, deliberately the least
+     informative readout on the wall */
+  p.segments(0.310, 0.035, 0.230, 0.078, String(sim.score).padStart(4,'0'), { cells:4, tone:'ink' });
+  cap(p, 0.555, 0.060, 'ROCKS BROKEN', 'ink3');
+
+  /* THE SLATE — chalk, never parsed by the game (SCC.26) */
+  p.frame(1.530, 0.035, 0.520, 0.245, { label: caps ? 'THE SLATE — NEVER PARSED' : null, tone:'ink3', fill:'ground' });
+  p.chalk(1.560, 0.180, 1.870, 0.184, { tone:'ink2' });
+  p.chalk(1.560, 0.135, 1.760, 0.132, { tone:'ink2' });
+  p.chalk(1.560, 0.090, 1.960, 0.093, { tone:'ink2' });
+  p.commit();
+}
+
+/* The wall panels are the wall's own drafting surface: the readouts sit in the
+   upper band and the physical furniture stands in front of the lower band, so
+   nothing occludes a reading. Layout coordinates here and in the panelBox calls
+   above are the same panel frame, which is the point. */
+function drawPORT(){
+  const p = PN.PORT.p, { h } = PN.PORT;
+  p.clear({ fill:'ground' });
+  cap(p, 0.03, h - 0.030, 'E · THE RACK', 'lamp');
+
+  /* DRUM RACK readout — one bar per slot, rounds left in the seated drum */
+  p.frame(0.050, 0.660, 0.900, 0.340, { label: caps ? 'DRUM RACK · 6 SLOTS · 40 RD' : null, tone:'line2' });
+  for (let i=0;i<6;i++){
+    const x = 0.090 + i*0.140, tb = tubes[i];
+    p.bar(x, 0.700, 0.100, 0.230, tb ? tb.drum/40 : 0,
+      { vertical:true, tone: i % 2 ? 'phos' : 'lamp', outline:'line2' });
+    p.text(x + 0.050, 0.676, i % 2 ? 'CAN' : 'SLUG',
+      { size:0.0090, tone:'ink3', align:'center', tracking:0.10 });
+  }
+
+  /* the doc's cost of standing up, written on the wall it applies to */
+  p.frame(1.020, 0.600, 0.840, 0.400, { label: caps ? 'THE CHIEF’S SECONDS — TABLE 7' : null,
+    tone:'line2', dashed:true });
+  p.rows(1.045, 0.930, 0.800,
+    ['SEAT A DRUM      12.0 s   ×41   20.9%',
+     'REPAIR           18.8 s   ×24   19.2%',
+     'HAND BAND         4.0 s  ×122   20.7%',
+     'CLOSURE PUNCH     6.0 s   ×24    6.1%',
+     'COLD ALLOCATION   8.0 s    ×9    3.1%',
+     '— 70.0% of 2,352 usable seconds'],
+    { lineH:0.052, size:0.0125, tone:'ink2', fade:false });
+
+  /* captions for the furniture standing in front of the lower band */
+  cap(p, 0.050, 0.615, 'scuffed latch on the slot you use most', 'ink3');
+  p.chalk(0.055, 0.245, 0.170, 0.248, { tone:'ink2' });
+  cap(p, 0.050, 0.225, 'TOOL ROLL — the last one taken leaves a bare shelf', 'ink3');
+  cap(p, 0.640, 0.225, 'PATCH MATS · 4', 'ink3');
+  cap(p, 1.240, 0.520, 'SPARES LOCKER', 'ink3');
+  cap(p, 1.240, 0.480, 'mats · fuse strips · coils · cartridges · cells', 'ink3');
+  p.commit();
+}
+
+function drawSTBD(){
+  const p = PN.STBD.p, { h } = PN.STBD;
+  p.clear({ fill:'ground' });
+  cap(p, 0.03, h - 0.030, 'THE PLANT', 'phos');
+
+  /* COOLING MANIFOLD — 16 taps; six turns of a tap is 8 s of hands */
+  p.frame(0.050, 0.620, 0.700, 0.400, { label: caps ? 'COOLING MANIFOLD · 16 TAPS' : null, tone:'line2' });
+  const st = [];
+  for (let i=0;i<16;i++) st.push({ tone: i < sim.taps ? 'phos' : 'ink3', filled: i < sim.taps });
+  p.tiles(0.090, 0.655, 0.620, 0.300, 4, 4, st, { tone:'line2', notch:false });
+  cap(p, 0.050, 0.595, sim.taps + ' of 16 open · 1.5 A each · 8 s to turn one', 'ink3');
+
+  /* BUS + FUSE STRIPS — a bus fault is total silence, then 30 s of hands */
+  p.frame(0.820, 0.620, 0.460, 0.400, { label: caps ? 'BUS · FUSE STRIPS' : null, tone:'line2' });
+  p.segments(0.850, 0.790, 0.400, 0.085, sim.amps.toFixed(0) + 'A', { cells:4, tone:'ink' });
+  for (let i=0;i<5;i++) p.rule(0.870 + i*0.078, 0.660, 0.870 + i*0.078, 0.760, { tone:'line2', width:0.004 });
+  cap(p, 0.820, 0.595, '26 A base · 6 A/tube · 1.5 A/loop', 'ink3');
+
+  /* the kettle note — the one pleasant alarm on the wall */
+  p.frame(1.350, 0.620, 0.500, 0.400, { label: caps ? 'KETTLE · MUG · HOOK' : null,
+    tone:'line2', dashed:true });
+  p.text(1.375, 0.870, '30 s steadiness bonus', { size:0.0125, tone:'ink2', maxW:0.450 });
+  p.text(1.375, 0.800, 'the one pleasant alarm', { size:0.0125, tone:'ink2', maxW:0.450 });
+  p.text(1.375, 0.730, 'the mug chatters on its', { size:0.0125, tone:'ink3', maxW:0.450 });
+  p.text(1.375, 0.665, 'hook under 10 g', { size:0.0125, tone:'ink3', maxW:0.450 });
+
+  /* CELL STACK — 4 cells; a dead one is 18 s of hands */
+  p.frame(0.050, 0.300, 0.380, 0.240, { label: caps ? 'CELL STACK · 4' : null, tone:'line2' });
+  sim.cells.forEach((v, i) => {
+    p.bar(0.075 + i*0.090, 0.325, 0.066, 0.135, v ? 1 : 0.04,
+      { vertical:true, tone: v ? 'phos' : 'warn', outline:'line2' });
+  });
+
+  cap(p, 0.470, 0.330, 'PUMP', 'ink3');
+  cap(p, 0.810, 0.330, 'SCRUBBER — cartridge 15 s', 'ink3');
+  cap(p, 1.350, 0.470, 'kettle', 'ink3');
+  cap(p, 1.620, 0.470, 'mug', 'ink3');
+  p.commit();
+}
+
+function drawAFT(){
+  const p = PN.AFT.p;
+  p.clear({ fill:'ground' });
+  /* the hatch is flush, so it is a surface feature rather than a fixture */
+  p.frame(0.380, 0.060, 0.740, 0.940, { tone:'line2' });
+  cap(p, 0.380, 1.020, 'HATCH — OPENS ONTO THE SAME ROOM', 'ink3');
+  p.placeholder(0.420, 0.100, 0.660, 0.820, { tone:'line2' });
+  p.dial(1.050, 0.520, 0.045, 0.3, { tone:'line2', ticks:0, needleTone:'ink3' });
+
+  p.frame(0.040, 0.700, 0.290, 0.230, { tone:'line2', dashed:true });
+  cap(p, 0.040, 0.950, 'TAPED PHOTOGRAPH', 'ink3');
+  p.greek(0.065, 0.890, 0.240, { lines:3, lineH:0.055, tone:'line2' });
+
+  p.frame(1.180, 0.560, 0.280, 0.130, { tone:'line2' });
+  cap(p, 1.180, 0.710, 'LOG BOOK', 'ink3');
+  p.text(1.200, 0.640, 'plain text —', { size:0.0115, tone:'ink3' });
+  p.text(0.040, 0.620, 'the one non-diegetic concession', { size:0.0115, tone:'ink3', maxW:0.300 });
+  p.commit();
+}
+
+function drawOVHD(){
+  const p = PN.OVHD.p, { w, h } = PN.OVHD;
+  p.clear({ fill:'ground' });
+  p.frame(0.030, 0.030, w - 0.060, h - 0.060, { tone:'line2', dashed:true });
+  p.text(w/2, h/2 + 0.020, 'CABIN LAMP  ' + Math.round(lampLvl*100) + '%',
+    { size:0.0135, tone:'lamp', align:'center', upper:true, tracking:0.12 });
+  p.text(w/2, h/2 - 0.045, 'the coziness dial',
+    { size:0.0105, tone:'ink3', align:'center' });
+  p.commit();
+}
+
+const DRAW = { A:drawA, B:drawB, C:drawC, D:drawD, PORT:drawPORT, STBD:drawSTBD,
+               AFT:drawAFT, OVHD:drawOVHD };
+
+/* ════════════════════════════════════════════════════════════════════════════
+   9.  PER-FRAME: the solid world reacts; the panels redraw on a throttle
+   ═══════════════════════════════════════════════════════════════════════════ */
+const ovPhase = document.getElementById('ovPhase');
+let panelClock = 0;
+
+function paintWorld(){
+  const ph = phaseAt(t / LANE.secs).id;
+
+  /* Hull integrity does NOT recolour the wall for "holed but sealed". Two
+     reasons, and the first is a design one: the Integrity Board's tiles, the
+     notched silhouette and the fault strip's words are the three channels
+     SCC.16 nominates, and a whole wall turning amber lets colour carry the
+     message on its own — while also putting a decorative-looking wash on a
+     surface where SCC.14 has reserved warm alarm colour for faults. A patch is
+     a local repair and wants a decal, not a repaint; that is pass 3's job.
+     The second is mechanical: Color.lerp runs in linear working space, so 0.30
+     toward #ff9a4d landed at #9f6f4e — roughly twice the shift it reads as. Any
+     tint here needs to be picked by eye against the render, not by ratio. */
+  facets.forEach(f => {
+    f.mat.color.set(T[f.base]);
+    if (f.state === 'breach') f.mat.color.lerp(new THREE.Color(T.warn), flashOn() ? 0.34 : 0.16);
+  });
+
+  /* A slot with no tube behind it, or whose tube is running its drum, is EMPTY —
+     the drum is in the tube. The latch on an empty slot hangs open. */
+  drums.forEach((d, i) => {
+    const tb = tubes[i];
+    const seated = !!tb && tb.drum > 6;
+    for (const o of [d.mesh, d.cap, d.grab]) o.visible = seated;
+    d.latch.children[1].rotation.x = seated ? 0 : -1.15;
+    d.latch.children[1].position.y = seated ? 0 : 0.020;
+  });
+
+  /* The mug chatters against its hook under 10 g — along the FLIGHT AXIS, not
+     downward. The pod is accelerated up a barrel, so apparent gravity at boost
+     points at the aft bulkhead and reverses toward the console under arrest.
+     "Down" during both violent phases is horizontal, and the whole restraint
+     grammar in this room follows from that: hooks open aft, latch bars run
+     athwartships, the net is on the aft wall because arrest turns that wall into
+     a launcher aimed at the chair. The document never says which way the g goes. */
+  const gDir = ph === 'BOOST' ? 1 : ph === 'ARRESTOR' ? -1 : 0;
+  mug.position.z = mugHomeZ + gDir * 0.010 + (gDir ? Math.sin(t*40)*0.008 : 0);
+
+  /* the cabin lamp: the dimmer is the coziness dial */
+  cabinLamp.intensity = 0.14 + lampLvl * 1.95;
+
+  /* hits are felt before they are read — the chair, not an instrument */
+  const shake = ph === 'BOOST' ? 0.012 : ph === 'ARRESTOR' ? 0.006 : 0;
+  cam.position.set(EYE.x + Math.sin(t*37)*shake, EYE.y + Math.sin(t*53)*shake, EYE.z);
+  aimCamera();
+
+  const mm = Math.floor(t/60), ss = Math.floor(t%60);
+  ovPhase.querySelector('.ph').textContent = ph;
+  ovPhase.querySelector('.cl').textContent =
+    `${mm}:${String(ss).padStart(2,'0')} / 11:00 · ${LANE.name} · ${sim.contacts.filter(c=>!c.dead).length} on the strip`;
+  document.getElementById('vT').textContent = `${mm}:${String(ss).padStart(2,'0')}`;
+  ribbonPins.forEach((pin, i) => pin.classList.toggle('on', PHASES[i].id === ph));
+  ribbonMark.style.left = (t / LANE.secs * 100) + '%';
+}
+
+function flushPanels(force = false){
+  for (const rec of panels){
+    if (force || dirty.has(rec.id)){ DRAW[rec.id](); dirty.delete(rec.id); }
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   10.  CONTROLS
+   ═══════════════════════════════════════════════════════════════════════════ */
+let dragging = false, lx = 0, ly = 0;
+stage.addEventListener('pointerdown', e => {
+  dragging = true; lx = e.clientX; ly = e.clientY;
+  stage.classList.add('drag'); stage.setPointerCapture(e.pointerId);
+});
+stage.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  yaw   += (e.clientX - lx) * 0.0042;      // drag right turns the view right
+  pitch -= (e.clientY - ly) * 0.0042;
+  pitch = Math.max(-1.15, Math.min(1.15, pitch));
+  lx = e.clientX; ly = e.clientY; aimCamera();
+});
+const endDrag = () => { dragging = false; stage.classList.remove('drag'); };
+stage.addEventListener('pointerup', endDrag);
+stage.addEventListener('pointercancel', endDrag);
+stage.addEventListener('wheel', e => {
+  e.preventDefault(); fov = Math.max(40, Math.min(100, fov + Math.sign(e.deltaY)*3)); aimCamera();
+}, { passive:false });
+
+const rT = document.getElementById('rT'), bPlay = document.getElementById('bPlay');
+bPlay.onclick = () => { playing = !playing; bPlay.setAttribute('aria-pressed', String(playing));
+  bPlay.textContent = playing ? 'Play' : 'Paused'; };
+document.getElementById('bRe').onclick = () => { t = 0; resetSim(); seekTo(T_START); };
+
+function seekTo(target){
+  if (target < t) { t = 0; resetSim(); }
+  while (t < target){ const d = Math.min(0.25, target - t); step(d); t += d; }
+  t = target;
+  markDirty('A','B','C','D','PORT','STBD'); flushPanels(); paintWorld();
+}
+rT.oninput = () => seekTo(rT.value / 1000 * LANE.secs);
+for (const b of document.querySelectorAll('[data-rate]')){
+  b.onclick = () => { rate = +b.dataset.rate;
+    document.querySelectorAll('[data-rate]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); };
+}
+const segPhase = document.getElementById('segPhase'), ribbon = document.getElementById('ribbon');
+const ribbonPins = [];
+PHASES.forEach(ph => {
+  const b = document.createElement('button');
+  b.textContent = ph.id;
+  b.onclick = () => { t = 0; resetSim(); seekTo((ph.a + 0.002) * LANE.secs); };
+  segPhase.appendChild(b);
+  const seg = document.createElement('i');
+  seg.style.flex = String(ph.b - ph.a);
+  ribbon.appendChild(seg); ribbonPins.push(seg);
+});
+const ribbonMark = document.createElement('div');
+ribbonMark.className = 'pin'; ribbon.appendChild(ribbonMark);
+
+/* view snaps — the position never moves, only the look direction */
+const LOOKS = [
+  { id:'CONSOLE', yaw: 0,          pitch: 0.02 },
+  { id:'RACK',    yaw:-Math.PI/2,  pitch:-0.02 },
+  { id:'PLANT',   yaw: Math.PI/2,  pitch:-0.02 },
+  { id:'HATCH',   yaw: Math.PI,    pitch:-0.06 },
+  { id:'OVHD',    yaw: 0,          pitch: 0.85 },
+];
+const segLook = document.getElementById('segLook');
+LOOKS.forEach(k => {
+  const b = document.createElement('button');
+  b.textContent = k.id;
+  b.onclick = () => { yaw = k.yaw; pitch = k.pitch; aimCamera();
+    segLook.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); };
+  segLook.appendChild(b);
+});
+segLook.firstChild.setAttribute('aria-pressed','true');
+
+const tog = (id, fn, init) => {
+  const b = document.getElementById(id); let on = init;
+  b.setAttribute('aria-pressed', String(on));
+  b.onclick = () => { on = !on; b.setAttribute('aria-pressed', String(on)); fn(on); };
+  fn(on);
+};
+tog('bCaps',  v => { caps = v; flushPanels(true); }, true);
+tog('bTape',  v => { showTape = v; markDirty('B'); }, true);
+tog('bSolid', v => { room.visible = v; }, true);
+tog('bFit',   v => { fixtures.visible = v; }, true);
+tog('bReach', v => { reach.visible = v; }, false);
+tog('bGrid',  v => { grid.visible = v; }, false);
+
+document.getElementById('rTubes').oninput = e => {
+  buildTubes(+e.target.value); flushPanels(); paintWorld();
+};
+const rLamp = document.getElementById('rLamp');
+rLamp.oninput = () => {
+  lampLvl = rLamp.value / 100;
+  document.getElementById('vLamp').textContent = rLamp.value + '%';
+  markDirty('OVHD');
+};
+
+/* No theme-follow for the room: ROOM is fixed (see its comment). Only the page
+   chrome around the viewport tracks light/dark, and CSS does that on its own. */
+
+/* ════════════════════════════════════════════════════════════════════════════
+   11.  LOOP
+   ═══════════════════════════════════════════════════════════════════════════ */
+buildTubes(TUBES);
+resize(); aimCamera();
+{ const target = t; t = 0; resetSim(); seekTo(target); }   // warm the sim up to T_START
+flushPanels(true); paintWorld();
+
+/* a debug handle — module scope is otherwise unreachable from the console, and
+   this is a prototype whose whole job is being poked at */
+window.__scc = { scene, cam, ROOM, facets, fixtures, room, panels, PN, sim, tubes,
+                 cabinLamp, backlight, ambient,
+                 get t(){ return t; }, seekTo, markDirty, flushPanels };
+
+let prev = performance.now();
+renderer.setAnimationLoop(() => {
+  const now = performance.now();
+  const dt = Math.min(0.1, (now - prev) / 1000); prev = now;
+  if (playing){
+    let rem = dt * rate;
+    while (rem > 0){ const d = Math.min(0.25, rem); step(d); t += d; rem -= d; }
+    if (t >= LANE.secs){ t = 0; resetSim(); }
+    rT.value = String(Math.round(t / LANE.secs * 1000));
+    panelClock += dt;
+    if (panelClock > 1/12){ panelClock = 0; markDirty('A','B','C','D','PORT','STBD'); }
+  }
+  flushPanels(); paintWorld();
+  renderer.render(scene, cam);
+});
+</script>
+</body>
+</html>
