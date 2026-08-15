@@ -115,6 +115,62 @@ Measured against it, every control the game already requires you to work from th
 **breech face** (y 1.800, the plane a hand actually touches — not the ceiling) the standing reach
 clears comfortably. See `utils/python/scc_reach_audit.py`.
 
+---
+
+## The unified build (`SCC.M11`)
+
+**2026-08-15.** Panda's direction: unify the three prototypes into **one integrated app**, a **hard
+engine-agnostic split**, originals **kept frozen**, and verification limited to what is needed now —
+no harness for future work, no parity maintained with the old builds.
+
+Lives in `../space-cargo-cannon/prototype/scc/`. Entry `scc/app.html`; agent nav starts at
+`scc/ARCHITECTURE.md`, then `scc/MODULES.md` and `scc/PORTING.md`.
+
+- [x] **`_U.1` Four layers, one direction.** `core/` (simulation, tuning, room dimensions, mechanism
+      kinematics) imports nothing outside itself and holds no three.js, no DOM and no unseeded
+      randomness; `render/` / `audio/` / `input/` sit outside it and never import each other;
+      `app/boot.js` is the only file that sees everything. Enforced by `scc/check-layers.mjs`.
+- [x] **`_U.2` The simulation went pure and deterministic.** Seeded RNG with **two streams** — `sim`
+      decides outcomes, `look` decides appearance — so a visual change cannot perturb the run. Fixed
+      120 Hz step; the old build stepped inside the render callback at variable `dt`, which made the
+      shot cycle quantise to the frame rate.
+- [x] **`_U.3` The sound met the game.** Four of the soundstage's six triggers had **no source** —
+      they came from a deep simulation the point-defence pivot deleted. Re-derived from the wedge
+      game's own state; the catalogue in `core/events.js` is the record of what maps to what.
+- [x] **`_U.4` Hull damage is located, not counted.** The game tracked a cumulative `platesLost`
+      integer; the soundstage needed facets. Eight addressable facets restored, so a strike lands
+      somewhere and the room can show it.
+- [x] **`_U.5` The clip is modelled once.** It had been drawn three times in three frames.
+- [x] **`_U.6` Deduplication was free.** All three `gui-wireframe.js` copies and all six three.js
+      bundles are **byte-identical** — the risk `HANDOFF.md` §7.9 flagged did not exist.
+
+**Three disagreements the merge exposed**, none visible from inside any single prototype:
+
+- **`SCC.U1` — the seated shoulder.** 1.010 in the trickle, 0.954 in the bench manikin beside it.
+  56 mm, and every seated-reach figure the trickle printed was optimistic by it. `core/units.js`
+  takes 0.954, the one derived from a body. **Still an assumption, still unmeasured** — this narrows
+  `_V.4`'s neighbours but does not close `SKS.3`.
+- **`SCC.U2` — the rib depth, and what it does to a known defect.** The room draws the frame rib
+  0.055 across the section and **0.022 deep in z**; the bench modelled it 0.050–0.055 deep, and its
+  two mechanisms disagreed with each other. So `_V.2`'s rib clash was computed against a rib more
+  than twice as deep as the room has: the clash is **smaller than reported but not absent**, and a
+  *new* one appears that the old numbers hid — the welder bracket's base plate is drawn flush across
+  a rib standing 0.055 inboard, with neither notch nor stand-off. **Not adjudicated; a design call.**
+- **`SCC.U3` — the clip cannot be both recessed and proud.** Collapsing three models to one forces
+  it: as drawn, its grab ring hangs 0.048 through the closed breech cover. Either the clip seats
+  0.060 deeper (contradicting Fig 2.2) or the cover takes a boss. **Open.**
+
+**What is verified, and what is not.** Boots and runs; four mechanisms load; nine panels draw; hull
+damage travels sim → event → recoloured facet; the simulation is deterministic (one seed, two runs,
+identical 1245-event sequences; a neighbouring seed diverges at event zero); audio runs live with
+analyser RMS 0.087. **Not verified:** visual fidelity against the frozen originals (out of scope by
+instruction), and nobody has *listened* — signal is confirmed, the mix is not.
+
+- [ ] **`_U.7` The determinism and pose-purity checks live in `scrap_scripts/`, which is gitignored.**
+      `scc/check-layers.mjs` and `scc/check-contracts.mjs` are committed; the sim-determinism and
+      mechanism-purity sweeps are not, so the two claims above cannot currently be re-run from a
+      fresh clone. Either promote them into `scc/` or accept the claims as point-in-time.
+
 ## What a fourth draft would address
 
 Nothing here blocks anything; these are the open items the chain left visible rather than tidy.

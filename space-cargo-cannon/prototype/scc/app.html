@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SCC — unified build</title>
+<meta name="description" content="Space Cargo Cannon: the room, the point-defence game, the servicing mechanisms and the sound stage, in one build.">
+<!--
+  THE ENTRY POINT. This file is deliberately thin: a stage element, a dev dock,
+  and one module import. Everything that matters is in scc/ — start at
+  ARCHITECTURE.md, not here.
+
+  There is no design prose on this page. The three prototypes this replaces each
+  carried several screens of it, which meant the explanation drifted from the
+  build every time the build changed. The explanation now lives in comments next
+  to the code it explains, where it cannot drift without being seen.
+
+  ES MODULES REQUIRE HTTP. file:// will CORS-block the three.js import. Serve
+  with the `scc-prototype` launch config (utils/python/serve_prototype.py) and
+  open /scc/app.html.
+-->
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: #0b0e0d; color: #a9b4b0;
+    font: 13px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    display: flex; flex-direction: column;
+  }
+
+  #stage { position: relative; flex: 1 1 auto; min-height: 0; background: #070a09; }
+  #stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+  /* Overlays sit on the stage and must never eat a pointer event — the room
+     itself is the control surface. */
+  .ov {
+    position: absolute; pointer-events: none;
+    font-size: 11px; letter-spacing: .06em; text-transform: uppercase;
+    color: #6c7a75; text-shadow: 0 1px 2px #000;
+  }
+  #ovClock { top: 10px; left: 12px; }
+  #ovStats { top: 10px; right: 12px; text-align: right; }
+  #ovHint  { bottom: 10px; left: 12px; }
+
+  .dock {
+    flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center;
+    padding: 8px 12px; background: #111614; border-top: 1px solid #1e2523;
+  }
+  .dock .grp { display: flex; gap: 6px; align-items: center; }
+  .dock .lbl { color: #55605c; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+  .dock button {
+    font: inherit; font-size: 11px; letter-spacing: .06em; text-transform: uppercase;
+    color: #a9b4b0; background: #1a201e; border: 1px solid #2a3331;
+    padding: 4px 9px; border-radius: 3px; cursor: pointer;
+  }
+  .dock button:hover { border-color: #46524e; color: #e6ede9; }
+  .dock button[aria-pressed="true"] { background: #24302c; border-color: #55c99f; color: #c6e9da; }
+  .dock input[type=range] { width: 110px; accent-color: #ff9a4d; }
+
+  #err {
+    display: none; margin: 0; padding: 10px 12px;
+    background: #2a1512; border-top: 1px solid #ff8a70; color: #ff8a70;
+    white-space: pre-wrap; font-size: 12px;
+  }
+  #err.on { display: block; }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <div class="ov" id="ovClock"></div>
+  <div class="ov" id="ovStats"></div>
+  <div class="ov" id="ovHint">drag the knobs on the starboard console · drag elsewhere to look · wheel to zoom</div>
+</div>
+
+<div class="dock">
+  <div class="grp">
+    <span class="lbl">run</span>
+    <button id="bPlay" aria-pressed="true">pause</button>
+    <button id="bRestart">restart</button>
+  </div>
+  <div class="grp">
+    <span class="lbl">audio</span>
+    <button id="bAudio" aria-pressed="false">start</button>
+  </div>
+  <div class="grp">
+    <span class="lbl">lamp</span>
+    <input id="rLamp" type="range" min="0" max="1" step="0.01" value="0.62">
+  </div>
+  <div class="grp">
+    <span class="lbl">show</span>
+    <button id="bCaps" aria-pressed="true">captions</button>
+    <button id="bGrid" aria-pressed="false">grid</button>
+    <button id="bMech" aria-pressed="true">mechanisms</button>
+  </div>
+</div>
+
+<pre id="err"></pre>
+
+<script type="module">
+  /* The only job here is to surface a load failure legibly. A blank black page
+     is the worst possible failure mode for a build made of a dozen modules —
+     it looks identical whether the import map is wrong, a file is missing, or
+     the renderer threw. */
+  const err = document.getElementById('err');
+  const fail = (what, e) => {
+    err.classList.add('on');
+    err.textContent = `${what}\n\n${(e && (e.stack || e.message)) || e}`;
+    console.error(what, e);
+  };
+  window.addEventListener('error', (e) => fail('Uncaught error', e.error || e.message));
+  window.addEventListener('unhandledrejection', (e) => fail('Unhandled rejection', e.reason));
+
+  try {
+    const { boot } = await import('./app/boot.js');
+    await boot({ stage: document.getElementById('stage') });
+  } catch (e) {
+    fail('The build failed to start. If this is a CORS error, the page was opened '
+       + 'from file:// — serve it over http instead.', e);
+  }
+</script>
+
+</body>
+</html>

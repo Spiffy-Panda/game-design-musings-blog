@@ -40,16 +40,33 @@
   <h1>SPACE CARGO CANNON — prototype bench</h1>
   <p class="sub">dev server index · nothing under this folder is published</p>
 
-  <a class="card now" href="tincan-pd.html">
-    <b>tincan-pd.html</b> — the point-defence can <em class="tag">current</em>
+  <a class="card now" href="scc/app.html">
+    <b>scc/app.html</b> — the unified build <em class="tag">current</em>
+    <span>All three prototypes merged into one running app off one simulation: the room and
+    the point-defence game, the four servicing mechanisms as real geometry driven by real
+    reload and patch actions, and the spatial audio stage fired by the sim's own events.
+    Structured in four layers with dependencies pointing one way only —
+    <code>core/</code> holds the simulation, tuning and mechanism kinematics as plain
+    numbers with <b>no three.js, no DOM and no unseeded randomness</b>, so it is portable and
+    headlessly testable; <code>render/</code>, <code>audio/</code> and <code>input/</code>
+    sit outside it and never import each other. Start at
+    <code>scc/ARCHITECTURE.md</code>. Two checkers enforce the layer law and the cross-layer
+    name contracts: <code>node scc/check-layers.mjs</code>,
+    <code>node scc/check-contracts.mjs</code>.</span>
+  </a>
+
+  <h2>Superseded by the unified build — kept frozen as reference</h2>
+
+  <a class="card" href="tincan-pd.html">
+    <b>tincan-pd.html</b> — the point-defence can <em class="tag">frozen</em>
     <span>The simple game, in the room. A 9:16 field on the forward screen: rocks fall past
     a fixed ship, PD wedges shoot what enters them. Two knobs per PD on the console — arc
     and priority — clips to exchange, plates to patch. Small rocks die; big ones can only be
     shoved off course.</span>
   </a>
 
-  <a class="card now" href="servicing-viewer.html">
-    <b>servicing-viewer.html</b> — the servicing model bench <em class="tag">new</em>
+  <a class="card" href="servicing-viewer.html">
+    <b>servicing-viewer.html</b> — the servicing model bench <em class="tag">frozen</em>
     <span>The plates, built. A three.js model bench carrying all four mechanisms as real
     geometry at the room's own scale — welder and a hull crack in three states, both ceiling
     breech heads with latch, eject lever and clip, the six-station carousel, and the

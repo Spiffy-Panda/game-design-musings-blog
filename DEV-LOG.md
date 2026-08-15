@@ -6,6 +6,86 @@ records *what changed*. Write an entry before every commit (Rule 5).
 
 ---
 
+## 2026-08-15 — SCC: three prototypes became one build, and the merge is where the disagreements surfaced
+
+`prototype/scc/` unifies `tincan-pd.html`, `servicing-viewer.html` and `soundstage/soundstage.html` into
+one running app. The three originals stay on disk, frozen, as reference; nothing under `scc/` imports
+them and **no parity with them is claimed or maintained**. Panda's call: one integrated app, a hard
+engine-agnostic split, originals kept.
+
+**Four layers, dependencies one way only.** `core/` (simulation, tuning, room dimensions, mechanism
+kinematics) imports nothing outside itself and contains no three.js, no DOM, and no unseeded randomness;
+`render/`, `audio/` and `input/` sit outside it and never import each other; `app/boot.js` is the only
+file that sees everything. The point is portability *and* testability — the simulation now runs headless
+at a fixed step, which is why its determinism can be asserted rather than hoped for.
+
+**The split was far cheaper than the file sizes suggested.** `stepGame` was already engine-free — plain
+numbers throughout, with exactly one line reaching into the renderer. The expensive parts were never the
+simulation; they are the two places the build talks to a browser (Canvas2D panels, Web Audio).
+
+**What the merge actually cost, versus what was expected.** The scary item on `HANDOFF.md`'s list —
+six copies of the three.js bundle, "nobody has judged it worth the risk" — was free: all three
+`gui-wireframe.js` copies and all six vendor files are byte-identical, so there was no behaviour to
+choose between. Likewise the room: the soundstage's is byte-identical to `run-view.html`, and
+`tincan-pd` is a comment-stripped fork with the same constants, palette and lights. **The real work was
+the sound.** Four of the soundstage's six triggers had no source in the current game — they came from a
+deep simulation (tube temperatures, drum states, faults) that the point-defence pivot deleted. Pointing
+the audio at the game meant re-deriving triggers from a different simulation, not re-wiring calls.
+
+**Three disagreements the merge exposed, none of which either side could see alone:**
+
+- The seated shoulder is **1.010** in the trickle mechanism and **0.954** in the bench manikin standing
+  next to it. 56 mm, and every seated-reach figure the trickle printed was optimistic by it. `units.js`
+  takes 0.954 — the one derived from a body (hip 0.450 + torso 0.504).
+- The same frame rib is drawn **0.055** across the section and **0.022** deep in z by the room, while the
+  bench modelled it 0.050–0.055 deep in z — and the two mechanisms disagreed with each other. The bench's
+  rib-clash defect was therefore computed against a rib more than twice as deep as the room has. Working
+  it through: the clash is **smaller than reported but not absent**, and a *new* one appears that the old
+  numbers hid (the welder bracket's base plate is drawn flush across a rib that stands 0.055 inboard).
+- The clip was modelled three times in three frames. Collapsing it to one forced a choice between two
+  plates 55 mm apart, and surfaced a fourth defect: one object cannot be recessed in the breech and proud
+  in the carousel, so as drawn its grab ring hangs 0.048 through the closed breech cover.
+
+**Two checkers, because prose rules do not hold.** The layer law was first written as grep one-liners in
+`ARCHITECTURE.md` and every one was wrong — each matched the sentence describing it, and `L.5`'s fails on
+a clean tree regardless because three.js ships `AudioContext`. `check-layers.mjs` strips comments and
+strings first. `check-contracts.mjs` exists because the same class of bug bit twice in an afternoon: an
+import of a renamed constant (a load-time failure `node --check` cannot see, since the syntax is fine and
+only the resolution is wrong), and a panel reading `S.money` where the state says `S.credits` — **which
+threw nothing at all** and would have drawn `$undefined`. Reading caught both; reading does not run twice.
+
+**A supervisor error worth recording:** the renamed-constant breakage was mine. I edited a shared contract
+file after agents had already written against it. Fan-out only protects you if the contracts freeze first.
+
+**Also fixed:** `utils/python/serve_prototype.py` now sends `no-store` and strips `Last-Modified`/`ETag`.
+The stock handler let browsers cache ES modules hard enough that an edit could be served correctly and
+still not run — the file on disk right, curl showing new bytes, and the stack trace pointing at line
+numbers that no longer existed. That cost real time here and would have cost it again.
+
+**Verified:** boots and runs in-browser, all four mechanisms loading, nine panels drawing, hull damage
+located to individual facets end-to-end (sim → event → recoloured facet), and the simulation deterministic
+— two runs of one seed produce identical 1245-event sequences while a neighbouring seed diverges at event
+zero.
+
+**The audio path was NOT verified in that pass, and it was broken.** The first pass drove the loop
+without ever starting audio, so the whole `audio.frame()` path went unexercised; Panda clicked AUDIO START
+and it threw immediately. `boot.js` was passing the listener `{ yaw, pitch }` where `audio/cues.js`
+documents `{ x, y, z }` — three `undefined`s into a Web Audio AudioParam, which rejects non-finite floats.
+Two lessons, both cheap and both paid for: **a code path behind a button is not verified until the button
+is pressed**, and neither checker could have caught this because the contract was a comment. Fixed by
+decomposing yaw/pitch into a unit forward vector (encoding three.js forward = −Z, `PORTING.md` P.7), and
+`setListener` now rejects a non-finite pose with a message naming the field and the usual cause, rather
+than letting Web Audio throw "The provided float value is non-finite" from twelve frames below the object
+literal that was actually wrong — and it skips instead of dying, because a listener update must not be
+able to stop the room drawing. Re-verified with a live context: 50 s of transit, nothing thrown, analyser
+RMS 0.087, so the room is genuinely making sound rather than failing silently.
+
+**Still not verified:** visual fidelity against the frozen originals (explicitly out of scope), and nobody
+has actually *listened* — signal is confirmed, the mix is not. The soundstage's offline self-test still
+needs a browser console, since `OfflineAudioContext` does not exist in Node.
+
+---
+
 ## 2026-08-15 — SCC: the servicing plates got built, and the reach argument they rest on does not hold
 
 The plates were drawn but never modelled, so they were judged on paper. `prototype/servicing-viewer.html`
