@@ -146,6 +146,25 @@ Lives in `../space-cargo-cannon/prototype/scc/`. Entry `scc/app.html`; agent nav
 - [x] **`_U.5` The clip is modelled once.** It had been drawn three times in three frames.
 - [x] **`_U.6` Deduplication was free.** All three `gui-wireframe.js` copies and all six three.js
       bundles are **byte-identical** — the risk `HANDOFF.md` §7.9 flagged did not exist.
+- [x] **`_U.8` A load screen, because black is ambiguous.** *(2026-08-16)* Not about the wait — black
+      is also what a bad import map, a missing file and a thrown renderer look like, so the honest
+      reading of a black screen was "broken" and it was usually wrong. Markup in the static HTML
+      (anything built by the module it covers for cannot cover for that module), fed by `boot()`,
+      which now also **draws one frame by hand before returning** so the fade reveals a painted room.
+      On failure the overlay stays up and turns red rather than fading to a dead room. The dock is
+      inert until wired — found by pressing AUDIO START during the load and having it silently miss
+      the gesture.
+- [x] **`_U.9` The audio workshop — the one layer with no picture now has one.** *(2026-08-16)* A dev
+      mode on `view.mode`, taking over the three forward faces: **A** the 28 sources (8 bed, 16 cues,
+      4 stage), **BV** the selected source's node graph, **C** its parameters *and what each is
+      linked to*. That third column is the deliverable — half of what makes the audio layer hard to
+      hold in your head is that some of those numbers are dead constants and some are driven every
+      frame from another file. No fifth contract and no new seam: the catalogue is `audio/workshop.js`
+      and reaches `render/`/`input/` by injection through `boot.js`, exactly as the draw files'
+      geometry already reaches the hit test. **The rule that shaped it: a number the code uses is
+      imported, never retyped** — which is why `bed.js`'s phase tables and `stage.js`'s body modes
+      were hoisted out of their closures (values unchanged; all eight gains measured identical).
+      The sim keeps running underneath, because a frozen room shows every link at rest.
 
 **Three disagreements the merge exposed**, none visible from inside any single prototype:
 

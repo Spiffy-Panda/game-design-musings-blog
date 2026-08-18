@@ -390,6 +390,23 @@ export const SILENT_EVENTS = [EVENTS.ROCK_PASSED];
 /* Every event this file voices. Handy for asserting catalogue coverage. */
 export const CUE_EVENTS = Object.keys(CUES);
 
+/* ── Audition payloads ───────────────────────────────────────────────────────
+ * One representative payload per cue, for `api.audition()` and for
+ * audio/workshop.js's AUDITION button. DERIVED FROM SELFTEST_SCRIPT rather than
+ * written out again, and that is the point: the self-test script is already the
+ * one place in the build that knows a plausible payload for every event, it is
+ * already maintained (the `kind: 'peb'` fix came out of maintaining it), and a
+ * second hand-written table would be a second thing to get wrong.
+ *
+ * FIRST OCCURRENCE WINS, so `gun.fire` auditions as the port gun with a full
+ * magazine rather than as the third round of the volley. The script is declared
+ * below this line; that is legal because nothing here dereferences it until a
+ * call, long after the module has evaluated. */
+export function auditionPayload(type) {
+  const row = SELFTEST_SCRIPT.find((r) => r[1] === type);
+  return row ? row[2] : {};
+}
+
 /* ── The façade ──────────────────────────────────────────────────────────── */
 
 export function createAudio(bus, opts = {}) {
@@ -561,6 +578,63 @@ export function createAudio(bus, opts = {}) {
     rms() { return stage ? stage.rms() : 0; },
     setPanningModel(hrtf) { if (stage) stage.setPanningModel(hrtf); },
 
+    /* ── THE WORKSHOP SURFACE ────────────────────────────────────────────────
+     * Three methods that exist for audio/workshop.js and the dev mode built on
+     * it. They are here rather than in workshop.js because everything they need
+     * — the live stage, the bed, the cue table, the current phase — is closed
+     * over by this function and by nothing else.
+     *
+     * `audition` FIRES A CUE DIRECTLY AND DELIBERATELY DOES NOT GO THROUGH THE
+     * BUS. Emitting `hull.strike` on the bus to hear it would also paint a hole
+     * on the room's hull (app/boot.js subscribes to it) and the render layer
+     * would then be showing damage the simulation has no record of. A dev
+     * audition must be audible and nothing else. The cost is that it tests the
+     * CUE and not the subscription; the subscription is what selfTest and the
+     * running game already exercise. */
+    audition(type, data) {
+      if (!stage) return false;
+      const fn = CUES[type];
+      if (!fn) return false;
+      fn(S, data || auditionPayload(type), stage.ctx.currentTime + LEAD);
+      return true;
+    },
+
+    /** Solo one bed layer by name, or null to clear. Sticky across a phase
+     *  change — see bed.js, where the stickiness lives. */
+    setSolo(name) {
+      if (!bed) return false;
+      bed.setSolo(name, stage.ctx.currentTime, curPhase < 0 ? phaseAt(simT) : curPhase);
+      return true;
+    },
+
+    /* Everything the workshop panels read, as PLAIN NUMBERS AND STRINGS, taken
+     * fresh. No node references cross this boundary: render/ is going to hold
+     * this object for a frame and must not be able to reach a gain and set it.
+     * Cheap enough to call every frame — eight `.value` reads and one 1024-sample
+     * RMS, which the overlay was already paying for. */
+    snapshot() {
+      if (!stage) {
+        return { live: false, state: 'no context', phase: curPhase, muted,
+                 master, character, rms: 0, layers: {}, solo: null };
+      }
+      return {
+        live: true,
+        state: stage.ctx.state,
+        sampleRate: stage.ctx.sampleRate,
+        time: stage.ctx.currentTime,
+        phase: curPhase,
+        muted,
+        master,
+        character: stage.character(),
+        looseness: stage.looseness(),
+        sour: bed ? bed.sour : 0,
+        rms: stage.rms(),
+        layers: bed ? bed.gains() : {},
+        solo: bed ? bed.solo : null,
+        spots: stage.panners.length,
+      };
+    },
+
     /* Detach from the bus and silence the graph. The AudioContext itself is
      * NOT closed: there is one per page by design (stage.js) and a closed one
      * cannot be reopened. */
@@ -594,7 +668,7 @@ export function createAudio(bus, opts = {}) {
  * envelope renders exactly zero, and dropping the compressor renders a
  * square wave.
  */
-const SELFTEST_SCRIPT = [
+export const SELFTEST_SCRIPT = [
   [0.30, EVENTS.RUN_START, {}],
   [0.90, EVENTS.SERV_CLIP_START, { pd: 1 }],
   [1.30, EVENTS.SERV_TRICKLE_FEED, { pd: 1 }],

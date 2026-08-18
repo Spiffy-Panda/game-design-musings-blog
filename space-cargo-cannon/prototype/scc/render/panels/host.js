@@ -94,6 +94,8 @@ import { drawSTBD } from './draw-stbd.js';
 import { drawAFT }  from './draw-aft.js';
 import { drawOVHD } from './draw-ovhd.js';
 
+import { drawWorkA, drawWorkBV, drawWorkC } from './draw-workshop.js';
+
 import { createPanel } from '../gui-wireframe.js';
 
 /* ── The theme the kit is handed ─────────────────────────────────────────────
@@ -165,6 +167,34 @@ export function draggingIs(view, panel, id) {
  * 50.8 MB/s for motion that is already smooth at half that. */
 export const BV_HZ = 30;
 
+/* ── THE SECOND MODE ─────────────────────────────────────────────────────────
+ * `view.mode` is 'game' (the default, and everything above is written for it) or
+ * 'workshop' — the audio dev area, which takes over the three forward faces and
+ * leaves the other six alone. A panel opts in by carrying an `alt` block with
+ * the same three fields its game half has; a panel with no `alt` draws its game
+ * content in both modes, which is what D, PORT, STBD, AFT and OVHD do.
+ *
+ * ONE FUNCTION RESOLVES THE MODE and both update() and flush() call it, so the
+ * signature that decides a panel is dirty and the draw that repaints it cannot
+ * be looking at different halves of the table — which is the one bug a
+ * two-mode panel host can have that neither checker would catch.
+ *
+ * THE BANDWIDTH LEDGER MOVES, AND IT MOVES DOWNWARD. In workshop mode BV stops
+ * being a clock panel: the diagram only changes when the selection does, so it
+ * drops from 25.4 MB/s to approximately nothing. C picks some of that up,
+ * because its output meter is live — the RMS is quantised to 2 dB, which is
+ * ~10 px of a 297 px bar at 900 ppm, so sustained gunfire repaints it on the
+ * order of ten times a second (1.6 MB each, ~16 MB/s) and a quiet room repaints
+ * it never. Coarser than the meter can draw, on purpose: a meter quantised to
+ * its own pixel resolution would upload every frame to move a hairline.
+ */
+export const MODES = ['game', 'workshop'];
+
+/** The half of a panel's spec that applies in `mode`. */
+function specFor(spec, mode) {
+  return (mode === 'workshop' && spec.alt) ? spec.alt : spec;
+}
+
 /* ── THE PANEL TABLE, RENDER HALF ────────────────────────────────────────────
  * One entry per face, keyed by the same ids as core/units.js PANELS.
  *
@@ -207,6 +237,25 @@ export const PANEL_RENDER = {
       S.act ? S.act.kind + S.act.t.toFixed(1) : '-',
       hoverIs(v, 'A', 'PATCH') ? 1 : 0,
     ].join('|'),
+    alt: {
+      redraw: 'signature', draw: drawWorkA,
+      /* The list itself is static; what moves is the selection, the hover, and
+       * the eight bed gains it draws as bars. Gains are quantised to 3 dp — one
+       * step is 0.001 of a 130 px bar drawn against a 0.35 full scale, i.e.
+       * well under a pixel, so this is generous. It can afford to be: the gains
+       * are CONSTANT except during a 1.4 s phase crossfade, because every LFO in
+       * bed.js modulates through a connection rather than by writing `.value`. */
+      sig: (S, v) => {
+        const w = v.work || {};
+        const gains = (w.live && w.live.layers) || {};
+        return [
+          w.sel || '-', (w.sources || []).length,
+          w.live && w.live.live ? 1 : 0,
+          v.hoverKey || '-', v.caps ? 1 : 0,
+          Object.keys(gains).sort().map((k) => gains[k].toFixed(3)).join(','),
+        ].join('|');
+      },
+    },
   },
   B: {
     /* 620, not 900: the plate is 0.724 x 1.246 m of bezel and two lines of
@@ -218,6 +267,14 @@ export const PANEL_RENDER = {
   },
   BV: {
     ppm: 520, redraw: 'clock', draw: drawBV, sig: null,
+    /* The one panel whose TIER changes with the mode. The play field animates
+     * and could not have a signature; a static node diagram animates not at all
+     * and must not be on a clock, or the workshop would upload 0.847 MB thirty
+     * times a second to redraw the same picture. */
+    alt: {
+      redraw: 'signature', draw: drawWorkBV,
+      sig: (S, v) => [(v.work && v.work.sel) || '-', v.caps ? 1 : 0].join('|'),
+    },
   },
   C: {
     ppm: 900, redraw: 'signature', draw: drawC,
@@ -255,6 +312,24 @@ export const PANEL_RENDER = {
       v.hoverKey || '-', v.gesture ? v.gesture.reg.id : '-',
       v.caps ? 1 : 0,
     ].join('|'),
+    alt: {
+      redraw: 'signature', draw: drawWorkC,
+      /* 2 dB on the meter — see the bandwidth note at MODES. The rest of the
+       * panel changes only on a selection, a hover, a solo, or the lamp dial. */
+      sig: (S, v) => {
+        const w = v.work || {};
+        const L = w.live || {};
+        return [
+          w.sel || '-',
+          L.live ? L.state : 'off',
+          Number.isFinite(L.phase) ? L.phase : '-',
+          Math.round(Math.max(-90, 20 * Math.log10(Math.max(L.rms || 0, 1e-5))) / 2),
+          L.solo || '-',
+          Number.isFinite(L.character) ? L.character.toFixed(2) : '-',
+          v.hoverKey || '-', v.caps ? 1 : 0,
+        ].join('|');
+      },
+    },
   },
   D: {
     ppm: 620, redraw: 'signature', draw: drawD,
@@ -351,6 +426,10 @@ export function createPanelHost({ A, renderer, mounts,
       hover: null,
       hoverKey: null,
       gesture: null,
+      /* 'game' | 'workshop'. `work` is the audio catalogue and its live
+       * snapshot, injected by app/boot.js — render/ may not import audio/. */
+      mode: 'game',
+      work: null,
       ...view,
     },
 
@@ -372,20 +451,32 @@ export function createPanelHost({ A, renderer, mounts,
      * view and are allowed to be frame-rate coupled, the simulation is not.
      */
     update(S, dt) {
+      const mode = host.view.mode;
       const iv = 1 / BV_HZ;
-      bAccum += dt;
-      if (bAccum >= iv) {
-        /* SUBTRACT, DO NOT ZERO. Zeroing throws away the remainder, and at
-         * 60 fps that is the difference between a true 30 Hz and a MEASURED
-         * 24 Hz stutter. The second clause only bounds the backlog after a tab
-         * stall, where catching up is pointless. */
-        bAccum -= iv;
-        if (bAccum > iv) bAccum = 0;
-        host.dirty.add('BV');
+      /* THE CLOCK ONLY RUNS FOR A PANEL THAT IS ON THE CLOCK IN THIS MODE. Left
+       * unconditional it would mark the workshop's node diagram dirty thirty
+       * times a second and the signature below would never get to say no —
+       * 0.847 MB per upload to redraw a picture that did not change. The
+       * accumulator is zeroed rather than left to run while the clock is off, so
+       * switching back to game mode does not fire a stale catch-up. */
+      if (specFor(PANEL_BY_ID.BV, mode).redraw === 'clock') {
+        bAccum += dt;
+        if (bAccum >= iv) {
+          /* SUBTRACT, DO NOT ZERO. Zeroing throws away the remainder, and at
+           * 60 fps that is the difference between a true 30 Hz and a MEASURED
+           * 24 Hz stutter. The second clause only bounds the backlog after a tab
+           * stall, where catching up is pointless. */
+          bAccum -= iv;
+          if (bAccum > iv) bAccum = 0;
+          host.dirty.add('BV');
+        }
+      } else {
+        bAccum = 0;
       }
       for (const spec of PANELS) {
-        if (!spec.sig) continue;
-        const s = spec.sig(S, host.view);
+        const half = specFor(spec, mode);
+        if (!half.sig) continue;
+        const s = half.sig(S, host.view);
         if (s !== lastSig[spec.id]) { lastSig[spec.id] = s; host.dirty.add(spec.id); }
       }
       return host;
@@ -404,7 +495,7 @@ export function createPanelHost({ A, renderer, mounts,
         /* draw functions do not commit — one commit site, so every upload in
          * the build is this line. The source had nine commit() calls scattered
          * through nine draw functions. */
-        rec.spec.draw(rec.panel, S, host.view);
+        specFor(rec.spec, host.view.mode).draw(rec.panel, S, host.view);
         rec.panel.commit();
         host.dirty.delete(rec.id);
         if (rec.id === 'BV') host.stats.bDraws++;
@@ -417,6 +508,25 @@ export function createPanelHost({ A, renderer, mounts,
     /** Full repaint. Used on a theme swap and after a resize of nothing at all —
      *  the signatures cannot see a palette change, only the caller can. */
     redrawAll(S) { return host.flush(S, true); },
+
+    /**
+     * Switch between 'game' and 'workshop'.
+     *
+     * THE SIGNATURE CACHE IS DROPPED, and it has to be. `lastSig` is keyed by
+     * panel id and nothing else, but the two halves of a panel compute entirely
+     * different strings — so a workshop signature left in the cache is compared
+     * against a game signature next time round. They will differ, which is
+     * harmless, right up until the day two of them collide and a panel silently
+     * refuses to repaint on the first frame of a mode it has been in before.
+     * Cheaper to drop the cache than to reason about that.
+     */
+    setMode(mode, S) {
+      if (mode === host.view.mode) return host;
+      host.view.mode = MODES.includes(mode) ? mode : 'game';
+      for (const k of Object.keys(lastSig)) delete lastSig[k];
+      host.redrawAll(S);
+      return host;
+    },
 
     setTheme(nextTheme, S) {
       for (const rec of recs) rec.panel.setTheme(nextTheme);

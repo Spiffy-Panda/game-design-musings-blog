@@ -42,6 +42,50 @@ export const PUMP_LEAD = 0.35;
  * player was there to hear. */
 const PUMP_MAX_CATCHUP = 1.0;
 
+/* ── THE PHASE TABLES, HOISTED OUT OF THE CLOSURES ───────────────────────────
+ * These thirty-two numbers were literals inside the eight layer closures, one
+ * array per `setPhase`. They are lifted here for one reason: audio/workshop.js
+ * displays them, and a displayed number that is a SECOND COPY of the number the
+ * code runs is a readout that will eventually lie. The layers below index these
+ * tables directly, so the workshop and the mix cannot disagree.
+ *
+ * Indexed by lane phase: [BOOST, COAST, FIELDS, ARRESTOR] (core/lane.js). The
+ * length assertion at the bottom of createBed still guards them.
+ *
+ * NOTHING ELSE MOVED. The values are unchanged, the drift LFOs, the filter Qs
+ * and the voice parameters all stay where they are used — only the four-element
+ * arrays that a reader would want to compare across layers are here. */
+export const BED_LEVELS = {
+  hullskin: [0.34,   0.05,  0.075, 0.30 ],
+  air:      [0.05,   0.115, 0.10,  0.06 ],
+  fan:      [0.05,   0.08,  0.075, 0.055],
+  pump:     [0.05,   0.09,  0.08,  0.06 ],
+  bus:      [0.05,   0.055, 0.06,  0.05 ],
+  tape:     [0.012,  0.05,  0.055, 0.05 ],
+  ticks:    [0.06,   0.10,  0.16,  0.12 ],
+  charge:   [0.0001, 0.02,  0.06,  0.008],
+};
+
+/** Hull-skin lowpass corner per phase, Hz. Ramped alongside the level. */
+export const HULLSKIN_LP = [58, 112, 100, 52];
+
+/** Event-layer rates, in EVENTS PER SECOND, per phase. `hullskin` is written as
+ *  a period in-file (one every 3 s under boost); it is a rate here so the two
+ *  event layers are comparable at a glance. */
+export const BED_RATES = {
+  hullskin: [1 / 3, 1 / 45, 1 / 30, 1 / 2.6],
+  ticks:    [0.5, 0.22, 1.2, 1.1],
+};
+
+/* The field terms. THESE ARE THE ONLY PLACE A BED LAYER IS DRIVEN BY SOMETHING
+ * OTHER THAN THE PHASE, which is exactly what the workshop's "linked to" column
+ * exists to show, so they are named rather than buried in an array literal.
+ * Both apply in FIELDS (phase 2) and nowhere else. */
+export const FIELDS_PHASE = 2;
+export const TICK_FIELD_RATE = 5;      // ticks/s added at field 1.0
+export const TICK_FIELD_BIG = 0.14;    // added to the 0.05 "big tick" chance
+export const TAPE_FIELD_MARKS = 5;     // extra print marks per row at field 1.0
+
 export function createBed(stage) {
   const { ctx, spots, kit, v } = stage;
   const { G, F, O, NZ, drift } = kit;
@@ -71,11 +115,11 @@ export function createBed(stage) {
     return {
       name: 'hullskin', g,
       setPhase(pi, when, secs) {
-        ramp(g, [0.34, 0.05, 0.075, 0.30][pi], when, secs);
-        lp.frequency.linearRampToValueAtTime([58, 112, 100, 52][pi], when + secs);
+        ramp(g, BED_LEVELS.hullskin[pi], when, secs);
+        lp.frequency.linearRampToValueAtTime(HULLSKIN_LP[pi], when + secs);
       },
       pump(from, until, r, st, pi) {
-        const rate = [1 / 3, 1 / 45, 1 / 30, 1 / 2.6][pi];
+        const rate = BED_RATES.hullskin[pi];
         if (nextT < from) nextT = from + 0.05;
         while (nextT < until) {
           const cf = 260 + r.u() * 700;
@@ -105,7 +149,7 @@ export function createBed(stage) {
     drift(lp.frequency, 0.0071, 40);
     return {
       name: 'air', g,
-      setPhase(pi, when, secs) { ramp(g, [0.05, 0.115, 0.10, 0.06][pi], when, secs); },
+      setPhase(pi, when, secs) { ramp(g, BED_LEVELS.air[pi], when, secs); },
       stop(when) { try { s.stop(when); motor.stop(when); } catch (e) { /* not started */ } },
     };
   })());
@@ -121,7 +165,7 @@ export function createBed(stage) {
     drift(bp.frequency, 0.0117, 60); drift(blade.detune, 0.037, 10);
     return {
       name: 'fan', g,
-      setPhase(pi, when, secs) { ramp(g, [0.05, 0.08, 0.075, 0.055][pi], when, secs); },
+      setPhase(pi, when, secs) { ramp(g, BED_LEVELS.fan[pi], when, secs); },
       stop(when) { try { s.stop(when); blade.stop(when); } catch (e) { /* not started */ } },
     };
   })());
@@ -139,7 +183,7 @@ export function createBed(stage) {
     drift(pulse.gain, 0.92, 0.12); drift(oscs[0].detune, 0.023, 4);
     return {
       name: 'pump', g,
-      setPhase(pi, when, secs) { ramp(g, [0.05, 0.09, 0.08, 0.06][pi], when, secs); },
+      setPhase(pi, when, secs) { ramp(g, BED_LEVELS.pump[pi], when, secs); },
       stop(when) { oscs.forEach((o) => { try { o.stop(when); } catch (e) { /* not started */ } }); },
     };
   })());
@@ -158,7 +202,7 @@ export function createBed(stage) {
     lp.connect(g); g.connect(spots.busSrc.in);
     return {
       name: 'bus', g,
-      setPhase(pi, when, secs) { ramp(g, [0.05, 0.055, 0.06, 0.05][pi], when, secs); },
+      setPhase(pi, when, secs) { ramp(g, BED_LEVELS.bus[pi], when, secs); },
       stop(when) { oscs.forEach((o) => { try { o.stop(when); } catch (e) { /* not started */ } }); },
     };
   })());
@@ -172,11 +216,12 @@ export function createBed(stage) {
     let nextT = 0;
     return {
       name: 'tape', g,
-      setPhase(pi, when, secs) { ramp(g, [0.012, 0.05, 0.055, 0.05][pi], when, secs); },
+      setPhase(pi, when, secs) { ramp(g, BED_LEVELS.tape[pi], when, secs); },
       pump(from, until, r, st, pi) {
         if (nextT < from) nextT = from + 0.05;
         while (nextT < until) {
-          const marks = pi === 2 ? (1 + Math.floor(st.field * 5 + r.u() * 2)) : 1;
+          const marks = pi === FIELDS_PHASE
+            ? (1 + Math.floor(st.field * TAPE_FIELD_MARKS + r.u() * 2)) : 1;
           printV(nextT, g, { n: marks, step: 0.026, f: 2100, amp: 0.5, rng: r });
           nextT += 1.0 + r.n() * 0.03;
         }
@@ -197,12 +242,13 @@ export function createBed(stage) {
     let nextT = 0;
     return {
       name: 'ticks', g,
-      setPhase(pi, when, secs) { ramp(g, [0.06, 0.10, 0.16, 0.12][pi], when, secs); },
+      setPhase(pi, when, secs) { ramp(g, BED_LEVELS.ticks[pi], when, secs); },
       pump(from, until, r, st, pi) {
-        const rate = [0.5, 0.22, 1.2 + st.field * 5, 1.1][pi];
+        const rate = BED_RATES.ticks[pi]
+          + (pi === FIELDS_PHASE ? st.field * TICK_FIELD_RATE : 0);
         if (nextT < from) nextT = from + 0.05;
         while (nextT < until) {
-          const big = r.u() < (0.05 + st.field * 0.14);
+          const big = r.u() < (0.05 + st.field * TICK_FIELD_BIG);
           nzV(nextT, g, {
             f: (big ? 1400 : 2600) * (0.7 + r.u() * 0.7), q: big ? 4 : 8,
             d: 0.010 + r.u() * 0.020, amp: (big ? 0.5 : 0.28) * (0.4 + r.u() * 0.8),
@@ -245,7 +291,7 @@ export function createBed(stage) {
     drift(g.gain, 0.4, 0.008); drift(o1.detune, 0.031, 3);
     const h = {
       name: 'charge', g, sour: 0,
-      setPhase(pi, when, secs) { ramp(g, [0.0001, 0.02, 0.06, 0.008][pi], when, secs); },
+      setPhase(pi, when, secs) { ramp(g, BED_LEVELS.charge[pi], when, secs); },
       setSour(val) {
         if (Math.abs(val - h.sour) < 0.02) return;
         h.sour = val;
@@ -271,11 +317,40 @@ export function createBed(stage) {
   /* The look-ahead cursor for the three event layers. */
   let horizon = 0;
 
-  return {
+  /* ── SOLO ────────────────────────────────────────────────────────────────────
+   * A DEV CONTROL, for audio/workshop.js: hold one layer at its phase level and
+   * duck the other seven to silence, so a single layer can be heard on its own
+   * without stopping the room.
+   *
+   * IT IS STICKY THROUGH A PHASE CHANGE, and that is the whole reason it lives
+   * here rather than in the caller. A solo implemented by zeroing seven gains
+   * from outside would be silently undone by the next `setPhase` — a boundary
+   * crossing mid-audition would bring the whole bed back and the tester would
+   * hear their layer plus everything else, with nothing to tell them why. So
+   * setPhase respects the solo, and clearing it is the only way back.
+   *
+   * The ducked layers are still PUMPED. Their one-shots schedule into a gain at
+   * 0.0001, which is inaudible, and the alternative — skipping their pumps —
+   * would leave their `nextT` cursors to catch up in a burst on un-solo. */
+  let soloName = null;
+
+  const api = {
     layers,
     names: layers.map((l) => l.name),
 
-    setPhase(pi, when, secs) { for (const l of layers) l.setPhase(pi, when, secs); },
+    setPhase(pi, when, secs) {
+      for (const l of layers) {
+        if (soloName && l.name !== soloName) { ramp(l.g, 0.0001, when, Math.min(secs, 0.08)); continue; }
+        l.setPhase(pi, when, secs);
+      }
+    },
+
+    /** name to solo, or null/'' to clear. `pi` is the phase to restore to. */
+    setSolo(name, when, pi) {
+      soloName = name || null;
+      api.setPhase(pi, when, 0.08);
+    },
+    get solo() { return soloName; },
 
     /* Fill the event layers out to `until` on the audio clock.
      *
@@ -304,6 +379,17 @@ export function createBed(stage) {
     setSour(val) { charge.setSour(val); },
     get sour() { return charge.sour; },
 
+    /** Every layer's CURRENT gain, as plain numbers. A readout, nothing else —
+     *  audio/workshop.js's live column. Reads `.value`, so it reports where an
+     *  in-flight ramp has actually got to rather than where it is heading. */
+    gains() {
+      const out = {};
+      for (const l of layers) out[l.name] = l.g.gain.value;
+      return out;
+    },
+
     stop(when) { for (const l of layers) if (l.stop) l.stop(when); },
   };
+
+  return api;
 }

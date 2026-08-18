@@ -232,6 +232,45 @@ carried forward.
 
 ---
 
+## 3a. The two modes
+
+`view.mode` on the panel host is `'game'` (the default) or `'workshop'`. **It is
+not a fifth contract** — it is one field on an object that already existed, and
+it changes exactly one thing: which half of a panel's spec `render/panels/host.js`
+draws from.
+
+| | game | workshop |
+|---|---|---|
+| A | the ledger | every source in the mix |
+| BV | the play field, on a 30 Hz clock | the selected source's signal path, on a signature |
+| C | the console | that source's parameters, and what each is linked to |
+| D, PORT, STBD, AFT, OVHD | unchanged | unchanged |
+
+**The workshop is a dev area, not gameplay, and the simulation keeps running
+underneath it.** That is deliberate: half of what panel C shows is a *link* to a
+live quantity — the lane phase, the field intensity, the lamp dial — and those
+read as nothing against a frozen room.
+
+**What it costs the layer law: nothing, and here is why.** The catalogue is
+`audio/workshop.js`, which is audio-layer data describing the audio layer. Its
+two consumers are `render/panels/draw-workshop.js` and `input/regions.js`, and
+`L.6` forbids both of them from importing `audio/`. So `app/boot.js` imports it
+and hands it on — the identical arrangement that already gets the draw files'
+geometry into the hit-test layer. **`app/boot.js` is the only file in the build
+that may import `audio/workshop.js`.**
+
+`audio/workshop.js` may not import `core/events.js` either (`L.5`), so the event
+ids in it are plain strings, checked against `CUES` at module load. A renamed
+event warns by name at boot rather than leaving a source that auditions silence.
+
+**A number the code uses is imported into the catalogue, never retyped.** This is
+why `bed.js`'s per-phase level arrays and `stage.js`'s body-mode table were
+hoisted out of their closures to module scope — a workshop that keeps its own
+copy of a mix value is a readout that will eventually lie. Values were unchanged
+by the hoist; the eight bed gains were measured identical before and after.
+
+---
+
 ## 4. Directory map
 
 ```
@@ -266,16 +305,20 @@ scc/
     mech/              C.3 render half — geometry + part binding
       breech.js  carousel.js  trickle.js  welder.js  clip.js
     panels/
-      host.js          panel -> texture, the dirty scheduler, signatures
+      host.js          panel -> texture, the dirty scheduler, signatures,
+                       and the game/workshop mode switch (see 3a)
       draw-*.js        one file per panel face
+      draw-workshop.js the three workshop faces (A, BV, C in workshop mode)
     gui-wireframe.js   the Canvas2D drawing kit (single copy)
     vendor/            three.js (single copy)
 
   audio/               Web Audio ONLY. L.5 applies.
     stage.js           master chain, body bus, convolver, panners
     voices.js          the synthesis primitives
-    bed.js             the ambient layers
+    bed.js             the ambient layers; their phase tables, exported
     cues.js            event -> sound; the only file that knows both
+    workshop.js        the audio layer described as DATA — sources, graphs,
+                       parameters and their links. Only app/boot.js imports it.
 
   input/
     regions.js         hit regions, DERIVED from panel geometry
@@ -319,4 +362,5 @@ structural decision, not a design one.
 | change how a mechanism moves | `core/mech/<name>.js` `pose()` — never the render half |
 | change how a mechanism looks | `render/mech/<name>.js` — never the core half |
 | add a control | `input/regions.js` (derive it, do not hand-copy coordinates) |
+| document a sound, or find out what drives one | `audio/workshop.js`, then the workshop mode |
 | understand the port cost | `PORTING.md` |

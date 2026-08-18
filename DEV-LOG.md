@@ -6,6 +6,95 @@ records *what changed*. Write an entry before every commit (Rule 5).
 
 ---
 
+## 2026-08-16 — A load screen, and the audio layer gets a face
+
+Two asks from Panda on the SCC unified prototype: *"first add a load screen if possible, the black
+screen is worrying"*, then a dev mode that shows the audio layer on the three forward panels.
+
+**The load screen is in the static HTML, and that is the whole design.** The build is a dozen ES
+modules, a 600 kB three.js bundle and nine canvases, and between first paint and the first rendered
+frame there is a stretch of black. The trouble was never the wait — it was that black is *also*
+exactly what a bad import map, a missing file and a thrown renderer look like, so the honest reading
+of a black screen was "something is broken" and it was usually wrong. Anything built by the module it
+is covering for cannot cover for that module, so the overlay is markup the browser paints before a
+line of JS runs, and `boot()` feeds it. On failure it **stays up and turns red** rather than fading
+to reveal a dead room; the detail still lands in `#err` below the stage.
+
+**Two things fell out of adding it that were not asked for and are worth naming.** `boot()` now draws
+**one frame by hand** before it returns — the overlay fades the moment the promise resolves, and rAF
+has not run at that point, so without it the fade revealed the same black canvas. And the dock is
+inert until wired: its buttons are static HTML whose handlers attach inside `boot()`, which was
+survivable while the page was black (nobody presses a button on a blank screen) but a load screen
+*invites* waiting, and waiting invites pressing AUDIO START — which then silently misses the gesture
+it needed. Found by doing exactly that during verification.
+
+**The workshop: the audio layer is the one part of this build with no picture.** The room shows the
+guns, the trickle, the hull, the ledger. The thing that turns one event into eleven scheduled nodes
+was four files of prose with no surface at all. So: A lists all 28 sources (8 bed layers, 16 cues, 4
+stage stages), BV draws the selected source's actual node graph, C lists its parameters **and what
+each one is linked to**. That third column is the point — half of what makes the audio layer hard to
+hold in your head is that some of those numbers are dead constants and some are being driven every
+frame from another file, and reading the source does not tell you which without following the caller.
+
+**No fifth contract, and no new layer seam.** `view.mode` is one field on an object that already
+existed; a panel opts into a second face with an `alt` block carrying its own draw, signature and
+redraw tier. The catalogue is `audio/workshop.js` — audio-layer data describing the audio layer —
+and its two consumers are in `render/` and `input/`, which `L.6` forbids from importing `audio/`. So
+`boot.js` imports it and hands it on, the identical arrangement that already gets the draw files'
+geometry into the hit-test layer. Both checkers stayed clean throughout.
+
+**The rule that shaped the catalogue: a number the code uses is imported, never retyped.** A workshop
+holding its own copy of a mix value is a readout that will eventually lie — quietly, and in the
+direction of whoever last edited the panel instead of the mix. So `bed.js`'s thirty-two per-phase
+level literals and `stage.js`'s five body modes were **hoisted out of their closures to module
+scope** and the layers now index the exported tables. Values unchanged: all eight bed gains measured
+identical before and after. Where a number is *not* imported it is a voice-internal literal with no
+name to import (thunk's 58–80 Hz sub), and those live in description strings, never in a parameter
+row where they would read as a live reading.
+
+**Three smaller decisions worth keeping.**
+
+- **`audio/workshop.js` may not import `core/events.js`** (`L.5` reserves the catalogue for
+  `cues.js`), so its event ids are plain strings — and are **checked against `CUES` at module load**,
+  both directions. A renamed event warns by name at boot instead of leaving a source that auditions
+  silence. The check that actually earns its keep is the *other* direction: adding a cue and
+  forgetting the catalogue is far easier than deleting one.
+- **Audition does not go through the bus.** Emitting `hull.strike` to hear it would also paint a hole
+  on the room's hull, because `boot.js` subscribes to it — and the render layer would then be showing
+  damage the simulation has no record of. `audio.audition()` calls the cue directly. The cost is that
+  it tests the cue and not the subscription; the subscription is what the running game already
+  exercises.
+- **Solo is sticky through a phase change**, and that is why it lives in `bed.js` rather than in the
+  caller. A solo implemented by zeroing seven gains from outside is silently undone by the next
+  `setPhase` — cross a lane boundary mid-audition and the whole bed comes back with nothing on screen
+  to say why. Verified: forced a crossfade under a live solo; the seven stayed at 0.0001 and the
+  soloed layer correctly moved to its ARRESTOR level.
+
+**The diagram flows downward, and that reverses the obvious choice.** A signal chain is conventionally
+drawn left to right, and it was, first. BV is 0.664 × 1.180 m — 9:16 **portrait** — so a seven-stage
+chain across it gave each node 76 mm of width, which shrank "compressor" to a 4.5 px cap height at
+BV's 520 ppm. Unreadable, and abbreviating does not fix a chain that gets *longer* as the graph gets
+more interesting. Depth now runs down the panel and parallel voices run across, which puts the long
+axis of the graph on the long axis of the screen.
+
+**The bandwidth ledger moved, and it moved down.** In workshop mode BV stops being a clock panel —
+a static diagram on a 30 Hz clock would upload 0.847 MB thirty times a second to redraw the same
+picture — so it drops to a signature and to approximately nothing. C picks some of it back up because
+its output meter is live, quantised to **2 dB**, which is ~10 px of a 297 px bar: deliberately
+coarser than the meter can draw, because a meter quantised to its own pixel resolution uploads every
+frame to move a hairline.
+
+**Verified, not asserted.** Both checkers clean across 48 modules. The offline self-test still passes
+(peak 0.0897, 20 cues, 8 layers). The full input chain was exercised end to end through the real
+raycast — screen pixel → panel A → region `WSRC:bed.ticks` → hover → click → selection changed — and
+the same for the SOLO latch on C. Game mode round-trips unchanged, with the solo cleared on the way
+out (leaving one set would drop seven bed layers on a player who never saw the control).
+
+**Not done:** nobody has *listened* to the workshop's auditions on speakers — signal is confirmed
+through the analyser, the mix is not, which is the same caveat the unified build shipped with.
+
+---
+
 ## 2026-08-15 — One trickle with two outputs, a shared clip rack, and a console that shows the field
 
 Panda's rework list, built in three passes with the state model settled first — deliberately, because

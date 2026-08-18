@@ -160,7 +160,14 @@ function detent(bus, S, g, control, v01, start01) {
  */
 
 /**
- * createRegions({ geom, getS, bus }) -> Map<panelId, Region[]>
+ * createRegions({ geom, getS, bus, work }) -> { get(panelId) -> Region[] }
+ *
+ * ⚠ THE RETURN TYPE CHANGED FROM A BARE Map, and only in a way input/pointer.js
+ * cannot see: it calls `regions.get(hit.panel)` and nothing else, which is the
+ * whole coupling and is still satisfied. What it gains is a MODE — the audio
+ * workshop puts different controls on the same two panels, and a Map cannot hold
+ * two answers for the key 'A'. The two tables are built once, eagerly, and `get`
+ * picks between them; nothing is rebuilt per hit.
  *
  *   geom   panel geometry, injected by app/boot.js from the draw files:
  *            KNOB        array from render/panels/draw-c.js — {pd, kind, id, cx, cy, r}
@@ -177,8 +184,22 @@ function detent(bus, S, g, control, v01, start01) {
  *   getS   () => the live sim state. A function, not the object, so a run reset
  *          that swaps the state does not strand the region table on the old one.
  *   bus    core/events.js bus. The regions EMIT `ui.detent` and nothing else.
+ *
+ *   work   THE AUDIO WORKSHOP, injected whole, or omitted — in which case the
+ *          mode never changes and only the game table exists. It carries the
+ *          catalogue, the LAYOUT FUNCTION from render/panels/draw-workshop.js,
+ *          and the handlers, because every one of those lives in a layer this
+ *          file may not import (L.6: render/ for the geometry, audio/ for the
+ *          verbs). Same arrangement as `geom` above and for the same reason.
+ *            getMode()      'game' | 'workshop'
+ *            sources        the catalogue array
+ *            layout(srcs)   -> { rows: [{id, x, y, w, h}], … }
+ *            rowsRect       AUDITION_BTN / SOLO_BTN as {AUD, SOLO}
+ *            select(id)     set the selected source
+ *            canAudition(src) / audition(src)
+ *            canSolo(src)     / toggleSolo(src)
  */
-export function createRegions({ geom, getS, bus }) {
+export function createRegions({ geom, getS, bus, work = null }) {
   const { KNOB, ARC_FIELD, FEED_CELLS, PATCH_BTN } = geom;
   const regions = new Map();
 
@@ -307,5 +328,66 @@ export function createRegions({ geom, getS, bus }) {
    * Do not re-add a latch here to "fix" it — Panda removed the control on
    * purpose and the replacement is not this file's to invent. */
 
-  return regions;
+  /* ── THE WORKSHOP TABLE ─────────────────────────────────────────────────────
+   * A second, complete set of regions for the same two panels. It is not a patch
+   * on the game table and it does not inherit from it: in workshop mode panel C
+   * is a parameter sheet, so the arc fields and the feed switches DO NOT EXIST
+   * there, and building this as an overlay would have left twelve invisible feed
+   * cells swallowing presses over a panel that no longer draws them.
+   *
+   * NO `handsFree` GATE ANYWHERE IN HERE, and that is deliberate. The one-pair-
+   * of-hands rule is a game rule about a person in a chair reaching for a
+   * console; a dev inspecting the mix is not that person, and locking the source
+   * list out for the duration of a patch would be the rule leaking into a place
+   * it does not mean anything. What IS gated is what the audio layer can
+   * actually do — auditioning needs a live context, soloing needs a bed layer —
+   * and those gates are the handlers' own, asked through `canAudition` /
+   * `canSolo` rather than restated here.
+   *
+   * A DEAD LATCH IS DRAWN, NOT ABSENT — the opposite of the console's rule two
+   * hundred lines up. draw-workshop.js argues it there: on the console a
+   * disabled control that ate the press would swallow a camera drag, while here
+   * "this source cannot be auditioned" is the information the panel exists to
+   * give. `live()` still refuses, so the press falls through to look, and the
+   * drawn-but-refusing latch is the label that explains why. */
+  const workRegions = new Map();
+
+  if (work) {
+    const L = work.layout(work.sources);
+    const srcById = Object.fromEntries(work.sources.map((s) => [s.id, s]));
+
+    workRegions.set('A', L.rows.map((r) => ({
+      id: 'WSRC:' + r.id, panel: 'A',
+      x0: r.x, y0: r.y, x1: r.x + r.w, y1: r.y + r.h,
+      cursor: 'pointer',
+      live: () => true,
+      onClick: () => { work.select(r.id); },
+    })));
+
+    const btn = (id, rect, can, act) => ({
+      id, panel: 'C',
+      x0: rect.x, y0: rect.y, x1: rect.x + rect.w, y1: rect.y + rect.h,
+      cursor: 'pointer',
+      live: () => can(srcById[work.getSel()]),
+      onClick: () => { act(srcById[work.getSel()]); },
+    });
+
+    workRegions.set('C', [
+      btn('WAUD', work.rowsRect.AUD, (s) => !!s && work.canAudition(s), (s) => work.audition(s)),
+      btn('WSOLO', work.rowsRect.SOLO, (s) => !!s && work.canSolo(s), (s) => work.toggleSolo(s)),
+    ]);
+  }
+
+  const workshopOn = () => !!work && work.getMode() === 'workshop';
+
+  return {
+    /* The only method input/pointer.js calls. */
+    get(panelId) {
+      return (workshopOn() ? workRegions : regions).get(panelId);
+    },
+    /* Both tables, for a console and for anything that wants to enumerate the
+     * build's controls without knowing which mode is up. */
+    game: regions,
+    workshop: workRegions,
+  };
 }

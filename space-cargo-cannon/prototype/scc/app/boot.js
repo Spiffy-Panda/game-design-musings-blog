@@ -31,10 +31,19 @@ import { createPanelHost } from '../render/panels/host.js';
 import { KNOB, ARC_FIELD, FEED_CELLS } from '../render/panels/draw-c.js';
 import { PATCH_BTN } from '../render/panels/draw-a.js';
 
+import { listLayout, AUDITION_BTN, SOLO_BTN } from '../render/panels/draw-workshop.js';
+
 import { createRegions } from '../input/regions.js';
 import { createPointer } from '../input/pointer.js';
 
 import { createAudio } from '../audio/cues.js';
+/* THE WORKSHOP CATALOGUE, AND THIS IS THE ONLY LINE THAT MAY IMPORT IT. It is
+ * audio-layer data describing the audio layer, and the two consumers — the
+ * panels that draw it and the regions that make its rows clickable — are in
+ * render/ and input/, which L.6 forbids from importing audio/. So it comes in
+ * here and goes out by injection, exactly as the draw files' geometry does on
+ * its way to input/regions.js. */
+import { AUDIO_SOURCES } from '../audio/workshop.js';
 
 import { createBus } from '../core/events.js';
 import { createState } from '../core/sim/state.js';
@@ -59,10 +68,22 @@ import { phasesFor } from './mech-driver.js';
  * missing file should be a named failure rather than a silently shorter list. */
 const MECHS = ['breech', 'carousel', 'trickle', 'welder'];
 
-export async function boot({ stage }) {
+/**
+ * @param {object}   opts
+ * @param {Element}  opts.stage       the element the renderer is attached to
+ * @param {function} [opts.onProgress] (frac 0..1, label) — the load screen's
+ *   feed. THE WEIGHTS LIVE HERE, not in app.html, because this is the file that
+ *   knows which step is the slow one: the mechanism imports and the once-only
+ *   line-of-sight sweep are most of the wall-clock, and a progress bar whose
+ *   steps are evenly spaced is a progress bar that lies twice.
+ */
+export async function boot({ stage, onProgress }) {
   if (!stage) throw new Error('boot: no stage element');
 
+  const say = (frac, label) => { if (onProgress) onProgress(frac, label); };
+
   /* ── The world ─────────────────────────────────────────────────────────── */
+  say(0.12, 'building the room');
   const scene = A.createScene();
   const renderer = A.createRenderer();
   /* The adapter builds a renderer but does not place it — it has no opinion
@@ -80,13 +101,14 @@ export async function boot({ stage }) {
    * the hull ever moved. */
   for (const m of Object.values(room.mounts)) A.add(scene, m);
 
+  say(0.24, 'fixtures and instrument faces');
   const fixtures = createFixtures(A, room);
 
   /* createPanelHost parents each panel to its own mount as it builds it — it is
    * given `mounts` for exactly that. Nothing to add here. */
   const host = createPanelHost({
     A, renderer, mounts: room.mounts,
-    view: { caps: true, lampLvl: 0.62, hover: null, gesture: null },
+    view: { caps: true, lampLvl: 0.62, hover: null, gesture: null, mode: 'game' },
   });
 
   /* ── The simulation ────────────────────────────────────────────────────────
@@ -171,6 +193,7 @@ export async function boot({ stage }) {
   const mechs = [];
   const mechFailed = [];
   for (const id of MECHS) {
+    say(0.34 + (mechs.length + mechFailed.length) / MECHS.length * 0.26, `mechanism · ${id}`);
     try {
       const core = await import(`../core/mech/${id}.js`);
       const view = await import(`../render/mech/${id}.js`);
@@ -203,6 +226,7 @@ export async function boot({ stage }) {
    * because "the room hid your damage" is exactly the kind of thing that is
    * invisible until someone goes looking for it. */
   {
+    say(0.64, 'placing hull damage in line of sight');
     const seen = room.placeScars(A.createVisibility(scene, EYE, room.scarRoot));
     const blind = Object.entries(seen).filter(([, n]) => n === 0).map(([id]) => id);
     console.info('[boot] hull scars visible from the seated eye:',
@@ -221,7 +245,34 @@ export async function boot({ stage }) {
    * Constructed now, silent until a gesture. No AudioContext exists until
    * start() — browsers block it, and a context created at load is a context
    * stuck in 'suspended' forever. */
+  say(0.78, 'audio graph (silent until a gesture)');
   const audio = createAudio(bus);
+
+  /* ── The audio workshop ────────────────────────────────────────────────────
+   * A DEV MODE, not gameplay. It swaps what the three forward faces draw — the
+   * source list on A, the signal path on BV, the parameters and their links on
+   * C — and leaves the desk band, the walls, the overhead strip, the room, the
+   * mechanisms and the simulation exactly as they are. The sim keeps running on
+   * purpose: half the interesting rows on panel C are links to live quantities
+   * (the lane phase, the field intensity, the lamp dial), and those read as
+   * nothing at all against a frozen room.
+   *
+   * `work` is ONE OBJECT WITH A STABLE IDENTITY, mutated in place. host.view
+   * holds a reference to it and the panel signatures read through that
+   * reference, so replacing it per frame would be a new object for the
+   * signatures to chase and a fresh allocation sixty times a second. */
+  const work = {
+    sources: AUDIO_SOURCES,
+    sel: AUDIO_SOURCES.length ? AUDIO_SOURCES[0].id : null,
+    live: audio.snapshot(),
+  };
+  host.setView({ work });
+
+  const workSrc = () => AUDIO_SOURCES.find((s) => s.id === work.sel) || null;
+  /* All three forward faces, because a selection changes all three: the list
+   * marks the new row, the diagram is a different graph, the sheet is different
+   * parameters. */
+  const workDirty = () => host.markDirty('A', 'BV', 'C');
 
   /* ── Camera ────────────────────────────────────────────────────────────────
    * A plain record the pointer writes into. It never sees the three.js camera —
@@ -236,9 +287,29 @@ export async function boot({ stage }) {
   /* ── Input ─────────────────────────────────────────────────────────────────
    * Regions are DERIVED from the panels' own exported geometry, never retyped.
    * The picker lives in the adapter so Raycaster stays inside the render seam. */
+  say(0.88, 'controls and hit regions');
   const pick = A.createPicker(camera, { panels: host.panels, occluders: [] });
   const regions = createRegions({
     geom: { KNOB, ARC_FIELD, FEED_CELLS, PATCH_BTN }, getS: () => S, bus,
+    /* The workshop's regions need geometry from render/ and verbs from audio/,
+     * and input/ may import neither. Both arrive here. */
+    work: {
+      getMode: () => host.view.mode,
+      sources: AUDIO_SOURCES,
+      layout: listLayout,
+      rowsRect: { AUD: AUDITION_BTN, SOLO: SOLO_BTN },
+      getSel: () => work.sel,
+      select: (id) => { work.sel = id; workDirty(); },
+      canAudition: (s) => !!s.event && audio.live,
+      audition: (s) => { audio.audition(s.event); },
+      canSolo: (s) => !!s.layer && audio.live,
+      toggleSolo: (s) => {
+        const next = (work.live.solo === s.layer) ? null : s.layer;
+        audio.setSolo(next);
+        work.live = audio.snapshot();
+        workDirty();
+      },
+    },
   });
   const pointer = createPointer({
     el: stage,
@@ -293,6 +364,25 @@ export async function boot({ stage }) {
   $('bGrid').onclick = () => {
     const on = !room.grid.visible;
     room.setGridVisible(on); press($('bGrid'), on);
+  };
+  /* ── The mode latch ────────────────────────────────────────────────────────
+   * SCREEN-SPACE, not a control in the room, and deliberately: the workshop is
+   * about the room rather than in it, and putting its switch on a panel would
+   * make it a thing the crew can reach — which would be a claim about the
+   * fiction that this build has not earned.
+   *
+   * A SOLO IS CLEARED ON THE WAY OUT. Leaving one set would drop seven bed
+   * layers on a player who never saw the control, with nothing on screen in game
+   * mode that could tell them why the room went quiet. */
+  $('bWork').onclick = () => {
+    const on = host.view.mode !== 'workshop';
+    if (!on && work.live.solo) { audio.setSolo(null); }
+    host.setMode(on ? 'workshop' : 'game', S);
+    press($('bWork'), on);
+    $('ovHint').textContent = on
+      ? 'audio workshop · pick a source on the left · drag anywhere to look'
+      : 'drag the knobs on the starboard console · drag elsewhere to look · wheel to zoom';
+    work.live = audio.snapshot();
   };
   $('bMech').onclick = () => {
     const on = !mechs.every((m) => m.built.root.visible);
@@ -371,6 +461,12 @@ export async function boot({ stage }) {
     const eyeY = EYE.y + S.jolt * Math.sin(S.t * 112);
     A.setCameraPos(camera, EYE.x, eyeY, EYE.z);
 
+    /* ONLY IN WORKSHOP MODE. `snapshot()` is eight gain reads and a 1024-sample
+     * RMS, which is cheap but not free, and in game mode nothing draws it — so
+     * it would be a per-frame allocation feeding a panel that is not on screen.
+     * The panel signatures quantise what comes out of here; see host.js MODES. */
+    if (host.view.mode === 'workshop') work.live = audio.snapshot();
+
     host.update(S, frameDt);
     host.flush(S);
 
@@ -418,6 +514,16 @@ export async function boot({ stage }) {
     return frameDt;
   }
 
+  /* ── ONE FRAME BY HAND, BEFORE THE LOOP STARTS ─────────────────────────────
+   * The load screen is faded out by app.html the moment boot() resolves, and
+   * requestAnimationFrame has not run at that point — so without this the fade
+   * would reveal the same black canvas it was put there to hide, for however
+   * long the first rAF takes to arrive. dt 0, so no simulation step runs and
+   * nothing is advanced: this draws the world at t = 0 and renders it. It is the
+   * same `frameOnce` the loop calls, not a shortened copy of it. */
+  say(0.96, 'first frame');
+  frameOnce(0);
+
   renderer.setAnimationLoop(() => {
     const now = performance.now();
     /* Clamped so a tab that has been backgrounded does not try to catch up
@@ -438,7 +544,7 @@ export async function boot({ stage }) {
    * of it: see frameOnce below. */
   window.__scc = {
     get S() { return S; },
-    bus, room, fixtures, host, mechs, mechFailed, audio, cam, pointer,
+    bus, room, fixtures, host, mechs, mechFailed, audio, cam, pointer, regions,
     scene, camera, renderer, A,
     /* The servicing module, whole. It is here for one reason and the reason is
      * written down at the import: `startClip` lost its only caller when the
@@ -449,6 +555,9 @@ export async function boot({ stage }) {
      * and `__scc.sim.canExchange(__scc.S, 0)` says whether it will take. */
     sim: servicing,
     tick: (dt = FIXED_DT * 8) => frameOnce(dt),
+    /* The workshop's own state, so a console can drive the dev mode without
+     * clicking: __scc.work.sel = 'cue.hull.strike'; __scc.audio.audition('hull.strike') */
+    work,
   };
 
   return window.__scc;

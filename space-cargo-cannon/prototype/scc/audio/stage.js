@@ -116,6 +116,16 @@ function satCurve(k) {
  */
 const FACET_INSET = 0.18;
 
+/* ── The can-body modes ──────────────────────────────────────────────────────
+ * [frequency Hz, Q, level]. Hoisted out of createStage so audio/workshop.js can
+ * print them without keeping a second copy — the same reason bed.js's phase
+ * tables moved to module scope. NOT harmonic (96, 148, 233, 342, 497) and the Qs
+ * fall with frequency, which is how a real panel's higher modes behave; the
+ * coziness dial scales every Q by 0.8 + 0.4 * lvl. */
+export const BODY_MODES = [
+  [96, 14, 0.30], [148, 16, 0.26], [233, 12, 0.20], [342, 10, 0.15], [497, 8, 0.10],
+];
+
 /* Level trim on the facet spots. DERIVED, not dialled: the strike cue used to
  * land at `aft` (0.00, 1.05, +1.45), 1.80 m from the seated eye — inverse
  * rolloff 1.1 at refDistance 0.7 puts that at 0.37 of unity. The eight facet
@@ -227,8 +237,7 @@ export function createStage(ctx) {
    * are damped harder by the same material.
    */
   const bodyIn = G(1), bodyMix = G(1);
-  const MODES = [[96, 14, 0.30], [148, 16, 0.26], [233, 12, 0.20], [342, 10, 0.15], [497, 8, 0.10]];
-  const bodyFilters = MODES.map(([fq, q, lvl]) => {
+  const bodyFilters = BODY_MODES.map(([fq, q, lvl]) => {
     const bp = F('bandpass', fq, q), mg = G(lvl);
     bodyIn.connect(bp); bp.connect(mg); mg.connect(bodyMix); return bp;
   });
@@ -250,7 +259,7 @@ export function createStage(ctx) {
     CHAR.last = lvl;
     const s = 0.8 + 0.4 * lvl;
     const now = ctx.currentTime;
-    bodyFilters.forEach((bp, i) => bp.Q.setTargetAtTime(MODES[i][1] * s, now, 0.15));
+    bodyFilters.forEach((bp, i) => bp.Q.setTargetAtTime(BODY_MODES[i][1] * s, now, 0.15));
     CHAR.loose = s;
   }
 
@@ -336,6 +345,10 @@ export function createStage(ctx) {
     dry, wetIn, masterG, bodyIn, bodyOut,
     track, kill, prune, toBody,
     looseness: () => CHAR.loose,
+    /* The dial position the character mapping was last set from, 0..1, or -1 if
+     * it has never been set. A readout for audio/workshop.js; `looseness()` is
+     * the derived multiplier, this is the input that produced it. */
+    character: () => CHAR.last,
     setCharacter,
     setListener,
     setMaster(v) { masterG.gain.setTargetAtTime(v, ctx.currentTime, 0.03); },

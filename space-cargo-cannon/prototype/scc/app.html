@@ -55,6 +55,13 @@
     padding: 4px 9px; border-radius: 3px; cursor: pointer;
   }
   .dock button:hover { border-color: #46524e; color: #e6ede9; }
+  /* The dock is IN THE STATIC HTML and its handlers are attached inside boot(),
+     so between first paint and boot resolving every button is a control that
+     looks live and does nothing. That was survivable while the page was black —
+     nobody presses a button on a blank screen — but a load screen invites
+     waiting, and waiting invites pressing AUDIO START, which then silently
+     misses the gesture it needed. Inert until wired. */
+  .dock.pending { opacity: .45; pointer-events: none; }
   .dock button[aria-pressed="true"] { background: #24302c; border-color: #55c99f; color: #c6e9da; }
   .dock input[type=range] { width: 110px; accent-color: #ff9a4d; }
 
@@ -64,6 +71,46 @@
     white-space: pre-wrap; font-size: 12px;
   }
   #err.on { display: block; }
+
+  /* ── THE LOAD SCREEN ──────────────────────────────────────────────────────
+     IT IS IN THE STATIC HTML AND THAT IS THE ENTIRE POINT. This build is a
+     dozen ES modules plus a 600 kB three.js bundle plus nine canvases, and
+     between the first paint and the first rendered frame there is a stretch of
+     black with nothing in it. Black is also exactly what a failed import map,
+     a missing file and a thrown renderer look like, so the honest reading of a
+     black screen was "something is broken" and it was usually wrong.
+
+     Painted by the browser before a single line of JavaScript runs. Anything
+     built by the module it is covering for cannot cover for it. */
+  #boot {
+    position: absolute; inset: 0; z-index: 5;
+    display: flex; align-items: center; justify-content: center;
+    background: #070a09;
+    transition: opacity .45s ease;
+  }
+  #boot.gone { opacity: 0; pointer-events: none; }
+  .bootInner { width: min(460px, 78%); text-align: left; }
+  .bootTitle {
+    font-size: 15px; letter-spacing: .30em; text-transform: uppercase;
+    color: #a9b4b0;
+  }
+  .bootSub { margin-top: 6px; font-size: 11px; color: #55605c; letter-spacing: .04em; }
+  .bootTrack {
+    margin-top: 22px; height: 3px; background: #1a201e; border: 1px solid #2a3331;
+  }
+  .bootFill {
+    height: 100%; width: 0%; background: #ff9a4d;
+    transition: width .30s ease;
+  }
+  .bootStep {
+    margin-top: 10px; font-size: 11px; letter-spacing: .10em; text-transform: uppercase;
+    color: #6c7a75;
+  }
+  /* The failed state deliberately does NOT hide the overlay — the details land
+     in #err below the stage, and a dead room with no explanation on it is the
+     black screen again by another route. */
+  #boot.failed .bootFill { background: #ff8a70; width: 100% !important; }
+  #boot.failed .bootStep { color: #ff8a70; }
 </style>
 </head>
 <body>
@@ -72,9 +119,18 @@
   <div class="ov" id="ovClock"></div>
   <div class="ov" id="ovStats"></div>
   <div class="ov" id="ovHint">drag the knobs on the starboard console · drag elsewhere to look · wheel to zoom</div>
+
+  <div id="boot">
+    <div class="bootInner">
+      <div class="bootTitle">Space Cargo Cannon</div>
+      <div class="bootSub">the room, the point-defence game, the servicing mechanisms and the sound stage</div>
+      <div class="bootTrack"><div class="bootFill" id="bootFill"></div></div>
+      <div class="bootStep" id="bootStep">loading modules…</div>
+    </div>
+  </div>
 </div>
 
-<div class="dock">
+<div class="dock pending" id="dock">
   <div class="grp">
     <span class="lbl">run</span>
     <button id="bPlay" aria-pressed="true">pause</button>
@@ -87,6 +143,10 @@
   <div class="grp">
     <span class="lbl">lamp</span>
     <input id="rLamp" type="range" min="0" max="1" step="0.01" value="0.62">
+  </div>
+  <div class="grp">
+    <span class="lbl">mode</span>
+    <button id="bWork" aria-pressed="false">audio workshop</button>
   </div>
   <div class="grp">
     <span class="lbl">show</span>
@@ -104,17 +164,41 @@
      it looks identical whether the import map is wrong, a file is missing, or
      the renderer threw. */
   const err = document.getElementById('err');
+  const bootOv = document.getElementById('boot');
+  const bootFill = document.getElementById('bootFill');
+  const bootStep = document.getElementById('bootStep');
+
   const fail = (what, e) => {
     err.classList.add('on');
     err.textContent = `${what}\n\n${(e && (e.stack || e.message)) || e}`;
     console.error(what, e);
+    /* The overlay STAYS UP and turns red. Fading it out to reveal a black room
+       would put us back where we started; the message below the stage carries
+       the detail, and this says which step never finished. */
+    bootOv.classList.add('failed');
+    bootOv.classList.remove('gone');
   };
   window.addEventListener('error', (e) => fail('Uncaught error', e.error || e.message));
   window.addEventListener('unhandledrejection', (e) => fail('Unhandled rejection', e.reason));
 
+  /* boot() calls this; the weights are boot's, not this file's — it is the one
+     that knows which step is the slow one. */
+  const onProgress = (frac, label) => {
+    bootFill.style.width = Math.round(Math.max(0, Math.min(1, frac)) * 100) + '%';
+    if (label) bootStep.textContent = label;
+  };
+
   try {
+    onProgress(0.05, 'loading modules…');
     const { boot } = await import('./app/boot.js');
-    await boot({ stage: document.getElementById('stage') });
+    await boot({ stage: document.getElementById('stage'), onProgress });
+    /* boot() draws one frame by hand before it returns, so by the time we get
+       here the room is on the canvas UNDER this overlay — the fade reveals a
+       painted picture rather than a black gap waiting on the first rAF. */
+    onProgress(1, 'ready');
+    document.getElementById('dock').classList.remove('pending');
+    bootOv.classList.add('gone');
+    setTimeout(() => { bootOv.style.display = 'none'; }, 500);
   } catch (e) {
     fail('The build failed to start. If this is a CORS error, the page was opened '
        + 'from file:// — serve it over http instead.', e);
