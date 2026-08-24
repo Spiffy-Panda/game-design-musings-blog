@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+  <!-- A display rack: three shelves, sorted rows, and one item still in hand above
+       the slot it belongs in. Stroke-led; every colour comes from the row's --m-* vars. -->
+  <g fill="none" stroke="var(--m-line, #d5dae4)" stroke-width="2.4">
+    <!-- rack carcass -->
+    <path d="M26 44 H174 V172 H26 Z"/>
+    <path d="M26 87 H174 M26 130 H174"/>
+    <!-- table edge -->
+    <path d="M14 182 H186" stroke-width="3.2"/>
+  </g>
+
+  <!-- shelf 1: a complete series, filled -->
+  <g fill="none" stroke="var(--m-accent, #2f6f8f)" stroke-width="3.2" stroke-linecap="round">
+    <path d="M36 56 V79 M48 56 V79 M60 56 V79 M72 56 V79 M84 56 V79"/>
+  </g>
+  <!-- shelf 1: the gap the held item belongs in -->
+  <g fill="none" stroke="var(--m-muted, #5b6577)" stroke-width="2" stroke-dasharray="3 4" stroke-linecap="round">
+    <path d="M96 56 V79"/>
+  </g>
+  <g fill="none" stroke="var(--m-accent, #2f6f8f)" stroke-width="3.2" stroke-linecap="round">
+    <path d="M108 56 V79 M120 56 V79"/>
+  </g>
+
+  <!-- shelf 2: a second, shorter series -->
+  <g fill="none" stroke="var(--m-accent2, #b8562f)" stroke-width="3.2" stroke-linecap="round">
+    <path d="M36 99 V122 M48 99 V122 M60 99 V122"/>
+  </g>
+  <!-- shelf 2: unsorted stragglers, leaning -->
+  <g fill="none" stroke="var(--m-muted, #5b6577)" stroke-width="3" stroke-linecap="round">
+    <path d="M78 122 L86 99 M92 122 L100 99"/>
+  </g>
+
+  <!-- shelf 3: empty, awaiting -->
+  <g fill="none" stroke="var(--m-accent2, #b8562f)" stroke-width="3.2" stroke-linecap="round">
+    <path d="M36 142 V165 M48 142 V165"/>
+  </g>
+
+  <!-- the held item, above its slot, with the placement line -->
+  <g fill="none" stroke="var(--m-accent, #2f6f8f)" stroke-width="2.2">
+    <path d="M90 14 L102 21 V35 L90 42 L78 35 V21 Z"/>
+  </g>
+  <path d="M90 44 V54" fill="none" stroke="var(--m-accent, #2f6f8f)"
+        stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/>
+</svg>

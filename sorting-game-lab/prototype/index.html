@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sorting Game Lab — prototypes</title>
+<style>
+  :root{
+    --ground:#0e1116; --surface:#161b23; --line:#232a36; --line2:#3a4557;
+    --ink:#e3e8f0; --ink2:#c0c9d8; --ink3:#8a94a6;
+    --accent:#63b3d4; --accent2:#f08a55;
+    --sans:'Avenir Next','Segoe UI',system-ui,-apple-system,sans-serif;
+    --mono:'Cascadia Code',Consolas,'SF Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--ground); color:var(--ink); font:16px/1.6 var(--sans)}
+  .wrap{max-width:780px; margin-inline:auto; padding:clamp(36px,8vh,80px) clamp(18px,5vw,40px) 64px}
+  a{color:var(--accent)}
+  .eyebrow{font:600 11.5px/1.5 var(--sans); letter-spacing:.18em; text-transform:uppercase; color:var(--ink3); margin:0 0 12px}
+  h1{font:650 clamp(28px,5vw,42px)/1.08 var(--sans); letter-spacing:-.02em; margin:0 0 8px}
+  .sub{color:var(--ink2); max-width:66ch; margin:0 0 34px}
+  code{font:13.5px var(--mono); background:var(--surface); border:1px solid var(--line); border-radius:3px; padding:.06em .35em}
+  a.card{display:block; text-decoration:none; color:inherit; background:var(--surface);
+         border:1px solid var(--line); border-top:3px solid var(--accent); border-radius:5px;
+         padding:20px 22px 18px; margin-bottom:14px; transition:border-color .15s ease, transform .15s ease}
+  a.card:hover{border-color:var(--line2); transform:translateY(-1px)}
+  .no{font:600 10.5px/1 var(--sans); letter-spacing:.2em; text-transform:uppercase; color:var(--ink3)}
+  .card h2{font:640 21px/1.25 var(--sans); margin:8px 0 6px}
+  .card p{margin:0; font-size:14.5px; color:var(--ink2); max-width:62ch}
+  .note{border:1px solid var(--line); border-left:3px solid var(--accent2); border-radius:4px;
+        background:var(--surface); padding:13px 16px; margin-top:26px; font-size:14px; color:var(--ink2)}
+  .note p{margin:0 0 9px} .note p:last-child{margin:0}
+  .note strong{color:var(--ink)}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <p class="eyebrow">Sorting Game Lab &middot; local prototypes</p>
+    <h1>Prototypes</h1>
+    <p class="sub">Not published. These live in <code>sorting-game-lab/prototype/</code>, which the
+    site build never sees, and they are served over http rather than opened from disk &mdash; they
+    load vendored three.js as ES modules and fetch their scene as JSON, neither of which
+    <code>file://</code> allows.</p>
+
+    <a class="card" href="room.html">
+      <span class="no">Room 01</span>
+      <h2>Table &amp; two racks &rarr;</h2>
+      <p>Two collections, two colours each, twenty-eight dice loose on a table under a fixed camera.
+      Pick and place, nothing else. Slot count equals item count exactly, so there is no slack
+      anywhere &mdash; the harshest setting for the contiguous-run rule, not the gentlest.</p>
+    </a>
+
+    <a class="card" href="table.html">
+      <span class="no">Room 02</span>
+      <h2>The card table &rarr;</h2>
+      <p><strong>400 cards &mdash; a hundred faces, four of each &mdash; tipped out as chaos, and
+      seven binders to put them in.</strong> Two copies of a card differ only by an id you cannot
+      see, so &ldquo;have I already dealt with this one&rdquo; stops being answerable by looking.
+      A binder is a dense gap-free list read as pages of pockets, and it <em>never</em> refuses a
+      card that does not belong in it &mdash; misfiling has to be a mistake you can actually make.
+      Underneath it is still the <strong>pile</strong>: a card at rest is not simulated at all,
+      its height is its level, so nothing skates and nothing z-fights. Fill a hand of ten,
+      press <em>Q</em> to file the top card wherever you are pointing, and every action lands in
+      a play log with a footage sync marker to cut against.
+      <strong>Needs the atlas in <code>_local/</code> &mdash; serve from the musing folder, not
+      this one.</strong></p>
+    </a>
+
+    <div class="note">
+      <p><strong>To run Room 01:</strong> <code>py utils/python/serve_prototype.py --root sorting-game-lab/prototype</code></p>
+      <p><strong>To run Room 02:</strong> <code>py utils/python/serve_prototype.py --root sorting-game-lab</code>, then open
+      <code>/prototype/table.html</code>. The card atlas lives in <code>sorting-game-lab/_local/</code>,
+      one level above this folder, so the server has to be rooted there to reach it. Room 01 works
+      from either root; Room 02 says so plainly on screen if you pick the wrong one.</p>
+      <p><strong>What is real and what is a proxy.</strong> The dice are physics bodies simulated as
+      bounding spheres at a fixed step, resting on the table or falling to the floor past its edge,
+      separating from each other on contact. Orientation is <em>kinematic</em> &mdash; a settled die
+      snaps to a face-down pose computed from its own mesh, so the face it shows genuinely exists on
+      that solid, but it did not get there by being solved. That is honest for pick-and-place and
+      wrong the instant anything is thrown; <code>core/physics.js</code> is the seam.</p>
+      <p><strong>Layer law.</strong> <code>core/</code> holds the taxonomy, the containers, the
+      placement rules and the solver as plain numbers &mdash; no three.js, no DOM, no unseeded
+      randomness &mdash; so it stays portable and headlessly deterministic.
+      <code>render/</code> may import <code>core/</code>; never the other way.</p>
+    </div>
+  </div>
+</body>
+</html>

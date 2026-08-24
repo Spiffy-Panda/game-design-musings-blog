@@ -13,6 +13,20 @@
       "runtimeArgs": ["utils/python/serve_prototype.py"],
       "autoPort": true,
       "port": 8123
+    },
+    {
+      "name": "sgl-prototype",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["utils/python/serve_prototype.py", "--root", "sorting-game-lab/prototype"],
+      "autoPort": true,
+      "port": 8124
+    },
+    {
+      "name": "sgl-musing",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["utils/python/serve_prototype.py", "--root", "sorting-game-lab"],
+      "autoPort": true,
+      "port": 8125
     }
   ]
 }

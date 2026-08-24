@@ -1,0 +1,141 @@
+{
+  "_about": "Room 02 — the card table. Everything authored: the room, the card stock, the feel dials, the pile look, the flight constants, the binder pages, the play log and the footage sync marker. NO SUBJECT DATA LIVES HERE. The corpus (361 rendered card faces from the Spiral Chaos cube) sits in sorting-game-lab/_local/, which is gitignored, and the card keys and colours are read out of the atlas manifest and its index at load time. Nothing in this tracked file names a card, quotes card text, states a card's colour, or embeds an image — see PROTOTYPE.md, and CLAUDE.md Rule 6.",
+
+  "_atlas_note": "Built by utils/python/build_sprite_atlas.py, manifest version 3 (ink-tight UVs, inset at level 0). The path is relative to the SERVER ROOT, and the server root for this page is the musing folder, not the prototype folder: py utils/python/serve_prototype.py --root sorting-game-lab. baseLevel 0 is the full 176x240 tile (~30 MB down, ~71 MB on the GPU); 1 halves both. `index` is the colour/type sidecar from utils/python/build_card_index.py — the atlas knows a key and a UV rect and nothing else, and the binders sort by colour, so the two have to be joined somewhere. Without it every card reads as colourless and the room still runs.",
+  "atlas": {
+    "manifest": "../_local/spiral-chaos/atlas/spiral-chaos.json",
+    "index": "../_local/spiral-chaos/atlas/spiral-chaos-index.json",
+    "baseLevel": 0,
+    "_sources_note": "The card PREVIEW loads the original image, not the atlas tile. A tile is 176x240 and the preview is ~500 px tall, so the atlas can only ever give it a 2x upscale. Optional: if this path is wrong or missing the preview falls back to the atlas bitmap, which is soft but correct.",
+    "sources": "../_local/spiral-chaos/images/"
+  },
+
+  "_scene_note": "PLAY is the run this room now exists for: 100 distinct cards, four copies of each, dealt as chaos. The other three are the measurement runs kept from v2/v3 and they are all `copies: 1`. `distinct` is how many different faces are drawn from the corpus; `copies` is how many of each. A preset with copies > 1 is a playset run and the cards within a playset are genuinely indistinguishable except by id, which is the point — sorting is not made easier by every card being unique.",
+  "presets": [
+    { "id": "play", "label": "Play — 100 x 4 = 400", "distinct": 100, "copies": 4, "deal": "chaos" },
+    { "id": "feel", "label": "Feel — 40 cards", "distinct": 40, "copies": 1, "deal": "grid", "spread": 0.86 },
+    { "id": "crowd", "label": "Crowd — 120 cards", "distinct": 120, "copies": 1, "deal": "grid", "spread": 0.9 },
+    { "id": "stress", "label": "Stress — 361 cards", "distinct": 361, "copies": 1, "deal": "grid", "spread": 0.95 }
+  ],
+
+  "_room_note": "Metres. `d` is the PLAYABLE depth — the strip cards may be dealt into. `nearBreathingCards` adds that many card LENGTHS of table on the player's side (+Z is toward the player) which never receives a dealt card: somewhere to put things down, lay a playset out, and read the near edge of a heap without leaning over it. The table's real depth is d + nearBreathingCards * card height, and its centre shifts toward the player by half of that, so the far edge — and the binder shelf behind it — do not move when the breathing room changes.",
+  "room": {
+    "table": { "w": 1.15, "d": 0.80, "top": 0.74, "cx": 0.0, "cz": 0.0, "thickness": 0.03, "nearBreathingCards": 2 },
+    "floor": 0.0,
+    "seed": 20260819
+  },
+
+  "_card_note": "Real trading-card stock: 63 x 88 mm, 0.31 mm thick. Only the WIDTH is used for the drawn quad — its height comes from the atlas's own majority aspect, so the art is never squeezed to fit a nominal figure. The nominal height is still what the table and the binder pockets are sized from; the two differ by 0.15%.",
+  "card": { "w": 0.063, "h": 0.088, "t": 0.00031 },
+
+  "_binders_note": "The destinations. Seven binders on a shelf behind the table, one per colour bucket, each a SET OF BINS read as pages of cols x rows. A bin holds one PLAYSET — up to `playset` copies of a single face, stacked so every copy's title band shows — and a playset may sit in ANY bin of the binder of its colour, so a bin is unordered and a bin left empty stays empty. Bin geometry is DERIVED from the card size, `titleFrac` and `playset` plus the pads — authoring positions would stop agreeing with the cards the moment the atlas aspect or the playset size changed. A binder does not refuse a card that does not belong in it: misfiling has to be a mistake the player can actually make or the play log measures nothing. The bucket ids match utils/python/build_card_index.py; the labels and colours are presentation and mean nothing to core/.",
+  "_playset_note": "`playset` is a BINDER fact — how many copies one bin holds — and is deliberately separate from a preset's `copies`, which is how many the deck contains. They may disagree; a deck of 2-ofs simply leaves every bin half full, which is a legible state and not an error. `titleFrac` is the fan step as a fraction of card height: the name band of a trading card is about an eighth of it, so 0.13 exposes every copy's title with a little margin.",
+  "_board_note": "The board has to be big enough for what is drawn on it, and what is drawn is derived. A bin is now a whole fanned playset deep — 1 + (playset-1) x titleFrac = 1.39 cards, so 130 mm — which makes a 3-row page 391 mm plus a 32 mm header strip. The board is symmetric about `cz` while the page hangs BACK from it by the header, so the board needs pageD + 2 x headD = 455 mm, not pageD + headD; the first pass at the old geometry authored 340 against a 321 mm page and the pages still hung 39 mm off the back for exactly this reason. `d` is 460 and `cz` of -0.650 puts the board's near edge 20 mm clear of the table's far edge, which is at z = -0.400.",
+  "binders": {
+    "cols": 3,
+    "rows": 3,
+    "playset": 4,
+    "rail": { "cx": 0.0, "cz": -0.650, "y": 0.742, "spanX": 1.60, "padX": 0.008, "padZ": 0.008, "titleFrac": 0.13 },
+    "board": { "w": 1.66, "d": 0.46, "thickness": 0.018 },
+    "buckets": [
+      { "bucket": "W", "label": "White", "colour": "#efe6cd" },
+      { "bucket": "U", "label": "Blue", "colour": "#6fa8dc" },
+      { "bucket": "B", "label": "Black", "colour": "#8c8494" },
+      { "bucket": "R", "label": "Red", "colour": "#e08069" },
+      { "bucket": "G", "label": "Green", "colour": "#78b48a" },
+      { "bucket": "multi", "label": "Multicolour", "colour": "#d9c46a" },
+      { "bucket": "colourless", "label": "Colourless", "colour": "#9aa4b2" }
+    ]
+  },
+
+  "_feel_note": "The instrument. Every number here is a HUD slider, because the question the room exists to answer is how moving a card FEELS, and that is not settled by reading a constant.",
+  "feel": {
+    "carryHeight": 0.012,
+    "follow": 0.35,
+    "bank": 0.055,
+    "maxBank": 0.42,
+    "throwScale": 0.16,
+    "dropSpin": 1.2,
+    "dealHeight": 0.10,
+    "spillRadius": 0.14
+  },
+
+  "_flight_note": "The ONLY simulation left, and it only runs while a card is in the air. Not a solver: the landing seat is resolved at release, the card is inserted into its destination pile at that same moment, and this only interpolates the drawn position along an arc. Duration scales with distance, between min and max.",
+  "flight": {
+    "duration": 0.34,
+    "minDuration": 0.16,
+    "maxDuration": 0.62,
+    "hop": 0.05
+  },
+
+  "_piles_note": "A pile is FREE-FORM: every card keeps its own place and a pile is just the set of cards that touch each other. Joining a pile moves nothing. A card's height is its LEVEL — one above the highest card it actually overlaps, computed once when it is placed — which is also why two overlapping cards can never share a height and z-fighting is impossible without any epsilon. `gap` is drawn air on top of the real 0.31 mm stock. `jitterXZ`/`dealYaw` are the scatter used when gathering and messing up; the CHAOS deal has its own, much larger, numbers below. The `hand*` values are the hand fan: only the hand and the binders take a card at a chosen ordinal.",
+  "piles": {
+    "gap": 0.00006,
+    "jitterXZ": 0.0075,
+    "dealYaw": 0.28,
+    "handFanStep": 0.030,
+    "handBunch": 0.16,
+    "handWindow": 10
+  },
+
+  "_chaos_note": "The chaotic deal, which replaced a jittered lattice. A lattice with 7.5 mm of jitter is not a mess — it is a grid with a wobble, every card the same distance from its neighbours and every pile the same size. This drops `clusters` heap centres at random on the playable strip, sends each card to one of them with a gaussian-ish falloff, gives it a FULL turn of yaw rather than a sixth of a radian, and leaves `stray` of the deck scattered loose across the whole strip. What comes out is heaps of genuinely different sizes with singles between them, which is what a box of cards tipped out actually looks like. Seeded, so a run is repeatable.",
+  "chaos": {
+    "clusters": 15,
+    "sigma": 0.070,
+    "stray": 0.18,
+    "yaw": 3.14159
+  },
+
+  "_hand_note": "The hand is the same pile object, laid out in CAMERA space so it holds its place on screen while the table is orbited. `limit` is a hard cap — the eleventh card is refused, and the refusal is logged, because a hand you can pour the whole table into is not a hand and does not make you choose anything. `anchor` is in VIEWPORT half-extents at the hand's distance, so -1 is the left/bottom edge and +1 the right/top: this sits ordinal 0 just inside the bottom-left corner, and the fan grows to the right from there (offsets are not centred, or half the hand would sit off the canvas where it cannot be clicked). `arc` bows the fan, `rollPerMetre` splays it.",
+  "hand": {
+    "limit": 10,
+    "distance": 0.46,
+    "anchor": [-0.88, -0.62],
+    "scale": 1.0,
+    "arc": 0.10,
+    "rollPerMetre": 1.1
+  },
+
+  "_camera_note": "An orbit rig, unlike Room 01's fixed camera. A pile's height IS its ordinal, so no single fixed angle can tell you how many cards are in one. The default framing has to hold the table AND the binder shelf behind it, which is why it sits further back and steeper than v3's. Middle-drag orbits, shift+middle pans, the wheel dollies — unless the pointer is over the hand, where it scrolls the hand's window instead.",
+  "camera": {
+    "fov": 40,
+    "target": [0.0, 0.742, -0.12],
+    "dist": 1.96,
+    "yaw": 0.0,
+    "pitch": 0.80
+  },
+
+  "_telemetry_note": "The play log. `sampleMs` is how often a perf + census row is written; every player action writes a row of its own regardless. `includeKeys` adds the card NAME to each row — off by default, because a card name is corpus data (Rule 6) and the log is meant to be shareable. The colour bucket and the card id are always included and neither identifies a card.",
+  "telemetry": {
+    "sampleMs": 500,
+    "includeKeys": false,
+    "autoStart": true
+  },
+
+  "_sync_note": "The footage sync marker, for lining an OBS recording up against the play log. Two devices, because they answer different questions. The PULSE is a square that flips black/white every `pulseMs`, driven off the render clock — scrub the footage and you can read elapsed time off it, and any drift between the video clock and performance.now() shows up as the flips sliding. The CLAP is a whole-screen flash lasting exactly `flashFrames` frames, fired by a key or a button, which writes a `sync` event naming the first flashed frame — that is the frame you cut against. `digits` draws the frame counter next to the pulse so a single paused frame is self-identifying.",
+  "sync": {
+    "visible": true,
+    "pulseMs": 1000,
+    "flashFrames": 3,
+    "size": 84,
+    "digits": true
+  },
+
+  "_look_note": "Presentation only. core/ never reads this.",
+  "look": {
+    "background": "#141922",
+    "floor": "#1b212b",
+    "table": "#2f4a3c",
+    "tableLeg": "#3d3227",
+    "breathing": "#274034",
+    "shelf": "#33302c",
+    "pocket": "#1d232c",
+    "cardBack": "#2b2233",
+    "cardBackLine": "#c9a86b",
+    "highlight": "#63b3d4",
+    "carry": "#f0c05a",
+    "insert": "#6fd39a",
+    "home": "#6fd39a",
+    "wrong": "#ef8b78"
+  }
+}

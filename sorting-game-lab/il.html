@@ -1,0 +1,977 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Description &rarr; IL — Sorting Game Lab</title>
+<style>
+  :root{
+    --ground:#f2f4f8; --surface:#fafbfd; --surface2:#eef1f6; --line:#d5dae4; --line2:#b6c0d0;
+    --ink:#1e2430; --ink2:#3c4658; --ink3:#5b6577;
+    --accent:#2f6f8f; --accent2:#b8562f; --good:#2e7d55; --bad:#b3402f;
+    --accent-wash:rgba(47,111,143,.07); --accent2-wash:rgba(184,86,47,.06);
+    --sans:'Avenir Next','Segoe UI',system-ui,-apple-system,sans-serif;
+    --mono:'Cascadia Code',Consolas,'SF Mono',ui-monospace,monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ground:#0e1116; --surface:#161b23; --surface2:#1c222c; --line:#232a36; --line2:#3a4557;
+      --ink:#e3e8f0; --ink2:#c0c9d8; --ink3:#8a94a6;
+      --accent:#63b3d4; --accent2:#f08a55; --good:#63c795; --bad:#ef8b78;
+      --accent-wash:rgba(99,179,212,.06); --accent2-wash:rgba(240,138,85,.05);
+    }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; background:var(--ground); color:var(--ink);
+    font:16px/1.6 var(--sans);
+    background-image:
+      radial-gradient(46% 34% at 94% 1%, var(--accent-wash), transparent 70%),
+      radial-gradient(48% 40% at 2% 100%, var(--accent2-wash), transparent 70%);
+  }
+  .wrap{max-width:1240px; margin-inline:auto; padding:clamp(32px,6vh,72px) clamp(16px,4vw,40px) 64px}
+  a{color:var(--accent)}
+  code{font:13.5px var(--mono); background:var(--surface); border:1px solid var(--line); border-radius:3px; padding:.06em .35em}
+
+  .eyebrow{font:600 12px/1.5 var(--sans); letter-spacing:.18em; text-transform:uppercase; color:var(--ink3); margin:0 0 12px}
+  h1{font:650 clamp(28px,5vw,44px)/1.08 var(--sans); letter-spacing:-.02em; margin:0 0 6px}
+  .tagline{font:500 clamp(15px,2.2vw,18px)/1.35 var(--sans); color:var(--accent); margin:0 0 14px}
+  .sub{font-size:16.5px; color:var(--ink2); max-width:74ch; margin:0 0 8px}
+  .sub strong{color:var(--ink)}
+  .sub + .sub{margin-top:12px}
+  h2{font:650 19px/1.3 var(--sans); margin:38px 0 10px}
+
+  /* ————— preset bar ————— */
+  .bar{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:26px 0 6px}
+  .bar .lbl{font:600 11px/1 var(--sans); letter-spacing:.16em; text-transform:uppercase; color:var(--ink3); margin-right:2px}
+  button{font:600 13.5px/1 var(--sans); color:var(--ink2); background:var(--surface);
+         border:1px solid var(--line2); border-radius:4px; padding:9px 13px; cursor:pointer;
+         transition:border-color .12s ease, color .12s ease}
+  button:hover{border-color:var(--accent); color:var(--ink)}
+  button:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+  button[aria-pressed="true"]{border-color:var(--accent); color:var(--accent); background:var(--surface2)}
+  .presetnote{font-size:14px; color:var(--ink3); margin:8px 0 0; max-width:88ch}
+
+  /* ————— panes ————— */
+  .panes{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; margin-top:16px; align-items:stretch}
+  @media (max-width:900px){ .panes{grid-template-columns:minmax(0,1fr)} }
+  .pane{background:var(--surface); border:1px solid var(--line); border-radius:5px; overflow:hidden;
+        display:flex; flex-direction:column; min-width:0}
+  .pane > header{display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+        padding:11px 14px; border-bottom:1px solid var(--line); background:var(--surface2)}
+  .pane h3{font:640 14px/1.2 var(--sans); margin:0; letter-spacing:.01em}
+  .pane .hint{font:400 12px/1.3 var(--sans); color:var(--ink3)}
+  .pane header .spacer{flex:1 1 auto}
+  .pane header button{padding:6px 10px; font-size:12px}
+  .pane.left{border-top:3px solid var(--accent2)}
+  .pane.right{border-top:3px solid var(--accent)}
+
+  textarea{width:100%; flex:1 1 auto; min-height:520px; resize:vertical; border:0; outline:0; padding:14px 16px;
+           background:transparent; color:var(--ink2); font:13px/1.65 var(--mono); tab-size:2}
+  textarea:focus{background:var(--surface)}
+
+  .out{margin:0; padding:14px 16px; overflow:auto; max-height:640px;
+       font:12.5px/1.65 var(--mono); color:var(--ink2); white-space:pre; tab-size:2}
+
+  /* ————— tree ————— */
+  .tree{padding:8px 12px 14px; overflow:auto; max-height:640px}
+  details.coll{border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:4px;
+               margin:8px 0 0; background:var(--ground)}
+  details.coll > summary{cursor:pointer; list-style:none; padding:9px 12px; display:flex; gap:10px;
+               align-items:baseline; flex-wrap:wrap}
+  details.coll > summary::-webkit-details-marker{display:none}
+  details.coll > summary::before{content:"\25B8"; color:var(--ink3); font-size:11px; margin-right:2px}
+  details.coll[open] > summary::before{content:"\25BE"}
+  .cid{font:600 11px/1 var(--mono); color:var(--ink3); border:1px solid var(--line2); border-radius:3px; padding:3px 5px}
+  .cname{font:640 14.5px/1.3 var(--sans); color:var(--ink)}
+  .ccount{font:400 12px/1.3 var(--sans); color:var(--ink3); margin-left:auto}
+  .serieslist{list-style:none; margin:0; padding:0 12px 10px 26px}
+  .serieslist li{padding:6px 0; border-top:1px dashed var(--line)}
+  .stitle{font:600 13.5px/1.35 var(--sans); color:var(--ink2)}
+  .stitle.reused{color:var(--accent2)}
+  .stitle.reused::after{content:"\00A0\2022 shared name"; font:400 11px/1 var(--sans); color:var(--ink3)}
+  .chips{display:flex; flex-wrap:wrap; gap:4px; margin-top:4px}
+  .chip{font:500 11px/1 var(--mono); color:var(--ink3); background:var(--surface2);
+        border:1px solid var(--line); border-radius:3px; padding:4px 6px}
+  .setref{font:500 11px/1 var(--mono); color:var(--accent); background:transparent;
+          border:1px dashed var(--line2); border-radius:3px; padding:4px 6px}
+
+  /* ————— status ————— */
+  .status{display:grid; grid-template-columns:repeat(auto-fit,minmax(132px,1fr)); gap:10px; margin-top:18px}
+  .stat{background:var(--surface); border:1px solid var(--line); border-radius:4px; padding:11px 13px}
+  .stat .k{font:600 10.5px/1.4 var(--sans); letter-spacing:.14em; text-transform:uppercase; color:var(--ink3)}
+  .stat .v{font:640 24px/1.2 var(--mono); color:var(--ink); margin-top:2px}
+  .stat .v.em{color:var(--accent2)}
+
+  .checks{margin-top:16px; background:var(--surface); border:1px solid var(--line);
+          border-left:3px solid var(--good); border-radius:4px; padding:12px 16px}
+  .checks.fail{border-left-color:var(--bad)}
+  .checks h3{font:640 13px/1.3 var(--sans); margin:0 0 8px; letter-spacing:.02em; color:var(--ink)}
+  .checks ul{list-style:none; margin:0; padding:0; display:grid; gap:5px}
+  .checks li{font:13.5px/1.5 var(--sans); color:var(--ink2); display:flex; gap:9px; align-items:baseline}
+  .checks .mk{font:700 12px/1.4 var(--mono); flex:0 0 auto; min-width:1.4em}
+  .checks .ok .mk{color:var(--good)} .checks .no .mk{color:var(--bad)} .checks .warn .mk{color:var(--accent2)}
+  .checks .no{color:var(--ink)}
+  .checks code{font-size:12.5px}
+
+  .err{margin-top:16px; background:var(--surface); border:1px solid var(--line);
+       border-left:3px solid var(--bad); border-radius:4px; padding:12px 16px; color:var(--ink2);
+       font:13.5px/1.6 var(--sans)}
+  .err strong{color:var(--bad)}
+  .err[hidden]{display:none}
+
+  /* ————— ragged strip ————— */
+  .ragged{margin-top:16px; background:var(--surface); border:1px solid var(--line); border-radius:4px; padding:13px 16px}
+  .ragged h3{font:640 13px/1.3 var(--sans); margin:0 0 3px; color:var(--ink)}
+  .ragged p{margin:0 0 10px; font:13px/1.55 var(--sans); color:var(--ink3); max-width:84ch}
+  .rows{display:grid; gap:4px}
+  .row{display:grid; grid-template-columns:minmax(96px,190px) 1fr auto; gap:10px; align-items:center}
+  .row .nm{font:500 12.5px/1.4 var(--sans); color:var(--ink2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .row .track{height:9px; background:var(--surface2); border:1px solid var(--line); border-radius:2px; overflow:hidden}
+  .row .fill{height:100%; background:var(--accent)}
+  .row .fill.short{background:var(--accent2)}
+  .row .qty{font:600 11.5px/1 var(--mono); color:var(--ink3); min-width:2.2em; text-align:right}
+
+  .prose{max-width:78ch}
+  .prose p{color:var(--ink2); margin:0 0 14px}
+  .prose strong{color:var(--ink)}
+  .prose em{color:var(--ink2)}
+  .foot{margin-top:44px; border-top:1px solid var(--line); padding-top:16px;
+        font:12.5px/1.8 var(--sans); color:var(--ink3); max-width:76ch}
+  .foot a{color:var(--ink2)}
+
+  .crumbs{margin:0 0 1.6rem; font:500 .92rem/1.5 var(--sans)}
+  .crumbs ol{list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; align-items:center}
+  .crumbs li{display:flex; align-items:center; min-height:34px}
+  .crumbs li + li::before{content:"\203A"; margin:0 .1rem; color:var(--line2); user-select:none}
+  .crumbs a{color:var(--accent); text-decoration:none; padding:.4rem .3rem; border-radius:3px}
+  .crumbs a:hover{text-decoration:underline}
+  .crumbs a:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+  .crumbs [aria-current="page"]{color:var(--ink3); padding:.4rem .3rem}
+  @media (max-width:420px){ .crumbs{font-size:.86rem} }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="https://spiffy-panda.github.io/">Panda&#8217;s Portfolio</a></li>
+        <li><a href="../../index.html">Game Design Musings</a></li>
+        <li><a href="index.html">Sorting Game Lab</a></li>
+        <li><span aria-current="page">Description &rarr; IL</span></li>
+      </ol>
+    </nav>
+
+    <p class="eyebrow">Sorting Game Lab &middot; the data spine</p>
+    <h1>Description &rarr; IL</h1>
+    <p class="tagline">Axes go in. Only names come out.</p>
+    <p class="sub">The left pane is a <strong>set description</strong> &mdash; the compact form a
+    human edits. The right pane is the <strong>IL</strong>, the enumerated file the game actually
+    loads: collection, series, item, strictly nested, one parent each. It rebuilds as you type.</p>
+    <p class="sub">The point of watching it happen is <a href="index.html">SGL.4</a>: dice are
+    naturally described as a cross of material, surface and colour, and <strong>none of those words
+    survive the arrow</strong>. The generator is a convenience, not a layer &mdash; load the library
+    preset and the description <em>is</em> the IL, hand-typed, because subjects do not generally
+    cross. Mathematics has calculus; cooking does not.</p>
+
+    <div class="bar">
+      <span class="lbl">Subject</span>
+      <span id="presets"></span>
+      <span class="spacer" style="flex:1"></span>
+      <button id="btn-determinism" type="button" title="Generate twice and compare byte for byte">Check determinism</button>
+    </div>
+    <p class="presetnote" id="presetnote"></p>
+
+    <div class="panes">
+      <section class="pane left">
+        <header>
+          <h3>Set description</h3>
+          <span class="hint">editable &middot; JSON</span>
+          <span class="spacer"></span>
+          <button id="btn-reset" type="button">Reset</button>
+        </header>
+        <textarea id="src" spellcheck="false" aria-label="Set description (JSON)"></textarea>
+      </section>
+
+      <section class="pane right">
+        <header>
+          <h3>The IL</h3>
+          <span class="hint" id="il-hint">generated</span>
+          <span class="spacer"></span>
+          <button id="btn-tree" type="button" aria-pressed="true">Tree</button>
+          <button id="btn-json" type="button" aria-pressed="false">JSON</button>
+          <button id="btn-copy" type="button">Copy</button>
+        </header>
+        <div class="tree" id="tree"></div>
+        <pre class="out" id="json" hidden></pre>
+      </section>
+    </div>
+
+    <div class="err" id="err" hidden></div>
+
+    <div class="status" id="status"></div>
+
+    <div class="checks" id="checks"></div>
+
+    <div class="ragged" id="ragged"></div>
+
+    <h2>What just happened</h2>
+    <div class="prose">
+      <p>The dice description declares three axes and two crossings. Collections are
+      <code>material &times; surface</code> minus the pairs that do not exist; series are the colours
+      that exist <em>within</em> each of those collections, which is a second, independent
+      raggedness. An <code>omit</code> entry is a <strong>partial assignment</strong> &mdash; a
+      candidate is dropped when it matches every key named &mdash; so a series omission may name a
+      collection axis, and <code>{"material":"Copper","colour":"Ivory"}</code> removes ivory from
+      every copper finish at once.</p>
+      <p>Then all of it is thrown away. The IL has no <code>material</code> key, no
+      <code>surface</code>, no <code>colour</code>, no <code>omit</code>, no <code>cross</code>
+      &mdash; the <em>no axis words survive</em> check above walks the emitted tree and fails if any
+      of them do. What is left is a list of collections, each with a list of series, each pointing at
+      a named item-set. <strong>&ldquo;Copper does not come in ivory&rdquo; is not encoded anywhere.
+      The row is simply absent</strong>, exactly as it is in the hand-authored library, where it was
+      never present to begin with.</p>
+      <p>The item-sets are the reason this stays small. Seven dice is one list
+      (<code>ttrpg-7</code>) shared by every series in the subject; the library shares three
+      volume-count lists across twelve series. A series says <em>which</em> slot list it instantiates,
+      not what is in it &mdash; and that indirection is what makes <em>vol 3</em> and <em>d8</em> the
+      same kind of thing to the code that will later ask &ldquo;is this the next one?&rdquo;</p>
+      <p>Nothing here is random. The same description produces the same IL, byte for byte, in
+      declaration order &mdash; that is what the determinism button asserts, and it is what makes a
+      generated IL usable as a frozen fixture when the toolkit changes underneath it
+      (<a href="index.html">SGL.7</a>).</p>
+    </div>
+
+    <div class="foot">
+      <p>Part of <a href="index.html">Sorting Game Lab</a>, in
+      <a href="../../index.html">Game Design Musings</a>. Self-contained: the subject data below is
+      inlined at build time from <code>descriptions.json</code>, which ships beside this page so the
+      two can be diffed. Editing the left pane changes nothing on disk.</p>
+    </div>
+  </div>
+
+  <!-- GENERATED BLOCK — do not hand-edit. Written from sorting-game-lab/descriptions.json by
+       sorting-game-lab/build-musing.py. Run `py sorting-game-lab/build-musing.py --sync` after
+       editing the JSON so the repo copy of this page opens correctly from file://. -->
+  <script type="application/json" id="sgl-descriptions">
+{
+  "_about": "Authored SET DESCRIPTIONS for the Sorting Game Lab. A description is the compact, human-editable form; the IL (collection > series > item, strictly nested) is generated from it. This file is the only hand-maintained copy — sorting-game-lab/build-musing.py inlines it into il.html at build time. Schema: see SORTING-GAME-LAB.md.",
+  "descriptions": [
+    {
+      "id": "dice",
+      "name": "TTRPG dice sets",
+      "note": "The lab's default subject. Finish (material x surface) is ONE axis whose value list is the product minus the pairs that don't exist; colour is the series axis, and it is ragged too — copper doesn't come in ivory. Neither raggedness needs a rule in the IL: the row is simply absent.",
+      "vocabulary": {
+        "collection": "finish",
+        "collection_plural": "finishes",
+        "series": "colour",
+        "series_plural": "colours",
+        "item": "die",
+        "item_plural": "dice"
+      },
+      "item-sets": {
+        "ttrpg-7": [
+          "d4",
+          "d6",
+          "d8",
+          "d10",
+          "d%",
+          "d12",
+          "d20"
+        ]
+      },
+      "axes": {
+        "material": [
+          "Resin",
+          "Glass",
+          "Copper",
+          "Marble"
+        ],
+        "surface": [
+          "Matte",
+          "Gloss",
+          "Swirl",
+          "Sparkle"
+        ],
+        "colour": [
+          "Ruby",
+          "Cobalt",
+          "Jade",
+          "Onyx",
+          "Amber",
+          "Ivory",
+          "Violet"
+        ]
+      },
+      "collections": {
+        "cross": [
+          "material",
+          "surface"
+        ],
+        "name": "{material} {surface}",
+        "omit": [
+          {
+            "material": "Copper",
+            "surface": "Sparkle"
+          },
+          {
+            "material": "Copper",
+            "surface": "Swirl"
+          },
+          {
+            "material": "Marble",
+            "surface": "Matte"
+          },
+          {
+            "material": "Marble",
+            "surface": "Sparkle"
+          }
+        ]
+      },
+      "series": {
+        "cross": [
+          "colour"
+        ],
+        "title": "{colour}",
+        "items": "ttrpg-7",
+        "omit": [
+          {
+            "material": "Copper",
+            "colour": "Ivory"
+          },
+          {
+            "material": "Copper",
+            "colour": "Cobalt"
+          },
+          {
+            "material": "Copper",
+            "colour": "Jade"
+          },
+          {
+            "material": "Copper",
+            "colour": "Violet"
+          },
+          {
+            "material": "Marble",
+            "colour": "Cobalt"
+          },
+          {
+            "material": "Marble",
+            "colour": "Violet"
+          },
+          {
+            "material": "Glass",
+            "surface": "Sparkle",
+            "colour": "Onyx"
+          },
+          {
+            "surface": "Swirl",
+            "colour": "Ivory"
+          }
+        ]
+      }
+    },
+    {
+      "id": "librarian",
+      "name": "Arcane library — Curses and Dispels",
+      "note": "Hand-authored: no axes, no cross, just the IL written out. Subjects don't cross (mathematics has calculus; cooking does not), so there is nothing to generate. A description whose 'collections' is already an array is passed through unchanged — which is the point: the generator is optional and the IL is the contract.",
+      "vocabulary": {
+        "collection": "subject",
+        "collection_plural": "subjects",
+        "series": "series",
+        "series_plural": "series",
+        "item": "volume",
+        "item_plural": "volumes"
+      },
+      "item-sets": {
+        "vol-count-10": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10"
+        ],
+        "vol-count-5": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+        ],
+        "vol-count-3": [
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      "collections": [
+        {
+          "id": "1C",
+          "name": "Curses and Dispels",
+          "series": [
+            {
+              "title": "The Countercurse Compendium: Magic That Bites Back",
+              "items": {
+                "set": "vol-count-10"
+              }
+            },
+            {
+              "title": "Seal and Sever: Lost Rites of Curse-Breaking",
+              "items": {
+                "set": "vol-count-10"
+              }
+            },
+            {
+              "title": "The Dark Pact: The Birth of a Curse",
+              "items": {
+                "set": "vol-count-10"
+              }
+            },
+            {
+              "title": "The Grand Compendium of Curses: 100 Hexes and 100 Dispells",
+              "items": {
+                "set": "vol-count-10"
+              }
+            },
+            {
+              "title": "Reverse Ritual Tracing for Curse Source Identification",
+              "items": {
+                "set": "vol-count-3"
+              }
+            },
+            {
+              "title": "The Book of Curses: Forgotten Plagues and Their Dispells",
+              "items": {
+                "set": "vol-count-3"
+              }
+            },
+            {
+              "title": "The Death's Note",
+              "items": {
+                "set": "vol-count-3"
+              }
+            },
+            {
+              "title": "Advanced Curse Analysis: Multiple Structures and Dissolution Process",
+              "items": {
+                "set": "vol-count-3"
+              }
+            },
+            {
+              "title": "Curse-Breaking Arithmancy and Sealing Arts",
+              "items": {
+                "set": "vol-count-3"
+              }
+            },
+            {
+              "title": "The Lexicon of Curses: Malefic Words and Their Power",
+              "items": {
+                "set": "vol-count-3"
+              }
+            },
+            {
+              "title": "Breaking the Curse of the Trophyless",
+              "items": {
+                "set": "vol-count-3"
+              }
+            },
+            {
+              "title": "Introduction to Malediction Systems: Taxonomy, Structure, and Mechanisms",
+              "items": {
+                "set": "vol-count-3"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+  <script>
+  "use strict";
+
+  // ——————————————————————————————————————————————————————————————
+  // Data. Parsed from the inlined block, never fetched: this page has to open
+  // straight from file://, where fetching a sibling file is blocked by CORS.
+  // ——————————————————————————————————————————————————————————————
+  const DATA = JSON.parse(document.getElementById("sgl-descriptions").textContent);
+  const DESCRIPTIONS = DATA.descriptions || [];
+
+  // ——————————————————————————————————————————————————————————————
+  // The generator. Description -> IL.
+  //
+  // Deterministic and unseeded: declaration order in, declaration order out.
+  // Two accepted forms for `collections`:
+  //   Array  -> hand-authored, passed through (the general case; subjects do not cross)
+  //   Object -> generated from `cross` / `name` / `omit` plus a sibling `series` block
+  // Nothing below this function may reintroduce an axis.
+  // ——————————————————————————————————————————————————————————————
+
+  function crossAxes(axes, names) {
+    // Cartesian product in declaration order, first axis varying slowest.
+    let rows = [{}];
+    for (const n of names) {
+      const vals = axes[n];
+      if (!Array.isArray(vals)) throw new Error('cross names axis "' + n + '", which is not declared in "axes"');
+      const next = [];
+      for (const r of rows) for (const v of vals) next.push(Object.assign({}, r, { [n]: v }));
+      rows = next;
+    }
+    return rows;
+  }
+
+  function isOmitted(assign, omits) {
+    // An omit entry is a PARTIAL assignment: drop the candidate when every key it
+    // names matches. This is what lets a series omission speak about a collection axis.
+    if (!Array.isArray(omits)) return false;
+    return omits.some(function (o) {
+      const keys = Object.keys(o);
+      return keys.length > 0 && keys.every(function (k) { return assign[k] === o[k]; });
+    });
+  }
+
+  function fill(tpl, assign) {
+    return String(tpl).replace(/\{(\w+)\}/g, function (m, k) {
+      return Object.prototype.hasOwnProperty.call(assign, k) ? assign[k] : m;
+    });
+  }
+
+  function normaliseItems(spec) {
+    // `"ttrpg-7"` and `{set:"ttrpg-7"}` are the same thing; `{list:[...]}` is an inline one-off.
+    if (typeof spec === "string") return { set: spec };
+    if (spec && typeof spec === "object") {
+      if (typeof spec.set === "string") return { set: spec.set };
+      if (Array.isArray(spec.list)) return { list: spec.list.slice() };
+    }
+    throw new Error('a series has no usable "items" — expected a set id, {"set":"id"} or {"list":[...]}');
+  }
+
+  function generate(desc) {
+    const il = { "item-sets": {}, collections: [] };
+
+    const sets = desc["item-sets"] || {};
+    for (const k of Object.keys(sets)) {
+      if (!Array.isArray(sets[k])) throw new Error('item-set "' + k + '" must be an array of item names');
+      il["item-sets"][k] = sets[k].slice();
+    }
+
+    // — Hand-authored: the description already IS the IL. Pass it through.
+    if (Array.isArray(desc.collections)) {
+      il.collections = desc.collections.map(function (c, i) {
+        return {
+          id: c.id || (i + 1) + "C",
+          name: c.name,
+          series: (c.series || []).map(function (s) {
+            return { title: s.title, items: normaliseItems(s.items) };
+          })
+        };
+      });
+      return il;
+    }
+
+    // — Generated: cross the axes, drop the omissions, then forget the axes existed.
+    const cfg = desc.collections;
+    if (!cfg || typeof cfg !== "object") throw new Error('"collections" must be an array (hand-authored) or an object (generated)');
+    const scfg = desc.series;
+    if (!scfg || typeof scfg !== "object") throw new Error('a generated description needs a sibling "series" object');
+    const axes = desc.axes || {};
+
+    const collRows = crossAxes(axes, cfg.cross || []);
+    let n = 0;
+    for (const cAssign of collRows) {
+      if (isOmitted(cAssign, cfg.omit)) continue;
+
+      const seriesRows = crossAxes(axes, scfg.cross || []);
+      const series = [];
+      for (const sAssign of seriesRows) {
+        // The series candidate carries its collection's coordinates too, so an omission
+        // can speak about either level. This is where the tree goes ragged.
+        const full = Object.assign({}, cAssign, sAssign);
+        if (isOmitted(full, scfg.omit)) continue;
+        series.push({ title: fill(scfg.title, full), items: normaliseItems(scfg.items) });
+      }
+      if (series.length === 0) continue; // a collection with no series is not a shelf
+
+      n += 1;
+      il.collections.push({ id: n + "C", name: fill(cfg.name, cAssign), series: series });
+    }
+    return il;
+  }
+
+  // ——————————————————————————————————————————————————————————————
+  // Checks. The IL's invariants, asserted on every keystroke.
+  // ——————————————————————————————————————————————————————————————
+
+  const AXIS_WORDS = ["cross", "omit", "axes"]; // structural authoring words that must not survive
+
+  function collectKeys(node, into) {
+    if (Array.isArray(node)) { for (const v of node) collectKeys(v, into); return into; }
+    if (node && typeof node === "object") {
+      for (const k of Object.keys(node)) { into.add(k); collectKeys(node[k], into); }
+    }
+    return into;
+  }
+
+  function check(il, desc) {
+    const out = [];
+    const sets = il["item-sets"] || {};
+    const setIds = Object.keys(sets);
+
+    // V1 — every item-set reference resolves.
+    const dangling = [];
+    const used = new Set();
+    for (const c of il.collections) for (const s of c.series) {
+      if (s.items && s.items.set) {
+        used.add(s.items.set);
+        if (!Object.prototype.hasOwnProperty.call(sets, s.items.set)) dangling.push(c.name + " / " + s.title + " -> " + s.items.set);
+      }
+    }
+    out.push(dangling.length
+      ? { ok: false, t: "every items.set reference resolves", d: dangling.length + " dangling: " + dangling.slice(0, 3).join("; ") }
+      : { ok: true, t: "every items.set reference resolves", d: used.size + " of " + setIds.length + " declared item-sets referenced" });
+
+    // V2 — collection ids are unique.
+    const ids = il.collections.map(function (c) { return c.id; });
+    const dupIds = ids.filter(function (v, i) { return ids.indexOf(v) !== i; });
+    out.push(dupIds.length
+      ? { ok: false, t: "collection ids are unique", d: "repeated: " + Array.from(new Set(dupIds)).join(", ") }
+      : { ok: true, t: "collection ids are unique", d: ids.length + " collections" });
+
+    // V3 — a series title is unique WITHIN its collection. Across collections it may repeat,
+    // and for the dice subject it must (SGL.4) — two shelves both carrying a "Ruby".
+    const clashes = [];
+    for (const c of il.collections) {
+      const seen = new Set();
+      for (const s of c.series) {
+        if (seen.has(s.title)) clashes.push(c.name + " / " + s.title);
+        seen.add(s.title);
+      }
+    }
+    out.push(clashes.length
+      ? { ok: false, t: "no two series share a title inside one collection", d: clashes.slice(0, 3).join("; ") }
+      : { ok: true, t: "no two series share a title inside one collection", d: "one parent each, unambiguous" });
+
+    // V4 — no empty item-set, no empty collection.
+    const empties = setIds.filter(function (k) { return sets[k].length === 0; })
+      .concat(il.collections.filter(function (c) { return c.series.length === 0; }).map(function (c) { return c.name; }));
+    out.push(empties.length
+      ? { ok: false, t: "nothing is empty", d: "empty: " + empties.slice(0, 4).join(", ") }
+      : { ok: true, t: "nothing is empty", d: "every set has items, every collection has series" });
+
+    // V5 — THE ONE THAT MATTERS. No axis name and no authoring keyword appears anywhere
+    // in the emitted IL. This is SGL.4 enforced rather than asserted.
+    const declared = Object.keys((desc && desc.axes) || {});
+    const banned = declared.concat(AXIS_WORDS);
+    const present = collectKeys(il, new Set());
+    const leaked = banned.filter(function (w) { return present.has(w); });
+    out.push(leaked.length
+      ? { ok: false, t: "no axis word survives the arrow", d: "leaked into the IL: " + leaked.join(", ") }
+      : { ok: true, t: "no axis word survives the arrow", d: banned.length ? "checked " + banned.join(", ") : "nothing was crossed; nothing to leak" });
+
+    // W1 — unreferenced item-sets. A warning: harmless, but usually a leftover.
+    const unused = setIds.filter(function (k) { return !used.has(k); });
+    if (unused.length) out.push({ warn: true, t: "unreferenced item-sets", d: unused.join(", ") + " — declared but no series uses them" });
+
+    return out;
+  }
+
+  // ——————————————————————————————————————————————————————————————
+  // Rendering
+  // ——————————————————————————————————————————————————————————————
+
+  const $ = function (id) { return document.getElementById(id); };
+
+  // Display vocabulary. Renames the three levels for the reader only — it never
+  // reaches the IL. Plurals are authored because naive +s gives "finishs" and "dies".
+  function vocabOf(desc) {
+    const v = (desc && desc.vocabulary) || {};
+    const one = function (k, d) { return v[k] || d; };
+    const many = function (k, d) { return v[k + "_plural"] || (one(k, d) + "s"); };
+    return {
+      c: one("collection", "collection"), cs: many("collection", "collection"),
+      s: one("series", "series"), ss: many("series", "series"),
+      i: one("item", "item"), is: many("item", "item")
+    };
+  }
+  function qty(n, one, many) { return n + " " + (n === 1 ? one : many); }
+  const srcEl = $("src"), treeEl = $("tree"), jsonEl = $("json"), errEl = $("err");
+  const statusEl = $("status"), checksEl = $("checks"), raggedEl = $("ragged"), noteEl = $("presetnote");
+  let current = DESCRIPTIONS[0] || null;
+  let lastGood = null;
+
+  function itemCount(il, s) {
+    if (s.items.list) return s.items.list.length;
+    const set = il["item-sets"][s.items.set];
+    return set ? set.length : 0;
+  }
+
+  function renderTree(il, desc) {
+    const V = vocabOf(desc);
+
+    // Which series titles appear in more than one collection? That repetition is the
+    // visible trace of a crossing that died at the arrow — worth pointing at.
+    const titleCount = new Map();
+    for (const c of il.collections) for (const s of c.series) {
+      titleCount.set(s.title, (titleCount.get(s.title) || 0) + 1);
+    }
+
+    const frag = document.createDocumentFragment();
+    const cap = document.createElement("p");
+    cap.style.cssText = "margin:4px 2px 2px;font:12px/1.5 var(--sans);color:var(--ink3)";
+    cap.textContent = qty(il.collections.length, V.c, V.cs) + " → " + V.ss + " → " + V.i + "-sets";
+    frag.appendChild(cap);
+
+    il.collections.forEach(function (c, i) {
+      const d = document.createElement("details");
+      d.className = "coll";
+      if (i < 2) d.open = true;
+      const sum = document.createElement("summary");
+      const idEl = document.createElement("span"); idEl.className = "cid"; idEl.textContent = c.id;
+      const nm = document.createElement("span"); nm.className = "cname"; nm.textContent = c.name;
+      const ct = document.createElement("span"); ct.className = "ccount";
+      const items = c.series.reduce(function (a, s) { return a + itemCount(il, s); }, 0);
+      ct.textContent = qty(c.series.length, V.s, V.ss) + " · " + qty(items, V.i, V.is);
+      sum.append(idEl, nm, ct);
+      d.appendChild(sum);
+
+      const ul = document.createElement("ul"); ul.className = "serieslist";
+      for (const s of c.series) {
+        const li = document.createElement("li");
+        const t = document.createElement("div");
+        t.className = "stitle" + (titleCount.get(s.title) > 1 ? " reused" : "");
+        t.textContent = s.title;
+        li.appendChild(t);
+        const chips = document.createElement("div"); chips.className = "chips";
+        if (s.items.set) {
+          const ref = document.createElement("span"); ref.className = "setref";
+          ref.textContent = "set: " + s.items.set; chips.appendChild(ref);
+        }
+        const names = s.items.list || il["item-sets"][s.items.set] || [];
+        for (const n of names) {
+          const ch = document.createElement("span"); ch.className = "chip"; ch.textContent = n;
+          chips.appendChild(ch);
+        }
+        li.appendChild(chips);
+        ul.appendChild(li);
+      }
+      d.appendChild(ul);
+      frag.appendChild(d);
+    });
+
+    treeEl.replaceChildren(frag);
+  }
+
+  function renderStatus(il, desc) {
+    const nColl = il.collections.length;
+    let nSeries = 0, nItems = 0;
+    const titles = new Map();
+    for (const c of il.collections) {
+      nSeries += c.series.length;
+      for (const s of c.series) {
+        nItems += itemCount(il, s);
+        titles.set(s.title, (titles.get(s.title) || 0) + 1);
+      }
+    }
+    let reused = 0;
+    titles.forEach(function (v) { if (v > 1) reused += 1; });
+
+    const declaredCross = !Array.isArray(desc.collections);
+    let grid = 0;
+    if (declaredCross) {
+      const axes = desc.axes || {};
+      const all = (desc.collections.cross || []).concat((desc.series && desc.series.cross) || []);
+      grid = all.reduce(function (a, n) { return a * ((axes[n] || []).length || 1); }, 1);
+    }
+
+    const stats = [
+      { k: "Collections", v: nColl },
+      { k: "Series", v: nSeries },
+      { k: "Items", v: nItems },
+      { k: "Item-sets", v: Object.keys(il["item-sets"]).length },
+      { k: "Shared series names", v: reused, em: reused > 0 }
+    ];
+    if (declaredCross) stats.push({ k: "Full grid would be", v: grid, em: grid !== nSeries });
+
+    statusEl.replaceChildren.apply(statusEl, stats.map(function (s) {
+      const d = document.createElement("div"); d.className = "stat";
+      const k = document.createElement("div"); k.className = "k"; k.textContent = s.k;
+      const v = document.createElement("div"); v.className = "v" + (s.em ? " em" : ""); v.textContent = String(s.v);
+      d.append(k, v); return d;
+    }));
+  }
+
+  function renderChecks(results) {
+    const failed = results.some(function (r) { return r.ok === false; });
+    checksEl.className = "checks" + (failed ? " fail" : "");
+    const h = document.createElement("h3");
+    h.textContent = failed ? "IL invariants — FAILING" : "IL invariants — all holding";
+    const ul = document.createElement("ul");
+    for (const r of results) {
+      const li = document.createElement("li");
+      li.className = r.warn ? "warn" : (r.ok ? "ok" : "no");
+      const mk = document.createElement("span"); mk.className = "mk";
+      mk.textContent = r.warn ? "!" : (r.ok ? "✓" : "✗");
+      const tx = document.createElement("span");
+      const b = document.createElement("strong"); b.style.fontWeight = "640"; b.textContent = r.t;
+      tx.append(b, document.createTextNode(" — " + r.d));
+      li.append(mk, tx); ul.appendChild(li);
+    }
+    checksEl.replaceChildren(h, ul);
+  }
+
+  function renderRagged(il, desc) {
+    const V = vocabOf(desc);
+    const counts = il.collections.map(function (c) { return { name: c.name, n: c.series.length }; });
+    const max = counts.reduce(function (a, c) { return Math.max(a, c.n); }, 1);
+    const uneven = counts.some(function (c) { return c.n !== max; });
+
+    const h = document.createElement("h3");
+    h.textContent = "Raggedness";
+    const p = document.createElement("p");
+    // A hand-authored description never had a grid, so "full grid" would be a lie there.
+    const generated = !Array.isArray(desc.collections);
+    p.textContent = uneven
+      ? "Not every " + V.c + " carries the same number of " + V.ss + " — and nothing in the IL says why. "
+        + "The short rows are short because their rows were never written, which is the same reason cooking has no calculus."
+      : generated
+        ? "Every " + V.c + " carries the same number of " + V.ss + " — the full grid survived. That is the easy case: "
+          + "add an omission and watch a row shorten without any rule appearing in the IL."
+        : "Hand-authored, so there is no grid to be ragged against — every row is here because someone typed it. "
+          + "This is the general case, and it is why the enumeration is the canonical form rather than the rules that might have produced it.";
+    const rows = document.createElement("div"); rows.className = "rows";
+    for (const c of counts) {
+      const r = document.createElement("div"); r.className = "row";
+      const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = c.name; nm.title = c.name;
+      const tr = document.createElement("div"); tr.className = "track";
+      const fl = document.createElement("div");
+      fl.className = "fill" + (c.n < max ? " short" : "");
+      fl.style.width = Math.round((c.n / max) * 100) + "%";
+      tr.appendChild(fl);
+      const q = document.createElement("div"); q.className = "qty"; q.textContent = String(c.n);
+      r.append(nm, tr, q); rows.appendChild(r);
+    }
+    raggedEl.replaceChildren(h, p, rows);
+  }
+
+  function showError(msg) {
+    errEl.hidden = false;
+    errEl.replaceChildren();
+    const b = document.createElement("strong"); b.textContent = "Description not usable — ";
+    errEl.append(b, document.createTextNode(msg));
+    errEl.append(document.createElement("br"));
+    const s = document.createElement("span");
+    s.style.color = "var(--ink3)";
+    s.textContent = "The IL below is the last one that generated cleanly.";
+    errEl.appendChild(s);
+    treeEl.style.opacity = jsonEl.style.opacity = "0.45";
+  }
+
+  function clearError() {
+    errEl.hidden = true;
+    treeEl.style.opacity = jsonEl.style.opacity = "1";
+  }
+
+  function run() {
+    let desc;
+    try {
+      desc = JSON.parse(srcEl.value);
+    } catch (e) {
+      showError("that is not valid JSON. " + e.message);
+      return;
+    }
+    let il;
+    try {
+      il = generate(desc);
+    } catch (e) {
+      showError(e.message);
+      return;
+    }
+    clearError();
+    lastGood = { il: il, desc: desc };
+    jsonEl.textContent = JSON.stringify(il, null, 2);
+    renderTree(il, desc);
+    renderStatus(il, desc);
+    renderChecks(check(il, desc));
+    renderRagged(il, desc);
+  }
+
+  // ——————————————————————————————————————————————————————————————
+  // Wiring
+  // ——————————————————————————————————————————————————————————————
+
+  function loadPreset(desc) {
+    current = desc;
+    srcEl.value = JSON.stringify(desc, null, 2);
+    noteEl.textContent = desc.note || "";
+    Array.from($("presets").children).forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.dataset.id === desc.id));
+    });
+    $("il-hint").textContent = Array.isArray(desc.collections) ? "passed through — hand-authored" : "generated";
+    run();
+  }
+
+  (function buildPresets() {
+    const host = $("presets");
+    for (const d of DESCRIPTIONS) {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = d.name; b.dataset.id = d.id;
+      b.setAttribute("aria-pressed", "false");
+      b.addEventListener("click", function () { loadPreset(d); });
+      host.appendChild(b);
+    }
+  })();
+
+  let t = 0;
+  srcEl.addEventListener("input", function () {
+    clearTimeout(t);
+    t = setTimeout(function () {
+      $("il-hint").textContent = "generated · edited";
+      run();
+    }, 160);
+  });
+
+  $("btn-reset").addEventListener("click", function () { if (current) loadPreset(current); });
+
+  $("btn-tree").addEventListener("click", function () {
+    treeEl.hidden = false; jsonEl.hidden = true;
+    $("btn-tree").setAttribute("aria-pressed", "true"); $("btn-json").setAttribute("aria-pressed", "false");
+  });
+  $("btn-json").addEventListener("click", function () {
+    treeEl.hidden = true; jsonEl.hidden = false;
+    $("btn-tree").setAttribute("aria-pressed", "false"); $("btn-json").setAttribute("aria-pressed", "true");
+  });
+
+  $("btn-copy").addEventListener("click", function () {
+    const btn = $("btn-copy");
+    const txt = jsonEl.textContent;
+    const done = function (ok) { btn.textContent = ok ? "Copied" : "Copy failed"; setTimeout(function () { btn.textContent = "Copy"; }, 1400); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { done(true); }, function () { done(false); });
+    } else { done(false); }
+  });
+
+  // Same description, same IL, byte for byte. Cheap to assert, and it is the property
+  // that makes a generated IL usable as a replay fixture (SGL.7).
+  $("btn-determinism").addEventListener("click", function () {
+    const btn = $("btn-determinism");
+    if (!lastGood) { btn.textContent = "nothing to check"; setTimeout(function () { btn.textContent = "Check determinism"; }, 1600); return; }
+    const a = JSON.stringify(generate(JSON.parse(srcEl.value)));
+    const b = JSON.stringify(generate(JSON.parse(srcEl.value)));
+    const same = a === b;
+    btn.textContent = same ? "✓ identical (" + a.length + " bytes)" : "✗ DIVERGED";
+    btn.style.color = same ? "var(--good)" : "var(--bad)";
+    setTimeout(function () { btn.textContent = "Check determinism"; btn.style.color = ""; }, 2600);
+  });
+
+  if (current) loadPreset(current);
+  else showError("no descriptions were inlined into this page — run sorting-game-lab/build-musing.py");
+  </script>
+</body>
+</html>

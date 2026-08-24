@@ -6,6 +6,766 @@ records *what changed*. Write an entry before every commit (Rule 5).
 
 ---
 
+## 2026-08-24 — The provenance note was inside the quarantine, and the XSLT viewer was documented nowhere
+
+Housekeeping before the Sorting Game Lab's first commit. The interesting part is not the note
+that got written — it is the two things found while working out what the note needed to say.
+
+**The corpus's own README was gitignored.** `_local/spiral-chaos/README.md` held the entire
+provenance of the drop: where it came from, that it is 385 Cockatrice records against 361 images,
+the colour and rarity distributions, the two independent reasons it is held rather than used, and
+the argument that Panda's proposed model-tier axis *is not present in the file* and needs a corpus
+spanning multiple generations. All of it correct, all of it useful, and all of it inside
+`**/_local/` — so it disappears with the 247 MB it describes. A clone of this repo got the atlas
+loader, the missing-atlas notice, and no way to find out what was supposed to be there.
+
+`sorting-game-lab/LOCAL-DATA.md` is the tracked copy. The organising idea is not "what is in
+`_local/`" but **whether a clone can rebuild each part**, because that is the only question a
+recovery note is actually asked. Three tiers: the raw drop (~215 MB, no fetch step, only Panda
+can supply it), the atlas (41 MB, one command, deterministic), and the session's generated card
+sets (~88 kB, model output — re-prompting gives different cards, so they are gone if lost). Only
+the middle tier is a build product, which is a thing the folder's own layout does not make obvious.
+
+**Both reproduction claims were run before being written down.** This mattered more than expected:
+the natural thing to write is "rebuild it with this command", and that is a guess until someone
+does it. `utils/python/verify_local_corpus.py` checks the two that are checkable — all
+seven atlas mip levels on disk match the sha256 the manifest recorded for them, and re-running
+`build_card_index.py` over the same inputs reproduces the committed sidecar byte-for-byte at
+67,983 bytes. So the manifest's checksums are a live verification target for a rebuild rather than
+decoration, and the note can say *exactly* that instead of "should be identical".
+
+**`sorting-game-lab/cards/` was referenced by nothing tracked.** Two XSLT 1.0 stylesheets — a
+whole browser-native card viewer with a comparison mode — and a grep for `xslt` across every
+tracked `.md`, `.html`, `.py` and `.json` in the musing, the plans and `utils/` returned **zero
+hits**. Not under-documented: absent. The cause is structural rather than careless — its only
+inputs are the generated XMLs in `_local/`, which reference it by relative path from inside the
+quarantine, so from a checkout it is an orphan pair of files with no visible consumer. Exactly the
+kind of thing that gets deleted in a tidy-up two months from now. Now in the nav spec, the README
+and this log, along with the two traps it encodes: `document(@href)` resolves relative to the
+*stylesheet* unless given its second argument (a manifest beside its data silently renders empty),
+and browsers refuse the whole arrangement over `file://`.
+
+**The nav spec's Rule 6 line was wrong.** It read "everything in this folder except the two `.md`
+files deploys". There are now three `.md` files and three subfolders, and the real rule is that
+`build-musing.py`'s `glob("*.html")` does not descend — so what governs is *top-level `*.html`*,
+not a list of exceptions that has to be maintained. A rule stated as a list of exceptions goes
+stale the first time anything is added; stated as the mechanism, it cannot.
+
+**The gate sweep, and a filter it needed.** `utils/python/check_corpus_leak.py` checks
+the staging set against 570 corpus card names plus the Rule 7 identity terms — 48 files, clean.
+Two things about it worth keeping:
+
+- It reads the identity terms out of the gitignored `CLAUDE.local.md` rather than hardcoding them.
+  A tracked Rule 7 checker that spells out the dead name is the leak it exists to catch.
+- The first run produced 32 hits, every one a false positive. This corpus contains cards called
+  "Green", "Death", "Square", "Research" and "Creature", so a naive name match flags every design
+  document in the repo — including `three.module.min.js`. The filter that works: a **single-word**
+  name that already appears somewhere in `git grep HEAD` is ordinary English that happens to also
+  be a card name, not evidence anything escaped. Multi-word names skip the filter entirely,
+  because a two-word proper noun matching is not a coincidence. That distinction is the whole
+  difference between a sweep that runs and one that gets ignored.
+
+Rule 6 on the note itself: it carries build commands, field lists and aggregate counts. No card is
+named, no card text quoted, no image embedded. Counts *about* a corpus are not the corpus and
+substitute for it in no market — which is why the verification numbers are tracked and the thing
+they verify is not.
+
+---
+
+## 2026-08-20 (later still) — The hand became an FPS gun, and a cached bounding sphere had been eating picks
+
+Two asks from Panda: *"the player hand should be rendered always in front, like an fps gun"* and
+*"the working lip where cards don't spawn is too high and hides cards dropped on it."* Both were
+real, both were one-liners in principle, and one of them uncovered a bug that had been sitting in
+the renderer since before the binders.
+
+**The hand was in camera space but not in front of anything.** It has been laid out from the
+camera's basis since v3 — that is what keeps it on screen while the table orbits — but it was drawn
+out of the *same instanced mesh as every table card*, with ordinary depth testing. So it was in
+front of the world only when it happened to be nearer the eye than the world. At `dist` 0.36 the
+camera sits 0.349 m above the table, inside the hand's own 0.46 m, and the hand disappeared entirely
+behind the heap. Panda's framing is the correct one and it names the fix: **a gun is not in the
+world, it is held in front of your face.** So the hand got its own pair of instanced meshes with
+`depthTest` and `depthWrite` off, `renderOrder` 12, shadows off, and capacity ten rather than four
+hundred.
+
+The pleasing part is what did *not* need solving. With no depth buffer to arbitrate, instances paint
+in index order, and instance `k` is hand ordinal `k` — so the fan's overlap order is correct by
+construction rather than by the 0.35 mm per-ordinal nudge that used to arrange it. And the two
+coincident quads still resolve without any depth test at all, because they are single-sided and face
+opposite ways: the culler settles it before the depth buffer would have been asked. That property
+was introduced to kill z-fighting and it turns out to survive having depth taken away entirely.
+
+**Then picking broke, and the first reason was my own stale comment.** `pickUnderPointer` took the
+nearest hit "because the hand is drawn nearer the camera than the table it wins naturally without a
+special case." That sentence stopped being true the instant the hand started drawing on top
+*regardless* of distance. The hand is now tested first and not by distance, so the pick rule matches
+the paint rule: whatever is drawn last is what you are pointing at. **A comment that documents an
+invariant is a liability the moment you change the thing that made it hold** — it reads as
+verification and it is only a memory.
+
+**And then picking was still broken, and this one was worth the trip.** Zero hits on a hand that was
+plainly on screen. `InstancedMesh.raycast` rejects the ray against `this.boundingSphere` *before it
+looks at a single instance*, computes that sphere once, lazily, on the first raycast, and caches it
+forever. Nothing invalidates it when the instance matrices move — and here they move every frame.
+The hand pair had cached a sphere of **radius −1**, three's empty sphere, because the first ray was
+thrown while `count` was still zero.
+
+The main pair had the same disease and had had it for longer: a 0.7322 m sphere around the dealt
+table, while the outermost binder sits **0.794 m** from that centre. **A card filed into the White
+or Colourless binder could not be picked back out.** That predates the bins work entirely. It
+survived because every check I ran filed through `world.fileIn` and unfiled through `world.grab` —
+never through a ray at a screen pixel. Calling the model does not exercise the renderer's idea of
+where things are. Same lesson as the elusive z-fighting, arriving from the opposite direction: that
+one needed play because the scripted check reproduced the state it was written to reach; this one
+needed the *renderer* in the loop because the model was right the whole time.
+
+The shape to remember: **a lazily-computed cache on a mutable object, with no invalidation hook,
+failing silently and only for picking.** Nothing renders wrong. Nothing throws. The object is just
+not there when you point at it. After nulling the sphere wherever matrices are rewritten, the main
+radius grew to 0.9589 and the outer binders are reachable again.
+
+**The working lip was arithmetic.** A card at level 0 has its face at `table.top + 1 × pitch`,
+because the quad *is* the card's face — 0.370 mm at this stock. The breathing strip was authored at
+a flat `0.0004`, 0.400 mm. Thirty micrometres above the first card, so anything put down on it was
+drawn underneath it. It is now `pitch / 2` = 0.185 mm, which is the maximum clearance in both
+directions, and it comes from the same `pitch` core uses rather than from a constant — an authored
+constant is precisely how it went wrong.
+
+Three authored magic numbers have now caused three bugs in this room: the 18 µm art-plane offset,
+the 0.0004 strip, and the half-texel inset taken at the wrong mip level. The pattern is not
+carelessness about the values, it is that **a number authored next to the thing it must agree with
+has no way to notice when that thing changes.**
+
+Cost of the whole pass: exactly two extra draw calls — 10 instead of 8 dollied in over the table.
+(At the default framing it reads 21, because all seven binder pages are in frustum there and were
+culled in the close shot. The stable figure is the +2, not the absolute, and I nearly wrote the
+absolute down as if it were.)
+
+One thing I could not check: Panda is on **Firefox** and I can only drive Chromium from here.
+Nothing in either fix is browser-specific — the strip was a physical ordering error and the bounding
+sphere is three.js behaviour — but Firefox's middle-click autoscroll is the one thing in this room I
+would want eyes on, since middle-drag is the orbit.
+
+---
+
+## 2026-08-20 (later) — "Left clicking seems broken" was a mapping, not a bug
+
+Panda, playing the bins build: *"left clicking seams broken"*. It was not. Driven with real
+`PointerEvent`s at pixels resolved by raycast, left-click did precisely what it was written to do —
+open the preview overlay on the card under the pointer — and the overlay closed on the next click,
+so nothing was even stuck.
+
+**That is the useful part.** A binding that reliably produces the wrong result is indistinguishable
+from a broken button, and I would not have found it by testing harder, because every test I could
+write would have asserted the behaviour I had already decided was right. Panda's follow-up named it
+in one line: *"swap shift click and click, shift click should inspect and click should pickup"*.
+
+The mapping was backwards on frequency. **Picking a card up is what you do four hundred times in a
+run; looking closely at one is what you do when something surprises you.** I had the common verb
+behind a modifier and a modal overlay on the bare click. Worse, `app-cards.js` opened with a
+paragraph defending "click is not a short drag" — a real and still-correct property of the
+*mechanism* — while the *mapping* it was protecting was the wrong way round. Defending the
+mechanism reads, at a glance, like having thought about the interaction.
+
+Shift also stopped diverting a drag. It selects INSPECT now, and inspecting is a click-only verb —
+you cannot drag a close look at something — so shift-drag is simply a drag. Leaving it as a second
+route into the hand would have kept one modifier meaning two unrelated things depending on how far
+the pointer had travelled.
+
+**And right-drag now pans in the plane of the table.** Panda: *"instead of right being flip, right
+should be pan in the plane of the table. (opposed to the plane of the camera view.)"* The existing
+`pan()` slides the rig target along the camera's own right and up vectors, and the up vector has a
+vertical component at every pitch except straight down — so it **lifts the target off the table**.
+Measured at pitch 0.80: an 80x60 px drag moved the target 131 mm upward. That is right for framing a
+scene and wrong for working on a flat surface, which is what this room is.
+
+`panTable()` takes its ground basis from the **yaw**, not from the camera matrix — deliberately,
+because the matrix's up vector is exactly the component that must not contribute. Screen-right is
+`(cos, 0, -sin)`, screen-down is the ground forward `(-sin, 0, -cos)`, both already unit length, and
+there is no degenerate case at top-down, which is where a camera-space pan is the one that breaks.
+Both pans stay: middle orbits, shift+middle pans in the camera plane, right pans flat. They are
+different moves and the room wants both.
+
+**Flip did not lose anything.** `F` has flipped the card under the pointer since v4 — the
+right-click flip was a duplicate, which is why the button was free to reassign. What right-click
+keeps is "set the carried card down dead", and it survives because the right button now uses the
+same click-is-not-a-short-drag rule as the left: the pan promotes on the first move past `DRAG_PX`,
+so a press that never moved is still a click. One button, two readings, no race.
+
+Verified through real events: click -> hand, shift-click -> overlay with the hand unchanged,
+shift-drag -> carry, right-drag holds target `y` **exactly** while moving 0.38 m across the table,
+a 2.2 px and a 4.5 px right-move change nothing at all, 15 px pans, and a right-click while carrying
+sets down with `throwScale` restored and `assertOnePlace` clean.
+
+One note against my own testing: the first sub-threshold check dispatched an **11 px** move and duly
+reported a failure. `DRAG_PX` is 5. The test was wrong, not the code — and I nearly went looking for
+the bug in `panTable` before reading the constant.
+
+---
+
+## 2026-08-20 — The binder was a fixture and should have been a set of bins
+
+Panda: *"each binder currently is one fixture, it should be a set of bins. So when you have a
+playset it shows a stack of 4 cards on top of each other with the titles exposed. Each playset of
+4 cards being allowed anywhere in the binder of its color."*
+
+Room 01 already had the vocabulary and I had used the wrong half of it. A **fixture** has ordered
+slots; a **bin** has unordered ones. Yesterday's binder was a dense gap-free list where pocket *k*
+was ordinal *k* — a fixture — and the module's own header comment argued at length for why it was
+*not* a fixture, on the grounds that its page count is derived rather than fixed. That was true and
+beside the point. The thing that makes a fixture a fixture is the **order**, and I had defended the
+wrong property.
+
+**Two failures, and the second one is the real one.**
+
+The order was wrong because the rule does not order anything: any playset may sit in any bin of the
+right colour. Nothing makes pocket 3 earlier than pocket 40. And an order you do not need is not
+free — a dense list re-flows on removal, so pulling one card out of the middle silently rewrote
+every page after it. A binder you had read once was a different binder the moment you fixed a
+misfile.
+
+But the deeper one is that it filed **single cards** when the unit a person files is the
+**playset**. That was staring at me yesterday: I wrote `makeCards(distinct, copies)` and a whole
+paragraph about how four identical copies are what makes sorting hard, and then built a destination
+that had no idea two cards could be the same card. The deck knew about playsets and the binder did
+not, and the join between them was the player's memory.
+
+**So a bin holds a playset, and the model refuses to split one.** `place()` looks the key up before
+it looks at the aim: if the binder already has a bin for that face with room in it, the card goes
+there, wherever there is, and the pocket you aimed at is ignored. That is the same species of rule
+as "a pile cannot have a hole" — not a convenience, a state the representation will not hold. The
+aimed slot only chooses where a face NEW to the binder opens a bin.
+
+**The aim had to become a pure function, and that is the part worth keeping.** Once the commit can
+override where you pointed, a carry marker that draws under the pointer is lying. `previewSlot()`
+mutates nothing, and the marker, the `Q` aim and the commit all call it — so the green ghost stands
+on the bin the card will actually land in, three rows away if that is the answer. Same failure mode
+as `carry.overStack` in the first Room 02 build and the `aimAtHand` hint after it: **a field that is
+recomputed by the loop is not a field that is correct when it is read.** The fix each time was to
+make one function the only place the answer exists.
+
+**The fanned stack is the readout, not decoration.** Copy 0 at the bin's far edge, each later copy
+stepping one title band (0.13 of card height) toward the player and one thickness up. Every copy
+shows its name, the front one shows its picture, and adding a copy never moves the ones already
+there because the bin reserves the whole playset's depth the moment it opens. The far edge is `-Z`,
+which is where a card's own name band lands under the atlas UVs, so the exposed strip really is the
+title.
+
+**Geometry stayed derived and immediately proved why that matters.** A bin went from 96 mm to
+130.3 mm deep, a page from 321 to 423 mm, and the only authored numbers that had to change were the
+shelf board's depth and its z. Nothing about pockets moved, because nothing about pockets was
+authored. The one place it bit: the board is symmetric about `rail.cz` while the page hangs *back*
+from it by the whole header, so the board needs `pageD + 2 x headD` and not `pageD + headD`. That is
+**exactly** the arithmetic that made v4's pages hang 39 mm off the back of the shelf. It is now an
+assertion in the headless check rather than something to notice in a screenshot.
+
+**What the scoreboard counts changed, and it should have.** The header band and the HUD now read
+playsets completed over bins opened. Cards filed is the *effort*; playsets completed is the
+*progress*, and a binder can gain forty cards without gaining a single playset. Reporting only the
+card count would have hidden the one number the new model exists to produce.
+
+**Verified** by `scrap_scripts/js/09_binder_bins_check.mjs` — 31 of 31 against `core/` directly,
+node running the whole thing because there is no three.js down there — then in the browser against
+the real atlas: ten bins of the White binder, six complete playsets, partials of three, two and one,
+one deliberate misfile, every bin holding exactly one key. Carrying a fourth copy with the pointer
+over an empty bin, the marker stood on the right bin and the HUD said why.
+
+Two things the check found that look like module bugs and are not: `unfile()` is the internal half
+of `grab()` and leaves the card in zero places, and `makeCards()` builds a deck it does not place.
+`assertOnePlace()` fails loudly on both, which is the invariant working. Deal first; put back what
+you unfile.
+
+---
+
+## 2026-08-19 (later still) — Room 02 gets a goal: playsets, binders, a play log, and a marker to cut footage against
+
+Panda's brief was a list, but it has one shape underneath it: *give the room something to be right
+about, then record what happens.* Up to v3 Room 02 answered feel questions — how does a card behave
+when you move it. Feel questions are answered by looking. This is the first version where the
+interesting output is a file.
+
+**Playsets are not a bigger deck.** 100 faces x 4 copies is a genuinely different problem from 400
+different cards, because two copies are identical in everything that shows and differ only by an
+id you cannot see. "Have I already dealt with this one" stops being answerable by looking at the
+card, which is most of what makes sorting a real collection tedious in the specific way it is.
+
+**A binder is a dense list with a page size, and that is the whole model.** Pocket *k* is ordinal
+*k*; pull a card out of the middle and everything after it shuffles back one pocket, across page
+boundaries, immediately. It is deliberately **not** Room 01's `fixture`: a fixture has a slot count
+and may be half empty, because a rack has a shape whether or not it is full. A binder's page count
+is derived from its size. Same "no empty slots" property as a pile, same reason — a hole is not
+representable — reached from the other end.
+
+**The binders do not refuse a wrong card.** This was the one real design decision and it is Room
+01's twin Ruby again: a destination that only accepts correct answers cannot measure anything.
+`verdict()` says `home` or `wrong`, the log keeps it, the card goes in either way, and the drop
+marker turns red first so the mistake is earned rather than sprung.
+
+**Colour had to come from somewhere, and it could not come from a tracked file.** The atlas knows a
+key and a UV rect. Colour lives in the corpus's Cockatrice XML, which is local-only.
+`utils/python/build_card_index.py` joins them into a sidecar that lands inside `_local/` and
+refuses `--out` anywhere else. Measured: 361 keys, **16 with no XML record at all**. Those sixteen
+would bucket as `colourless` — not because they are, but because nobody knows — so the face
+selection prefers matched keys. Sixteen unknowns quietly polluting the one bucket the whole thing
+is measured on is exactly the kind of number that later "confirms" a design (see
+`derivations-that-flatter-the-design`).
+
+**The old deal was not a mess.** A lattice with 7.5 mm of jitter is a grid with a wobble: every
+card the same distance from its neighbours, every heap the same size, sortable by sweeping left to
+right without ever deciding anything. The chaos deal drops 15 seeded heap centres, sends each card
+to one with a gaussian falloff, gives it a **full turn** of yaw instead of a sixth of a radian, and
+leaves 18% loose. 400 cards now land as 5 heaps, biggest 192, **41 cards deep**.
+
+**Two clocks in the log, on purpose.** `t` from `performance.now()` is monotonic and immune to the
+wall clock moving; `wall` is coarse and re-settable but it is what a recording's filename is in.
+Neither replaces the other. And **`frame`, because a video is a sequence of frames** — which is
+where the one genuinely subtle bug lived.
+
+**The sync marker's `frame` is not the frame that flashes.** A clap fires from a key handler, which
+runs *between* frames, so the first white frame is always the next one — measured, marker at 5991,
+white on 5992–5994. Logging only `frame` would put every cut one frame early: 17 ms, invisible on
+its own and systematic across a session. The row now carries `flashFrame` as well and the HUD says
+which one to use. This was found by watching the flash across real `requestAnimationFrame`
+callbacks rather than trusting that the number logged was the number drawn — which is the same move
+that v3 wrote down and is worth writing down again.
+
+**The bug Panda would have hit in the first minute of play:** pointing at a binder's own coloured
+label — the part that says which binder it is, and the most obvious thing on it to aim at — named
+no pocket, so `Q` fell through to "drop it on the table". Silent, repeatable, and it undoes work.
+The fix has two halves and both were needed: the header band is now part of the hit region and
+means "file at the end", and its depth moved out of the renderer into `binderLayout`, because a
+drawn band and a clickable band authored separately will diverge and the failure will be silent
+again. General form: **a hit region is part of the model, not the picture.**
+
+**Keys are bound by `event.code`, not `event.key`,** because Panda types Dvorak. Verified in both
+directions with synthetic events: `{code:"Quote", key:"q"}` does nothing, `{code:"KeyQ", key:"'"}`
+— which is what the physically-Q key sends under Dvorak — files the card. The cost is that the HUD
+legend is a QWERTY drawing of a keyboard, which is the right trade: the legend is read a few times
+and the keys are pressed hundreds.
+
+**What the playthrough cost me was harness bugs, not room bugs.** Two, and both are the v3 lesson
+arriving from the other direction — *a harness that plays badly reports the room as broken*:
+
+1. The card-finding scan pulled cards straight back **out** of the binders, because "a card, not in
+   hand" is also true of a filed card in a pocket, and the scan starts top-left, which is where the
+   binders are. Twenty rounds: 200 files, 190 unfiles, net 10 sorted. It read as "filing does not
+   stick". The room was right — a filed card picks exactly like a loose one, which is how you fix a
+   misfile — *and that is worth knowing for real play, because an over-eager grab near the shelf
+   undoes work.*
+2. `Math.round` on the probe coordinates. The scan returns the **first** pixel where a card appears,
+   which is by construction on a card's edge, so rounding clicked the pixel next door — table. Two
+   thirds of the shift-clicks did nothing and it looked like an input bug. Exact float coordinates
+   took the pick rate from 95/300 to 200/200.
+
+Both were settled by asking the view directly what was under the pixel and comparing it against
+what the app's own `hit` had resolved to, at the same instant. When the harness and the app
+disagree, make them both answer the same question at the same moment; do not reason about which one
+is lying.
+
+**Measured, end state:** 200 cards filed through the real input path in 7.7 s with 0 refused
+pickups and 0 missed files; 178 home / 22 deliberately wrong; binders paging to 6. 400 cards at
+**58.5 fps min, 59.9 median**, model 0.00 ms, draw 0.82 ms, **19 draw calls / 1.7k triangles** —
+up from 8 calls, all of it the shelf, its legs, the breathing strip and seven binder pages, with
+the card corpus still one call. Log: 713 rows, every line valid JSON, **zero rows carrying a card
+name** with the toggle off.
+
+One caveat recorded in `PROTOTYPE.md` rather than buried: the log summary's `fps.min`/`p05` come
+from the `perf` rows and therefore include any frame where *something* blocked the main thread — my
+own pixel scans dragged it to 1 fps. The frame figures above are from a separate clean measurement.
+Read the summary's minimum as "was anything stalling", not as the room's frame cost.
+
+---
+
+## 2026-08-19 (later) — Room 02 rewritten: the cards stopped being bodies, and a clobbered PATH turned out to be the other bug
+
+Panda played the first Room 02 build and reported exactly the failure the design had gambled on:
+*"modelling the cards as rigid bodies doesn't work. They skate around like on an air hockey table
+and z-fight constantly."* Then asked the right question before authorising a fix — is there a
+better, less expensive approach than writing a special engine?
+
+There was, and it was a subtraction.
+
+**Neither symptom needed a better solver.** The skating was `slump`: a lateral term that pushed a
+card further off-centre whenever it landed off-centre, which is what stopped cards agreeing on a
+common centre and stacking into perfect towers. With no static friction anywhere it never stopped
+pushing — a table of frictionless bodies under a constant lateral force is *precisely* an air
+hockey table. The z-fighting was not physics at all: every card was a solid box with its art plane
+**18 micrometres** above the box's top face, against roughly 2 µm of depth precision at that
+camera. A coin toss per pixel per frame.
+
+**The insight worth keeping is that both were paying for a state a list already holds.** "This
+card is lying on that card" is an ordinal. So a card at rest is no longer simulated: its height is
+`(k + 1) × pitch`, an exact integer step, and its position is its pile's pose plus a jitter seeded
+on its own id. Nothing integrates, so nothing can skate; separations are integer multiples, so
+nothing can z-fight. `core/plates.js` and `core/stacks.js` are deleted.
+
+**The unification came free and is the better half of the change.** The first build had two things
+— an emergent physical pile and a data stack — plus casts between them. There is now ONE thing: a
+pile is an ordered gap-free list with a pose and a `messiness` dial. At 1 every card takes a seeded
+few-millimetre offset and reads as a heap; at 0 they square up into a deck. Tidying is one number
+moving. A lone card is a pile of one, and the hand is a pile too — laid out relative to the camera
+rather than the table, which is what makes "into your hand" and "onto that heap" the same verb.
+
+**What still moves.** A dropped, thrown or dealt card is genuinely in the air for about a third of
+a second and touches nothing while it is, so `core/flight.js` integrates nothing and collides with
+nothing — it interpolates along an arc. The landing seat is resolved at release and **the card is
+inserted into its destination pile at that same instant**, so the ordering is dense and correct
+throughout the flight; only the drawn position interpolates. A flight can be cancelled mid-air and
+the model is already right.
+
+**Measured:** 361 cards at rest went from 0.93 ms (all bodies awake) to 0.08 ms, and "all awake" is
+no longer a state a pile can be in. Bursting a 361-card deck went from 3.30 ms *per frame* to a
+one-off 3.4 ms. Dropping the card body box took triangles from 5.8k to 1.5k and draw calls from 9
+to 8. At playset scale (4 × 361 = 1444) there is nothing here to worry about — the cost is
+O(cards) matrix writes with no contacts at any count.
+
+**Three bugs found during the rewrite, and the first is the one I would fall for again.**
+
+The new build's first render had most of the table's cards shredded into horizontal streaks. Every
+instinct said "the instancing is wrong". The instance matrices were perfect — unit scale, correct
+positions, `y = 0.7400` exactly. Which was the bug: the table's top surface is at 0.74, and a
+zero-thickness quad at 0.74 is *in* it. `seatOf` counted the first card's face from `k = 0` when
+the quad is the card's FACE and belongs one card-thickness up. Reading the data rather than
+theorising found it in one query; theorising had already produced four wrong hypotheses.
+
+Then the framing looked wrong, and I nearly went after the camera rig again. It was CSS. The page
+is a two-column grid whose implicit row is sized `auto` — meaning *the tallest child* — and the
+sidebar is far taller than the viewport. The canvas stretched to 1248×**1831** inside a 950 px
+window, the camera took an aspect of 0.68, and the room rendered mostly off-screen. `printing
+canvas.clientHeight` would have found it instantly. **If a three.js scene looks mis-framed, check
+the canvas size before the camera.**
+
+And the hand: laid out centred on its anchor, half of it sat off the left edge of the canvas. A
+card that is off-canvas cannot be clicked, scrolled over or dropped on — the headless check caught
+it as a pick that returned nothing at all. Hand offsets now start at the anchor and grow right.
+
+**"The cards were quite cropped" was the manifest, and it was measured rather than guessed.**
+`utils/python/check_atlas_fit.py` showed the packer does not crop: `fit: contain` puts
+a 375×523 source into a 176×240 tile as 172×240 with 2 px of transparent letterbox each side. The
+manifest then reported the **whole padded tile** as the sprite, so the renderer drew those bars as
+part of the card *and* squeezed the art 2.4% to fit an aspect-correct quad — which on screen reads
+as cropping. `build_sprite_atlas.py` now emits manifest **version 2** with an ink-tight `uv`, keeps
+the old rect as `uv_tile`, and carries a per-entry `aspect`; the renderer builds the quad from the
+atlas's own majority aspect rather than nominal 63×88 stock. The version was bumped rather than
+changed quietly, because two per cent looks like a rendering bug and not a data change.
+
+**The PATH, which was the actual blocker.** The preview server would not start:
+`ImportError: cannot import name 'ThreadingHTTPServer'` — Python 3.6, which predates it. The
+diagnosis is worse than "python points at the wrong version". The **User PATH in the registry had
+been clobbered to two entries** by some installer; the running session still carried the old
+environment, so nine directories were live in the process and absent from the registry. All four
+Pythons, both nvm node directories, `C:\Program Files\nodejs`, and two Git directories. On the next
+sign-in `python`, `node` and `npm` would all have vanished for new shells — `npm` in particular is
+what `build_site.py` shells out to for the approaches-app build.
+
+Restored the User PATH (old value backed up first) with Python 3.12 in front and **3.6 deliberately
+not re-added** — the `py` launcher still reaches it, and it is what broke the server.
+
+That fixes future processes but not the running one, so `serve_prototype.py` now carries an
+**interpreter guard**: on a too-old interpreter it finds a newer one (`py -3` first, since the
+Windows launcher reads the registry rather than PATH and so survives exactly this kind of damage)
+and re-execs itself, with an env marker as the recursion guard. That keeps `.claude/launch.json`
+and the Pages workflow on plain `python`, which is correct on Linux where `py` does not exist,
+without that being a lie on Windows. First draft of the guard used
+`subprocess.run(capture_output=True)`, which is 3.7+, so it died on 3.6 inside the 3.6 workaround.
+
+**Panda then played it and found the half the rewrite had missed** — still z-fighting, "elusive,
+it takes a bit to produce". Seating cards at `(k+1) x pitch` orders cards INSIDE a pile and says
+nothing ACROSS piles: every pile's ordinal 0 sits at exactly `baseY + pitch`, so two piles that
+overlap in XZ are coplanar. Measured: 27 piles across **2 distinct heights**, and all 13
+overlapping pairs exactly coplanar. A fresh deal spaces piles a card apart, so you have to move
+cards near each other to produce it — which is precisely why an end-to-end check that deals and
+measures never saw it. **A scripted check reproduces the state it was written to reach**; this one
+was the ordinary consequence of play.
+
+Fixed by giving piles a ladder of height layers, with each pile taking the lowest layer no
+neighbour within a card's reach is using. A global `counter % layers` was tried and measured
+first — with 16 layers, 24 piles crammed together still left 2 coplanar pairs, because piles 16
+apart in creation order share a layer and on the deal lattice a pile's row neighbour is exactly
+`cols` later. The step (23 um) is deliberately decoupled from the layer count, since more layers
+would otherwise mean smaller steps and the step is the thing that must clear depth precision. At
+48 layers the tallest lift is 1.1 mm. After: **zero coplanar pairs across 1763 overlapping pairs
+at 361 cards**, closest gap exactly one step.
+
+**And Panda cut the scope in a way that improved it:** cards are only insertable into the *hand*,
+not into table piles, which "are supposed to feel like slowly sorting chaos". Table piles no
+longer fan or preview an ordinal — drop and it lands on top. The hand keeps the whole mechanism
+and now opens a real gap at the ordinal you are over. That flushed out one more elusive bug: the
+"am I over the hand" hint was cleared at the end of every step on the theory that the app
+re-asserts it every pointermove — true until the pointer stops moving, at which point holding
+still over the hand silently dropped the card onto the table instead. Same shape as the
+`carry.overStack` bug: a field that is *usually* refreshed by the loop is not a field that is
+correct when it is read.
+
+**Two more from Panda, and the first is a correction of my own report.** *"The card cut off didn't
+get addressed at all."* It had not been. The letterbox I fixed was 2 px; the actual crop was the
+manifest's half-texel inset, taken at the SMALLEST mip level — 1/114 of the atlas, which is **32
+pixels on every side** at level 0. Every sprite was sampling its own middle **63% x 73%**. I found
+*a* cause, fixed it, and reported it as *the* cause; the way to have caught that was to re-measure
+the symptom rather than the mechanism I had just changed. Manifest v3 insets at level 0 — the gutter
+is what guards bleed at depth, which is what `--pad` is for — and the UV rect now covers 99.4% of
+the ink. The preview overlay also stopped using the atlas: level 0 IS the 176x240 tile, so against a
+780 px preview it could only ever be a 4x upscale. It loads the 375x523 original now.
+
+**And piles became free-form**, which is what Panda wanted from the start: *"you should drop the
+card on them and it plops down, then realize its part of a pile and join... the pile should expand
+its bounding box but not move the card."* Every card now owns its place; a pile is simply the set of
+cards that touch each other; joining moves nothing and a card that bridges two piles merges them. A
+diagonal smear of eleven cards is one pile 57.6 x 35.6 cm — not expressible as a blob around a
+centre, which is all the previous pose-plus-jitter model could make.
+
+The best part is what it deleted. A card's LEVEL is one more than the highest card it actually
+overlaps, computed once at placement — so **two cards that overlap always get different levels, and
+two cards on the same level never overlap.** That retires the entire ladder-of-sub-heights scheme
+from earlier the same day: no epsilon, no layer count, no stride coprime to anything, and
+`assertNoCoplanar()` now checks the real property instead of checking that a fudge was big enough.
+It also fixes what the layers could not — a sprawling pile no longer ramps up to its ordinal count,
+because ordinals order the list and levels are physical. And the 361-card run is one pile without
+being told to be: the lattice spacing falls out of the count (130 mm at 40 cards, 44 mm at 361 on a
+63x88 card), which is exactly what Panda predicted.
+
+**The hub now leads with the prototypes**, per Panda: prototypes, then tools, then documents. The
+prototypes are not published, so the sections that link to them are wrapped in
+`<!-- LOCAL-ONLY:start ... end -->` and `build-musing.py` strips them at publish time. The local
+page is the whole page and publication is a subtraction — which beats keeping two copies of a page
+in step by hand, and means the published hub can never carry a link that 404s. Verified both ways:
+seven links resolve locally, zero `prototype/` references survive the build.
+
+---
+
+## 2026-08-19 — Sorting Game Lab, Room 02: a pile is a position, a stack is a list, and a card fell through a card
+
+Third session on `sorting-game-lab/`. Panda asked for a test render of the table with the
+RoboRosewater cards — the Spiral Chaos cube staged in `_local/` last session, already atlased —
+with one explicit constraint: **no slots in the initial scene, just the physics table.** The
+objective was not sorting. It was how it feels to move cards around, how they land on each
+other, loose piles, and controls for stacks that are slotted, ordered, and cannot have an empty
+slot.
+
+**The constraint turned out to be the design, not a simplification.** With no rack to place
+into, the *stack itself* has to carry the ordering. That forced the distinction the whole room
+now rests on: a **pile is a position** — whatever the solver did, membership only measurable by
+connected overlap, order only "who happens to be higher" — and a **stack is a list**, with
+explicit membership and ordinals `0..n-1`. They are not two presentations of one thing, and
+`formStack` / `explode` are casts between them, not view toggles.
+
+The consequence I did not expect until it was written: **"no empty slots" stopped being a rule
+to enforce and became a property of the representation.** A stack is a dense array whose only
+mutations are splice-in and splice-out, so a hole is not *representable*. There is no write path
+to police. `assertDense()` still runs on every mutation, but it now checks something else and
+more useful — that nothing outside the module reached in and broke the representation. This is
+also the sharpest reason a stack is **not** a `fixture`: a fixture has a slot count and can be
+half empty; a stack's length *is* its membership, so "capacity" and "hole" are category errors
+against it.
+
+**Cards needed their own solver, and the reason is the opposite of what I would have guessed.**
+The obvious move was to reuse `core/physics.js`. It is wrong twice over: a card is a thin plate
+whose bounding sphere is nothing like its shape, and — the part that actually matters — **two
+cards on a table are supposed to overlap.** Pairwise separation is the entire point for dice and
+the enemy of a loose pile. So `core/plates.js` sits beside it rather than replacing it, sharing
+only the interface. Contact resolves in one direction only (rest on the highest thing you
+overlap from above), there is no lateral collision response at all, and the term that makes a
+pile look like a pile is a single fudge called `slump`: land off-centre on another card and you
+get a small push further off it. Delete it and cards agree on a common centre and grow a tidy
+tower, which is precisely what a loose pile is not.
+
+**A card fell through a card, and the census said everything was fine.** A card is 0.31 mm thick
+and falls at up to 0.8 m/s, which is 6.4 mm per substep — so a card can be twenty thicknesses
+*above* another when a step starts and twenty *below* it when it ends. The support test asked
+"which overlapping card has its top below mine" against the *post-integration* position, so the
+card it had just fallen through reported as being above it, got skipped, and the falling card
+landed flat on the table **inside** the card it should have been sitting on. Measured: 0.155 mm
+above the table (the table's own resting height) with `restingOn: null`, co-planar and
+interpenetrating — while `census()` cheerfully reported a two-card pile, because overlap is
+measured in XZ and the XZ was perfect. The fix is one extra parameter: judge "below me" against
+where the card *started* the step. Afterwards six cards dropped on one spot settle at 0.155 /
+0.465 / 0.775 / 1.085 / 1.395 / 1.705 mm — exact 0.31 mm treads.
+
+That is the same shape as last session's inside-out d10, and worth naming as a pattern for this
+project: **the render looked right and the telemetry looked right while the thing underneath was
+wrong.** Both times the giveaway was only visible in a number nobody would print by default
+(`restingOn`, back-face winding). Both times a cheap invariant would have caught it earlier than
+a screenshot did.
+
+**Two other things the build found rather than the talk.** First, **addressing an ordinal costs
+table space and the cost scales badly.** Forty real cards are 12 mm tall — you cannot aim at
+ordinal 17 inside 12 mm, so a stack must fan to be addressable at all. The fan spends a fixed
+budget of table, so the pitch falls from 26 mm per ordinal at 12 cards to **0.94 mm at 361**. At
+361 the structure is perfectly well-ordered and completely unaddressable, which is a real finding
+about the "no empty slots" construct and not a defect of the widget. Related, and caught by a
+headless check rather than by eye: in a fan **only the exposed strip of a card is clickable and
+the strip is exactly one fan pitch wide** — the probe aimed at the centre of ordinal 1 and picked
+up ordinal 2, because ordinal 2 was lying on that centre.
+
+Second, **the hand had to fan sideways.** A table stack fans toward the viewer so every card's
+top strip, where the name is, stays visible. A hand doing the same grows straight into whatever
+stack is nearest the near edge — which is where stacks end up, because that is where your hands
+are. Fanning the hand across also leaves each card's left strip visible with the top corner
+included, which is the reason real cards put the name top-left in the first place. The hand is
+otherwise **not a special construct**: it is one instance of the same gap-free stack, which is
+what makes "into your hand" and "onto a pile on the table" the same verb with different targets.
+
+**Telemetry, because Panda named the reason for the 361-card run: deciding when this stops being
+a JS build.** 60 fps throughout on a Windows desktop at 1248x950. 361 frozen: sim 0.10 ms, draw
+0.67 ms. 361 all awake: sim 0.93 ms, 569 SAT tests and 203 support queries per substep. 361 filed
+into one stack: sim 0.04 ms — because filed cards leave the solver, the same seam slotted dice
+use. That stack exploded: sim 3.30 ms. **Draw calls and triangle count are flat at 9 and 5.8k
+across every card count**, which is the sprite atlas plus instancing doing exactly what they were
+brought in for. Three caveats are written into `PROTOTYPE.md` so the numbers are not over-read:
+`renderer.info.render.calls` excludes the shadow pass in r180 (verified by toggling shadows — the
+count does not move), `sim` is the whole `world.step` rather than only the solver, and a 361-card
+heap does **not** fully settle — 89 still awake after six seconds, because 2.0 m² of card in
+0.9 m² of table is genuinely still spilling. Next scale Panda named is playsets, 4 x 361 = 1444;
+nothing here suggests the renderer would care, and the solver is the open question.
+
+**One trap in the rendering that will not announce itself.** The atlas ships a hand-built mip
+chain (each level re-sampled per tile from source, because GPU mips of a packed sheet mix
+neighbouring tiles) and it stops at level 6, not at 1x1. A manually supplied chain that does not
+reach 1x1 normally leaves the texture mipmap-*incomplete* and samples as black — three.js sets no
+`TEXTURE_MAX_LEVEL` anywhere, checked, zero hits in the vendored r180. It works only because r180
+allocates with `texStorage2D` and an immutable texture is complete over exactly the levels it was
+allocated with. If cards ever render black after a three.js bump, that is the first thing to
+check and it is written at the top of `render/atlas.js`.
+
+**Rule 6 note.** The corpus is 361 card faces rendered on real trading-card frames, in a
+gitignored `_local/`, and it has not passed the gate. Room 02 renders from it at runtime and
+writes **nothing** about it into any tracked file: no card name, no card text, no image.
+`data/table.json` points at a manifest path and nothing else; card keys reach the code only at
+load. The card back is drawn procedurally as deliberately generic geometry, because the corpus
+ships no back and inventing a plausible trading-card back would put a frame lookalike into a
+tracked file for no gain. The room runs on any other image set by changing one path.
+
+Room 02 needs the server rooted at the **musing** folder rather than the prototype folder, since
+the atlas is one level up. That is the only awkward thing about it, and copying 41 MB of atlas
+into `prototype/` to avoid it would have bought a silent staleness bug instead.
+
+---
+
+## 2026-08-19 — Sorting Game Lab, Room 01: the room stands up, and a die that could not be clicked
+
+Second session on `sorting-game-lab/`. Panda settled the placement rules and asked for a scene:
+a table, two collections of two `ttrpg-7` series each, the shelves, one screen, no camera work,
+dice as physics objects, pick and place only. It is in `sorting-game-lab/prototype/` — a
+non-published subfolder, following the SCC precedent, served over http because ES modules and
+`fetch` both need an origin.
+
+**The engine answer changed once "physics-dominated" was stated.** The earlier advice here was
+`Box3` AABBs and no physics engine, on the grounds that a lab needs determinism. That still
+holds for *slots*, but not for the table: loose dice have to settle, nudge each other, and fall
+off an edge, and none of that is an AABB test. What shipped is a **bounding-sphere solver at a
+fixed step** — gravity, two support planes (table top inside its footprint, floor outside),
+pairwise separation, sleeping — with orientation left **kinematic**: a die spins while airborne
+and snaps to a face-down pose when it sleeps. The pose is not faked, though: dedupe the mesh's
+triangle normals down to the solid's true face normals and rotate the chosen one to −Y, so a
+settled die shows a face that genuinely exists on that solid. Checked, and the dedupe returns
+exactly 4 / 6 / 8 / 10 / 10 / 12 / 20. It is a proxy with a clean seam, and `core/physics.js`
+says so at the top rather than letting a reader assume rigid bodies.
+
+**A die that renders fine and cannot be clicked.** The d10 and d% have no three.js primitive, so
+the pentagonal trapezohedron is hand-built — and I wound it inside-out. With a default
+`FrontSide` material that is nearly invisible: the die still draws something die-shaped. But
+`Raycaster` skips back-facing triangles, so those two dice were **unclickable while looking
+correct**. It survived the first click test because that test happened to use a d20, which
+three.js builds and winds properly — a green test over a dead shape, which is exactly the
+failure mode `AGENT-FEED.md` collects.
+
+The fix has a second lesson in it. "Reverse the winding" is wrong: the **two halves wind
+opposite ways**, because the bottom apex mirrors the top, so reversing both together just moves
+the error to the lower kites. I did precisely that, and the new `assertOutward()` — every
+triangle of a convex origin-centred solid must have a positive dot between its normal and its
+own centroid — caught it on the first reload, naming the vertex. Cheap, exact, and it turns an
+hour of blaming the raycaster into one line of console.
+
+**Two things the build settled that the conversation had left loose.** First, the *feedback
+dial*: `feedback.verdicts` is not presentation, it is a substitute for the "find shelf for top
+item" verb — the verb answers "where does this go" before you walk, the verdict answers it after
+you try. Narrowing the list collapses everything it would have said to `not-home`, **including
+the hover preview**, because the hover is the same information channel and must not out-report
+the placement. It is a checkbox in the HUD so the substitution can be felt. Second, the scene
+**cannot exercise the guess-the-run-length rule at all**: one item-set in play means the run
+length is never ambiguous, and the HUD says `0 of 28` rather than leaving it implied. That is a
+fact about the subject, not the rules — the library subject on the published page measures 36 of
+64, because every series there starts 1, 2, 3.
+
+Worth recording because it is counter-intuitive: **round one is the harshest setting for the
+contiguous-run rule, not the gentlest.** Slots equal items exactly, so there is zero slack, and a
+single wrong reservation strands items permanently. Shelf space is the variable Panda wants to
+test next, and the baseline is the hard end of it.
+
+Rules verified by calling `core/` directly (seven cases, all matching), a full correct sort
+scoring 17/17 home, and the click path verified through real `PointerEvent`s and real
+raycasting rather than the world API. `utils/python/serve_prototype.py` grew a `--root` flag —
+additive, SCC's default preserved, and it refuses a root outside the repo.
+
+---
+
+## 2026-08-19 — Sorting Game Lab: the taxonomy got built before the game did
+
+New musing (`sorting-game-lab/`, mnemonic `SGL`): a bench for asking what a sorting game's *toolkit*
+does to its flow, rather than what its skin does. Two pages shipped — the hub and a live
+**description → IL** generator seeded with a dice subject.
+
+**The whole first session was spent on the data model, and that was the right call.** The kit the
+genre ships is five primaries, and three of them (find shelf for top item, highlight same series,
+grab N of a series) are the *same question at three scopes* — "what counts as the same as this?".
+That is the taxonomy leaking into the verbs, so there was no honest way to make the toolkit editable
+without first fixing what a taxonomy is.
+
+**Three corrections from Panda shaped the file format, and each one killed something I had
+proposed.** Worth recording because the rejected versions all looked reasonable:
+
+1. I claimed dice and books had *different* shapes — that book volume numbers were per-series while
+   die types were a globally shared axis. Wrong. A red-matte d4 and a red-matte d6 are one set
+   exactly as vol 1 and vol 2 are; `vol 3` and `d8` are the same kind of thing. There is no
+   structural difference and the model is three strictly nested levels for both.
+2. I had material and finish as two orthogonal axes with an `exclude` list against the product.
+   Panda: one axis, product where it happens to be orthogonal, and the pairs that don't exist simply
+   aren't there. Sparkle doesn't come in copper; matte doesn't come in marble.
+3. Then the load-bearing one: **there must be an intermediate enumerated file, and tuples must not
+   reach it.** My generated form still carried group paths as coordinate tuples. The argument that
+   settles it is *mathematics has calculus and cooking does not* — in the general case there is no
+   grid to subtract from, so an exclusion list cannot express the shape at all. Enumeration is the
+   canonical form; the product-with-omissions generator is a disposable typing aid that happens to
+   fit dice.
+
+So the pipeline is `descriptions.json → (generate, deterministic) → IL → a round`, and **the IL has
+no axes in it**. "Copper does not come in ivory" is not encoded anywhere — the row is absent, which
+costs nothing downstream and is identical to how the hand-authored library expresses the same idea
+(by never having typed it).
+
+**The rule is enforced, not asserted.** The page runs five invariant checks on every keystroke, and
+one of them walks the emitted IL and fails if any declared axis name — or `cross`/`omit`/`axes` —
+appears as a key anywhere in the tree. That check is the only reason `SGL.4` is a fact about the
+output rather than a promise in prose. There is also a determinism button that generates twice and
+compares byte for byte, because the point of a *lab* is that when a run gets longer you can diff the
+IL and say whether the taxonomy moved or the tools did. Without it there is no control group.
+
+**Two things fell out of building it.** The checker flagged `vol-count-5` in Panda's hand-authored
+library as declared-but-unreferenced — true of the source data as given, and exactly the class of
+thing an enumerated file makes visible. And naive pluralisation produced "12 finishs" and "49 dies",
+which is a small bug with a real lesson: a per-subject display vocabulary that renames the three
+levels needs authored plurals, because it is describing an arbitrary domain and English will not
+cooperate. The vocabulary is display-only and never reaches the IL either.
+
+Engine question answered for the unbuilt room: three.js does no input handling at all, so right-click
+is `pointerdown` + `button === 2` with `contextmenu` prevented — and `OrbitControls` binds RIGHT to
+PAN by default, so it gets remapped or omitted rather than allowed to eat a gameplay verb. `Box3` is
+a built-in AABB with `intersectsBox`, which covers slot occupancy with **no physics engine** — the
+right answer for a lab, where the same kit must produce the same run.
+
+Build plumbing is crokinole's, reused unchanged: JSON authored once, inlined into the page at build
+time (the page must open from `file://`, where fetching a sibling is blocked), `--sync` to refresh
+the repo copy, loud stale warning otherwise, and the JSON shipped alongside so the two can be diffed.
+Second use of that pattern; it needed no changes, which is the best evidence it was the right shape.
+
+**Machine note, unrelated to the musing:** `python` on this workstation resolves to a stale 3.6.7
+ahead of 3.12, so `.claude/launch.json`'s `local-server` entry dies on `from __future__ import
+annotations`. Everything here was built and verified with `py`. Worth fixing the PATH rather than
+the launch config, since Pages correctly uses `python` on Linux.
+
+---
+
 ## 2026-08-16 — A load screen, and the audio layer gets a face
 
 Two asks from Panda on the SCC unified prototype: *"first add a load screen if possible, the black

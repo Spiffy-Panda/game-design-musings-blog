@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Room 02 — the card table · Sorting Game Lab</title>
+<style>
+  :root{
+    --ground:#0e1116; --surface:#161b23; --surface2:#1c222c; --line:#232a36; --line2:#3a4557;
+    --ink:#e3e8f0; --ink2:#c0c9d8; --ink3:#8a94a6;
+    --accent:#63b3d4; --accent2:#f0c05a; --good:#6fd39a; --bad:#ef8b78;
+    --sans:'Avenir Next','Segoe UI',system-ui,-apple-system,sans-serif;
+    --mono:'Cascadia Code',Consolas,'SF Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  /* grid-template-ROWS is load-bearing. Without it the single implicit row is sized
+     `auto`, which means the tallest child — and this sidebar is far taller than the
+     viewport. The canvas then stretches to the sidebar's full content height (1831 px
+     against a 950 px window), the camera gets an aspect of 0.68, and the room renders
+     mostly off-screen while looking like a camera bug. `minmax(0, 1fr)` pins the row
+     to the viewport and lets the sidebar scroll inside it. */
+  body{margin:0; background:var(--ground); color:var(--ink); font:15px/1.55 var(--sans);
+       display:grid; grid-template-columns:minmax(0,1fr) 352px; grid-template-rows:minmax(0,100%);
+       overflow:hidden}
+  @media (max-width:960px){ body{grid-template-columns:minmax(0,1fr); grid-template-rows:1fr auto; overflow:auto} }
+
+  /* Absolutely positioned inside #stagewrap rather than sized at 100%. The wrapper is
+     a grid item whose height comes from the row, and a percentage height against a
+     grid-derived height is exactly the resolution the v3 note is about — inset:0 has
+     no such dependency, and the marker overlay needs the wrapper to be positioned
+     anyway. */
+  #stage{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none}
+  aside{border-left:1px solid var(--line); background:var(--surface); padding:16px 16px 28px;
+        min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:11px}
+  @media (max-width:960px){ aside{border-left:0; border-top:1px solid var(--line)} }
+
+  .crumbs{font:500 12px/1.5 var(--sans); color:var(--ink3); margin:0}
+  .crumbs a{color:var(--accent); text-decoration:none}
+  .crumbs a:hover{text-decoration:underline}
+  h1{font:640 19px/1.25 var(--sans); margin:2px 0 0; letter-spacing:-.01em}
+  .sub{font:12.5px/1.5 var(--sans); color:var(--ink3); margin:0}
+
+  .block{border:1px solid var(--line); border-radius:5px; background:var(--surface2); padding:10px 12px}
+  .block h2{font:600 10.5px/1.4 var(--sans); letter-spacing:.15em; text-transform:uppercase;
+            color:var(--ink3); margin:0 0 7px}
+  .kv{display:flex; justify-content:space-between; gap:10px; font-size:12.5px; padding:1.5px 0}
+  .kv .k{color:var(--ink3); flex:0 0 auto}
+  .kv .v{color:var(--ink2); text-align:right; font-family:var(--mono); font-size:11.5px}
+
+  #said{font:600 13px/1.4 var(--mono); color:var(--accent2); min-height:1.4em; word-break:break-word}
+
+  .dial{display:grid; grid-template-columns:1fr auto; gap:1px 8px; align-items:baseline; margin-bottom:6px}
+  .dial .dn{font-size:11.5px; color:var(--ink3)}
+  .dial .dv{font:11.5px var(--mono); color:var(--ink2)}
+  .dial input{grid-column:1 / -1; width:100%; accent-color:var(--accent); height:16px; margin:1px 0 0}
+
+  .row{display:flex; flex-wrap:wrap; gap:6px}
+  button{font:600 12px/1 var(--sans); color:var(--ink2); background:var(--surface2);
+         border:1px solid var(--line2); border-radius:4px; padding:8px 10px; cursor:pointer}
+  button:hover{border-color:var(--accent); color:var(--ink)}
+  button:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+  #presets{display:grid; gap:6px}
+
+  #boot{border:1px solid var(--line); border-left:3px solid var(--bad); border-radius:4px;
+        background:var(--surface2); padding:11px 13px; font:12.5px/1.55 var(--mono); color:var(--ink2);
+        white-space:pre-wrap}
+  #boot[data-level="warn"]{border-left-color:var(--accent2)}
+  #boot[hidden]{display:none}
+
+  .bind{display:grid; grid-template-columns:11px 1fr auto; gap:8px; align-items:center;
+        font-size:12.5px; padding:2px 0}
+  .bind .swatch{width:11px; height:11px; border-radius:2px; border:1px solid rgba(0,0,0,.4)}
+  .bind .bl{color:var(--ink3)}
+  .bind .bv{font:11.5px var(--mono); color:var(--ink2); text-align:right}
+
+  .keys{display:grid; gap:4px; font-size:12px; color:var(--ink2)}
+  .keys div{display:flex; gap:8px; align-items:baseline}
+  .keys b{font:600 10.5px/1.5 var(--mono); color:var(--accent); background:var(--surface);
+          border:1px solid var(--line2); border-radius:3px; padding:2px 5px; flex:0 0 auto;
+          min-width:74px; text-align:center}
+
+  .note{font:11.5px/1.5 var(--sans); color:var(--ink3); margin:0}
+  .note strong{color:var(--ink2); font-weight:600}
+  .note em{color:var(--ink2); font-style:normal}
+
+  /* ——— card preview overlay ——— */
+  #preview{position:fixed; inset:0; z-index:50; display:grid; place-items:center;
+           background:rgba(8,10,14,.82); backdrop-filter:blur(3px)}
+  #preview[hidden]{display:none}
+  #preview-card{display:flex; flex-direction:column; align-items:center; gap:10px}
+  #preview-canvas{border-radius:12px; box-shadow:0 24px 60px rgba(0,0,0,.6); display:block}
+  #preview-name{font:640 15px/1.3 var(--sans); color:var(--ink); text-align:center}
+  #preview-where{font:11.5px/1.3 var(--mono); color:var(--ink3); text-align:center}
+  #preview-hint{position:fixed; bottom:18px; left:0; right:0; text-align:center;
+                font:11.5px var(--sans); color:var(--ink3)}
+
+  /* ——— footage sync marker ———
+     Sits ON the canvas, top-left, so it is inside an OBS game/window capture rather
+     than needing its own source. Two devices: a pulse square that flips every
+     `pulseMs` and a frame counter, both stepped from the render loop so they cannot
+     drift against the play log the way a CSS animation would. `pointer-events:none`
+     throughout — this is a thing to film, never a thing to click. */
+  #sync{position:absolute; top:0; left:0; z-index:20; display:flex; align-items:stretch;
+        pointer-events:none; --sync-size:84px}
+  #sync[hidden]{display:none}
+  #sync-pulse{width:var(--sync-size); height:var(--sync-size); background:#000;
+              border:2px solid #000; box-sizing:border-box}
+  #sync-pulse[data-on="1"]{background:#fff}
+  #sync-digits{align-self:flex-start; padding:3px 7px; background:#000; color:#fff;
+               font:600 15px/1.2 var(--mono); letter-spacing:.08em}
+  /* The clap. A whole-screen flash for a whole number of frames — the frame you cut
+     against. Opaque white, no transition: a fade would smear the edge across frames
+     and the edge is the entire point. */
+  #sync-flash{position:absolute; inset:0; z-index:60; background:#fff; pointer-events:none}
+  #sync-flash[hidden]{display:none}
+  #stagewrap{position:relative; min-width:0; min-height:0}
+</style>
+</head>
+<body>
+  <div id="stagewrap">
+    <canvas id="stage"></canvas>
+    <div id="sync" hidden>
+      <div id="sync-pulse" data-on="0"></div>
+      <div id="sync-digits">000000</div>
+    </div>
+    <div id="sync-flash" hidden></div>
+  </div>
+
+  <div id="preview" hidden>
+    <div id="preview-card">
+      <canvas id="preview-canvas"></canvas>
+      <div id="preview-name"></div>
+      <div id="preview-where"></div>
+    </div>
+    <div id="preview-hint">click anywhere, or press Esc, to put it back &mdash; it never left</div>
+  </div>
+
+  <aside>
+    <p class="crumbs"><a href="index.html">&larr; prototypes</a></p>
+    <h1>Room 02 — the card table</h1>
+    <p class="sub">400 cards — a hundred faces, four of each — tipped out as chaos, and seven
+    binders to put them in. Every action is logged; the corner marker syncs the log to footage.</p>
+
+    <div id="boot" hidden></div>
+
+    <div class="block">
+      <h2>Last thing that happened</h2>
+      <div id="said">loading&hellip;</div>
+    </div>
+
+    <div class="block">
+      <h2>Sorting</h2>
+      <div class="keys">
+        <div><b>click</b><span>pick a card up into the <em>hand</em> (max 10)</span></div>
+        <div><b>Q</b><span>put the hand's <em>top card</em> wherever you are pointing &mdash; a binder
+          pocket if you are over one, the table if not</span></div>
+        <div><b>shift-Q</b><span>put the <em>whole hand</em> down as one pile, in order</span></div>
+        <div><b>drag onto a pocket</b><span>same thing with the mouse; the marker goes green if the
+          card belongs in that binder and red if it does not &mdash; it files either way</span></div>
+        <div><b>[ / ]</b><span>turn the pages of the binder you are pointing at (or the wheel)</span></div>
+      </div>
+      <p class="note" style="margin-top:7px"><strong>Keys are bound by position, not by
+      letter.</strong> The legend draws a QWERTY keyboard: <em>Q</em> is the key above Tab,
+      <em>S</em> is one right of A. Under Dvorak they are the same physical keys and produce
+      different characters, which is the point.</p>
+    </div>
+
+    <div class="block">
+      <h2>Cards</h2>
+      <div class="keys">
+        <div><b>click</b><span>pick it up into the <em>hand</em> &mdash; the gesture you do four hundred times</span></div>
+        <div><b>shift-click</b><span>look at the card &mdash; it keeps its place in the world and its ordinal</span></div>
+        <div><b>drag</b><span>move it; it rides just above the table and banks into the motion</span></div>
+        <div><b>drop on a pile</b><span>it lands on top &mdash; a pile is scatter, not a slot list</span></div>
+        <div><b>right-drag</b><span>pan <em>in the plane of the table</em> (middle-drag orbits; shift+middle
+          pans in the camera plane instead)</span></div>
+        <div><b>right-click</b><span>set the carried card down dead (no throw)</span></div>
+        <div><b>F</b><span>flip the card you are pointing at</span></div>
+        <div><b>S</b><span>square that pile up into a deck</span></div>
+        <div><b>M</b><span>mess it up again</span></div>
+        <div><b>X</b><span>spill it into singles</span></div>
+        <div><b>G / D</b><span>gather into one heap / re-deal</span></div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h2>The binders</h2>
+      <div id="binders"></div>
+      <div class="kv" style="margin-top:6px"><span class="k">sorted</span><span class="v" id="c-sorted">&mdash;</span></div>
+      <div class="kv"><span class="k">loose</span><span class="v" id="c-loose">&mdash;</span></div>
+      <p class="note" style="margin-top:7px">A binder is a <strong>dense list read as
+      pages</strong> &mdash; pocket <em>k</em> is just ordinal <em>k</em>. Pull one out of the
+      middle and everything after it shuffles back a pocket, across page boundaries. It never
+      refuses a card that does not belong in it: misfiling has to be a mistake you can actually
+      make, or the log measures nothing.</p>
+    </div>
+
+    <div class="block">
+      <h2>Hand</h2>
+      <div class="keys">
+        <div><b>Tab</b><span>fanned out, or collapsed to the top card only</span></div>
+        <div><b>wheel</b><span>over the hand: scroll which cards are at full pitch</span></div>
+        <div><b>drop on it</b><span>the hand opens a gap &mdash; insert at whichever card you are over</span></div>
+      </div>
+      <p class="note" style="margin-top:7px">The hand is <strong>the same pile object</strong> as
+      everything on the table &mdash; it is just laid out relative to the camera, so it holds its
+      place on screen while the table turns. It is <strong>capped at ten</strong>: the eleventh card
+      is refused rather than pushing one out, and the refusal is logged. A hand you can pour the
+      whole table into is a second table you carry around.</p>
+    </div>
+
+    <div class="block">
+      <h2>Camera</h2>
+      <div class="keys">
+        <div><b>middle-drag</b><span>orbit &mdash; also left-drag on empty table</span></div>
+        <div><b>right-drag</b><span>pan <em>in the plane of the table</em> &mdash; flat, whatever the pitch</span></div>
+        <div><b>shift+middle-drag</b><span>pan in the plane of the <em>camera</em></span></div>
+        <div><b>wheel</b><span>dolly (unless the pointer is over the hand)</span></div>
+        <div><b>R</b><span>reset the view</span></div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h2>On the table</h2>
+      <div class="kv"><span class="k">piles</span><span class="v" id="c-piles">&mdash;</span></div>
+      <div class="kv"><span class="k">stacking</span><span class="v" id="c-tidy">&mdash;</span></div>
+      <div class="kv"><span class="k">hand</span><span class="v" id="c-hand">&mdash;</span></div>
+      <div class="kv"><span class="k">carrying</span><span class="v" id="c-carry">&mdash;</span></div>
+    </div>
+
+    <div class="block">
+      <h2>Scene</h2>
+      <div id="presets"></div>
+      <div class="row" style="margin-top:6px">
+        <button id="btn-gather" type="button">Gather</button>
+        <button id="btn-tidy-all" type="button">Square all up</button>
+        <button id="btn-mess-all" type="button">Mess all up</button>
+        <button id="btn-view" type="button">Reset view</button>
+        <button id="btn-shadows" type="button" data-on="true">Shadows: on</button>
+      </div>
+    </div>
+
+    <div class="block">
+      <h2>Telemetry</h2>
+      <div class="kv"><span class="k">frame</span><span class="v" id="t-fps">&mdash;</span></div>
+      <div class="kv"><span class="k">split</span><span class="v" id="t-split">&mdash;</span></div>
+      <div class="kv"><span class="k">in the air</span><span class="v" id="t-flying">&mdash;</span></div>
+      <div class="kv"><span class="k">gpu</span><span class="v" id="t-draw">&mdash;</span></div>
+      <div class="kv"><span class="k">atlas</span><span class="v" id="atlas">&mdash;</span></div>
+      <div class="row" style="margin-top:7px"><button id="btn-copy" type="button">Copy telemetry JSON</button></div>
+      <p class="note" style="margin-top:8px"><strong>&ldquo;model&rdquo; is not a solver.</strong>
+      Nothing is simulated at rest; that figure is seat arithmetic plus whatever is currently in the
+      air. Draw calls exclude the shadow pass &mdash; three.js resets its counters after it.</p>
+    </div>
+
+    <div class="block">
+      <h2>Play log &amp; footage sync</h2>
+      <div class="keys">
+        <div><b>\</b><span>drop a <em>sync marker</em>: the screen flashes white for three frames and
+          the log records which frame it was</span></div>
+      </div>
+      <div class="kv" style="margin-top:6px"><span class="k">last marker</span><span class="v" id="sync-last">none yet</span></div>
+      <div class="kv"><span class="k">events</span><span class="v" id="log-count">&mdash;</span></div>
+      <div class="row" style="margin-top:7px">
+        <button id="btn-clap" type="button">Sync marker</button>
+        <button id="btn-sync-show" type="button">Marker: on</button>
+        <button id="btn-log-save" type="button">Save log</button>
+        <button id="btn-log-keys" type="button" data-on="false">Card names: withheld</button>
+        <button id="btn-log-restart" type="button">Restart run</button>
+      </div>
+      <p class="note" style="margin-top:8px"><strong>How to line footage up.</strong> Start the OBS
+      recording, press <em>\</em> once, then play. The flash is three frames of solid white and the
+      log row carries <code>flashFrame</code> (the first white frame), <code>t</code> in
+      milliseconds since the run started, and a wall clock. Scrub to the flash, note the video
+      timestamp, and every later row converts by one subtraction. The pulsing square flips once a
+      second off the same clock, so drift between the video and the log shows up as the flips
+      sliding.</p>
+      <p class="note" style="margin-top:7px">A marker row carries <strong>two</strong> frame
+      numbers on purpose: <code>frame</code> is the last frame that finished before the key was
+      pressed, <code>flashFrame</code> is the first one drawn white. They always differ by one, and
+      cutting against the wrong one biases every timestamp in the session by 17&nbsp;ms.</p>
+      <p class="note" style="margin-top:7px"><strong>Card names are withheld by default.</strong>
+      Every row carries the card's id and its colour bucket, which is what the sorting questions
+      need and neither of which identifies a card. Turning names on makes the log corpus data
+      (Rule&nbsp;6) &mdash; keep it local. <em>Save log</em> downloads a <code>.jsonl</code> of every
+      row plus a <code>.summary.json</code>.</p>
+    </div>
+
+    <div id="dials"></div>
+
+    <div class="block">
+      <h2>What this room is testing</h2>
+      <p class="note"><strong>There is one structure, not two.</strong> Every card on the table is
+      in a <em>pile</em>: an ordered, gap-free list with a pose. A lone card is a pile of one. A
+      heap is a pile with <em>messiness</em> near 1 &mdash; every card takes a seeded few-millimetre
+      offset. A squared-up deck is the same pile at 0. Tidying is one number moving, not a
+      conversion between two kinds of thing.</p>
+      <p class="note" style="margin-top:7px"><strong>A card at rest is not simulated.</strong> Its
+      height is its ordinal times a constant and its position is its pile's pose plus a jitter
+      seeded on its own id. Nothing integrates, so nothing can skate; separations are exact integer
+      steps, so nothing can z-fight. Motion is real but bounded &mdash; a dropped or thrown card is
+      genuinely in the air for about a third of a second and touches nothing while it is there.</p>
+      <p class="note" style="margin-top:7px"><strong>No empty slots is unreachable, not
+      enforced.</strong> A pile's membership is a dense list whose only two mutations are splice-in
+      and splice-out, so a hole is not representable. Take a card out of the middle and everything
+      above it drops one ordinal, immediately.</p>
+      <p class="note" style="margin-top:7px"><strong>Only the hand takes a card at an
+      ordinal.</strong> Drop onto a table pile and it lands on top. Being asked to choose an
+      insertion index every time you put a card down is the opposite of what the table is for
+      &mdash; that is meant to feel like slowly sorting chaos.</p>
+    </div>
+
+    <p class="note"><strong>Local only.</strong> The card faces come from a corpus in
+    <code>sorting-game-lab/_local/</code>, which is gitignored and has not passed the public-surface
+    gate. Nothing in this page, and no tracked file anywhere, names a card or embeds an image.</p>
+  </aside>
+
+  <script type="module" src="./app-cards.js"></script>
+</body>
+</html>

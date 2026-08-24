@@ -40,3 +40,9 @@ approaches-app/dist/
 Thumbs.db
 desktop.ini
 *.swp
+
+# --- Local-only musing source data (never committed) ---
+# Third-party / unresolved-licence corpora staged next to the musing that uses them.
+# Large binaries and material that has NOT passed the Rule 6 public-surface gate. A
+# derived, reviewed artifact may later be committed; the raw drop never is.
+**/_local/

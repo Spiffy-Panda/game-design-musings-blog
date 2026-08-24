@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sorting Game Lab — the toolkit is the variable</title>
+<style>
+  :root{
+    --ground:#f2f4f8; --surface:#fafbfd; --line:#d5dae4; --line2:#b6c0d0;
+    --ink:#1e2430; --ink2:#3c4658; --ink3:#5b6577;
+    --accent:#2f6f8f; --accent2:#b8562f;
+    --accent-wash:rgba(47,111,143,.07); --accent2-wash:rgba(184,86,47,.06);
+    --sans:'Avenir Next','Segoe UI',system-ui,-apple-system,sans-serif;
+    --mono:'Cascadia Code',Consolas,'SF Mono',ui-monospace,monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ground:#0e1116; --surface:#161b23; --line:#232a36; --line2:#3a4557;
+      --ink:#e3e8f0; --ink2:#c0c9d8; --ink3:#8a94a6;
+      --accent:#63b3d4; --accent2:#f08a55;
+      --accent-wash:rgba(99,179,212,.06); --accent2-wash:rgba(240,138,85,.05);
+    }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; background:var(--ground); color:var(--ink);
+    font:16.5px/1.65 var(--sans);
+    background-image:
+      radial-gradient(46% 38% at 92% 2%, var(--accent-wash), transparent 70%),
+      radial-gradient(50% 44% at 3% 100%, var(--accent2-wash), transparent 70%);
+  }
+  .wrap{max-width:880px; margin-inline:auto; padding:clamp(40px,8vh,96px) clamp(18px,5vw,48px) 72px}
+  a{color:var(--accent)}
+
+  .eyebrow{font:600 12px/1.5 var(--sans); letter-spacing:.18em; text-transform:uppercase; color:var(--ink3); margin:0 0 14px}
+  h1{font:650 clamp(32px,6vw,54px)/1.06 var(--sans); letter-spacing:-.02em; margin:0 0 6px}
+  .tagline{font:500 clamp(15px,2.4vw,19px)/1.35 var(--sans); color:var(--accent); margin:0 0 16px}
+  .sub{font-size:clamp(16px,2.2vw,19px); color:var(--ink2); max-width:62ch; margin:0 0 40px}
+  h2{font:650 22px/1.3 var(--sans); letter-spacing:-.01em; margin:46px 0 12px}
+  h3{font:640 17px/1.3 var(--sans); margin:26px 0 8px}
+  p{max-width:70ch}
+  .prose p{margin:0 0 16px; color:var(--ink2)}
+  .prose strong{color:var(--ink)}
+  .prose em{color:var(--ink2)}
+  code{font:14px var(--mono); background:var(--surface); border:1px solid var(--line); border-radius:3px; padding:.06em .35em}
+
+  .claims{list-style:none; margin:18px 0 0; padding:0; display:grid; gap:12px}
+  .claims li{background:var(--surface); border:1px solid var(--line); border-left:3px solid var(--accent);
+             border-radius:4px; padding:14px 18px 13px}
+  .claims li:nth-child(2n){border-left-color:var(--accent2)}
+  .claims .hd{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:4px}
+  .claims .id{font:600 12px/1 var(--mono); letter-spacing:.08em; color:var(--ink3);
+              border:1px solid var(--line2); border-radius:3px; padding:4px 6px}
+  .claims .ttl{font:640 16.5px/1.35 var(--sans)}
+  .claims p{margin:0; font-size:15px; color:var(--ink2)}
+
+  .kit{list-style:none; margin:14px 0 0; padding:0; display:grid; gap:8px}
+  .kit li{display:flex; gap:12px; align-items:flex-start; background:var(--surface);
+          border:1px solid var(--line); border-radius:4px; padding:11px 14px; font-size:15px; color:var(--ink2)}
+  .kit .n{font:600 12px/1.5 var(--mono); color:var(--accent); flex:0 0 auto; min-width:2.4em}
+  .kit.sec .n{color:var(--accent2)}
+  .kit strong{color:var(--ink); font-weight:640}
+
+  .cards{display:grid; gap:16px; margin-top:20px}
+  .run{font:13px var(--mono); background:var(--surface); border:1px solid var(--line);
+       border-radius:4px; padding:10px 12px; margin:10px 0 0; overflow-x:auto}
+  a.card{display:block; text-decoration:none; color:inherit; background:var(--surface);
+         border:1px solid var(--line); border-top:3px solid var(--accent); border-radius:4px;
+         padding:22px 24px 20px; transition:border-color .15s ease, transform .15s ease}
+  a.card:hover{border-color:var(--line2); transform:translateY(-1px)}
+  a.card:focus-visible{outline:2px solid var(--accent); outline-offset:3px}
+  .no{font:600 10.5px/1 var(--sans); letter-spacing:.2em; text-transform:uppercase; color:var(--ink3)}
+  .card h3{font:640 23px/1.25 var(--sans); margin:8px 0 6px}
+  .card h3 .arrow{color:var(--ink3); font-weight:400}
+  .card p{margin:0; font-size:15px; color:var(--ink2); max-width:66ch}
+  .ghost{border:1.5px dashed var(--line2); border-radius:4px; padding:20px 24px 18px; color:var(--ink3)}
+  .ghost h3{font:640 20px/1.25 var(--sans); margin:8px 0 6px; color:var(--ink2)}
+  .ghost p{margin:0; font-size:14.5px; max-width:66ch}
+
+  .flow{background:var(--surface); border:1px solid var(--line); border-radius:4px;
+        padding:18px 20px; margin:18px 0 0; font:13px/1.75 var(--mono); color:var(--ink3);
+        overflow-x:auto; white-space:pre}
+  .flow b{color:var(--accent); font-weight:600}
+  .flow i{color:var(--accent2); font-style:normal}
+
+  .note{background:var(--surface); border:1px solid var(--line);
+        border-left:3px solid var(--accent2); border-radius:4px; padding:14px 18px; margin:18px 0 0}
+  .note p{margin:0 0 10px; font-size:15px; color:var(--ink2)} .note p:last-child{margin:0}
+  .note strong{color:var(--ink)}
+
+  .foot{margin-top:48px; border-top:1px solid var(--line); padding-top:16px;
+        font:12.5px/1.8 var(--sans); color:var(--ink3); max-width:72ch}
+  .foot a{color:var(--ink2)}
+
+  .crumbs{margin:0 0 1.6rem; font:500 .92rem/1.5 var(--sans)}
+  .crumbs ol{list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; align-items:center}
+  .crumbs li{display:flex; align-items:center; min-height:34px}
+  .crumbs li + li::before{content:"\203A"; margin:0 .1rem; color:var(--line2); user-select:none}
+  .crumbs a{color:var(--accent); text-decoration:none; padding:.4rem .3rem; border-radius:3px}
+  .crumbs a:hover{text-decoration:underline}
+  .crumbs a:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+  .crumbs [aria-current="page"]{color:var(--ink3); padding:.4rem .3rem}
+  @media (max-width:420px){ .crumbs{font-size:.86rem} }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="https://spiffy-panda.github.io/">Panda&#8217;s Portfolio</a></li>
+        <li><a href="../../index.html">Game Design Musings</a></li>
+        <li><span aria-current="page">Sorting Game Lab</span></li>
+      </ol>
+    </nav>
+
+    <p class="eyebrow">A lab, not a game &middot; self-contained, no build</p>
+    <h1>Sorting Game Lab</h1>
+    <p class="tagline">The toolkit is the variable.</p>
+    <p class="sub">There is a small genre of games about tidying a shelf &mdash; an arcane library, a
+    toy shop, a wine cellar, a grocer. They are pleasant, and they are nearly the same game, because
+    they all hand you the same verbs. This is a bench for changing the verbs and watching what
+    happens to the flow &mdash; which means <strong>everything the verbs act on has to be
+    data</strong>.</p>
+
+    <div class="prose">
+      <h2>The bet</h2>
+      <p>A sorting game is a loop of pick up, decide, walk, place. Every shipped one gives you the
+      same kit: sort what you are holding, find the shelf for the top item, highlight its siblings,
+      shelve everything that fits here, grab a handful of the same run. Then it varies the
+      <em>skin</em> &mdash; books, toys, bottles, groceries &mdash; and calls that the design.</p>
+      <p>The skin is not where the game is. <strong>Remove one verb and the loop reshapes.</strong>
+      Without <em>find shelf for top item</em>, the whole game becomes memorising the room. Without
+      <em>grab N of the same series</em>, the hand becomes a scarce resource and routing gets hard.
+      Without <em>sort held stack</em>, the order you pick things up in starts mattering, which turns
+      a tidying game into a planning game. Those are four different games, and nobody ships them,
+      because the kit is assumed.</p>
+      <p>So: a lab. One room, one rack, an authored subject, and a toolkit declared in data so it can
+      be edited between runs. The first thing that has to be right is not the room &mdash; it is the
+      <strong>shape of the thing being sorted</strong>, because every verb in the kit is a question
+      asked about that shape.</p>
+
+      <h2>The default kit</h2>
+      <p>The five primaries, as the genre ships them &mdash; the baseline the lab measures
+      against:</p>
+      <ul class="kit">
+        <li><span class="n">P1</span><span><strong>Sort held stack</strong> &mdash; reorder what is in hand.</span></li>
+        <li><span class="n">P2</span><span><strong>Find shelf for top item</strong> &mdash; the room answers &ldquo;where does this go?&rdquo;</span></li>
+        <li><span class="n">P3</span><span><strong>Highlight same series</strong> &mdash; mark everything sharing the top item&#8217;s series.</span></li>
+        <li><span class="n">P4</span><span><strong>Shelve what fits</strong> &mdash; place any held item belonging on the target shelf, in its correct slot.</span></li>
+        <li><span class="n">P5</span><span><strong>Grab N of a series</strong> &mdash; take several items sharing the top held item&#8217;s series.</span></li>
+      </ul>
+      <p style="margin-top:18px">And the three secondaries, which are all <em>quantity</em> rather
+      than <em>question</em>:</p>
+      <ul class="kit sec">
+        <li><span class="n">S1</span><span><strong>Hand size++</strong> &mdash; carry more.</span></li>
+        <li><span class="n">S2</span><span><strong>Jump</strong> &mdash; reach higher.</span></li>
+        <li><span class="n">S3</span><span><strong>Run</strong> &mdash; cover the room faster.</span></li>
+      </ul>
+      <p style="margin-top:18px">Worth noticing before anything is built: <strong>P2, P3 and P5 are
+      the same question asked at three scopes</strong> &mdash; <em>what counts as the same as
+      this?</em> That is not a coincidence. It is the taxonomy leaking into the kit, and it is why
+      the data model had to be settled first.</p>
+
+      <h2>Item, series, collection</h2>
+      <p>The genre&#8217;s own vocabulary, and it is strictly nested. An <strong>item</strong> is one
+      object &mdash; <em>Intro to Mathematics vol 3</em>. A <strong>series</strong> is the run it
+      belongs to &mdash; <em>Intro to Mathematics</em>. A <strong>collection</strong> is the
+      shelf-level grouping of series &mdash; <em>mathematics</em>. Every item has exactly one series;
+      every series has exactly one collection. Nothing belongs to two places.</p>
+      <p>This lab&#8217;s default subject is not books. It is <strong>dice</strong>: an item is one
+      die of a seven-piece TTRPG set, a series is a colour, a collection is a material-and-finish.
+      The code does not know that. The subject is authored in a data file, and the same code runs a
+      library, a cellar or a grocer &mdash; swapping the subject is editing JSON, not editing a
+      class.</p>
+
+      <h3>The intermediate layer</h3>
+      <p>Between &ldquo;how a subject is described&rdquo; and &ldquo;what the game loads&rdquo; sits
+      an <strong>enumerated file</strong> &mdash; the IL &mdash; and it is deliberately dumb. Three
+      levels, listed out in full, no rules:</p>
+      <div class="flow"><b>descriptions.json</b>   the authoring form &mdash; may cross axes, may generate
+         |
+         v   deterministic, unseeded
+<b>the IL</b>              <i>collection &gt; series &gt; item</i>   enumerated, flat, tracked, hand-writable
+         |
+         v
+<b>a round</b>             items on a table, slots on a rack</div>
+      <p style="margin-top:18px">The dice subject <em>looks</em> like it wants to be generated
+      &mdash; material and finish are largely orthogonal, so the finish list is close to a product.
+      But it is only close. Copper does not come sparkled; marble does not come matte. And the moment
+      you leave dice the product vanishes entirely: <strong>mathematics has calculus and cooking does
+      not</strong>, and no exclusion list expresses that, because there was never a grid to subtract
+      from.</p>
+      <p>So the enumeration is canonical and the generator is a disposable convenience. In the IL,
+      &ldquo;copper does not come in ivory&rdquo; is not a rule &mdash; <strong>the row is simply
+      absent</strong>. That is the whole trick, and it costs nothing downstream.</p>
+
+      <h2>What is here</h2>
+      <p>Prototypes first &mdash; those are the things you can actually pick up and move. Then the
+      tools that generate and check the data they run on, then the documents that say why.</p>
+    </div>
+
+    <!-- LOCAL-ONLY:start
+         The prototypes live in prototype/, which the site build never copies (three.js, a
+         corpus that has not passed the Rule 6 gate, and pages that only work over http from
+         the musing root). build-musing.py strips everything between these markers, so the
+         published page carries no links that would 404. -->
+    <div class="prose"><h2>Prototypes</h2>
+      <p>Local only, and not published. Serve the musing folder and open
+      <code>/prototype/</code>:</p>
+      <pre class="run">py utils/python/serve_prototype.py --root sorting-game-lab</pre>
+    </div>
+
+    <div class="cards">
+      <a class="card" href="prototype/table.html">
+        <span class="no">Room 02</span>
+        <h3>The card table <span class="arrow">&rarr;</span></h3>
+        <p>Four hundred cards &mdash; a hundred faces, four of each &mdash; tipped out as chaos,
+        and seven colour <strong>binders</strong> to put them in. A binder is a dense gap-free list
+        read as pages of pockets, and it never refuses a card that does not belong in it: misfiling
+        has to be a mistake you can make, or the play log measures nothing. Underneath, still one
+        structure &mdash; the <strong>pile</strong>. A card at rest is not simulated at all; only a
+        card in the air is.</p>
+      </a>
+      <a class="card" href="prototype/room.html">
+        <span class="no">Room 01</span>
+        <h3>Table &amp; two racks <span class="arrow">&rarr;</span></h3>
+        <p>Twenty-eight dice, two racks, pick and place. Slot count equals item count exactly, which
+        is the <em>harshest</em> setting for the contiguous-run rule rather than the gentlest. Dice
+        are bounding spheres under a fixed-step solver &mdash; the one place in this musing where
+        simulating the resting state is still the right answer.</p>
+      </a>
+      <a class="card" href="prototype/index.html">
+        <span class="no">Index</span>
+        <h3>All local builds <span class="arrow">&rarr;</span></h3>
+        <p>The prototype landing page, with how to run each one and what is a proxy for what.</p>
+      </a>
+    </div>
+    <!-- LOCAL-ONLY:end -->
+
+    <div class="prose"><h2>Tools</h2></div>
+
+    <div class="cards">
+      <a class="card" href="il.html">
+        <span class="no">Page one</span>
+        <h3>Description &rarr; IL <span class="arrow">&rarr;</span></h3>
+        <p>The live generator, seeded with the dice set. Edit the description on the left, watch the
+        IL rebuild on the right &mdash; collections, series, items, all enumerated, no axes surviving
+        the arrow. The hand-authored library subject sits beside it as proof the two forms produce
+        the same kind of file. Checks the IL&#8217;s invariants and shows what it counted.</p>
+      </a>
+      <div class="ghost">
+        <span class="no">Not built</span>
+        <h3>The toolkit schema</h3>
+        <p>The five primaries and three secondaries declared as data &mdash; each an operator over
+        (held stack, world) yielding (world, cost) &mdash; so a kit can be edited, saved and replayed
+        against a frozen IL. This is the actual instrument; everything so far is calibration.</p>
+      </div>
+    </div>
+
+    <!-- LOCAL-ONLY:start -->
+    <div class="prose"><h2>Documents</h2>
+      <p>Plain files, served as text. Not published.</p>
+      <ul class="kit">
+        <li><a href="README.md"><code>README.md</code></a> &mdash; the human entry point.</li>
+        <li><a href="SORTING-GAME-LAB.md"><code>SORTING-GAME-LAB.md</code></a> &mdash; the agent-nav
+        spec: the <code>SGL</code> mnemonic, the IL contract, the description schema, and what is
+        settled versus open.</li>
+        <li><a href="prototype/PROTOTYPE.md"><code>prototype/PROTOTYPE.md</code></a> &mdash; both
+        rooms: what is simulated, what is a proxy, every measurement, and the bugs worth keeping.</li>
+      </ul>
+    </div>
+    <!-- LOCAL-ONLY:end -->
+
+    <div class="prose">
+      <h2>Read-back</h2>
+      <p>What is settled, stated flatly so it can be argued with. Handles are stable
+      (<code>SGL.n</code>) and referenced from the other pages.</p>
+    </div>
+
+    <ol class="claims">
+      <li>
+        <div class="hd"><span class="id">SGL.1</span><span class="ttl">The toolkit is the variable, not the skin.</span></div>
+        <p>The shipped sorting games differ by subject and share a kit. This lab holds the room
+        roughly fixed and edits the kit, on the bet that the kit is where the genre&#8217;s
+        unexplored space actually is.</p>
+      </li>
+      <li>
+        <div class="hd"><span class="id">SGL.2</span><span class="ttl">The subject is authored, never assumed.</span></div>
+        <p>Dice are the default subject, not a hardcoded one. No code may name a die, a colour or a
+        finish; it names items, series and collections. A library and a cellar are data files.</p>
+      </li>
+      <li>
+        <div class="hd"><span class="id">SGL.3</span><span class="ttl">The IL is strictly nested &mdash; one parent each.</span></div>
+        <p>An item belongs to exactly one series; a series to exactly one collection. A red matte d4
+        and a red matte d6 are the same set. There is no mixing and no multiple membership.</p>
+      </li>
+      <li>
+        <div class="hd"><span class="id">SGL.4</span><span class="ttl">Tuples do not reach the IL.</span></div>
+        <p>Crossing material against finish is an authoring convenience, and it resolves above the
+        arrow. Below it there are no axes, no coordinates and nothing to project &mdash; just names.
+        A &ldquo;Ruby&rdquo; series under <em>Resin Matte</em> and a &ldquo;Ruby&rdquo; under
+        <em>Copper Gloss</em> are two different series that happen to share a display name, which is
+        exactly what they are on a shop shelf.</p>
+      </li>
+      <li>
+        <div class="hd"><span class="id">SGL.5</span><span class="ttl">Raggedness is absence, not a rule.</span></div>
+        <p>Cooking has no calculus; copper comes in no ivory. The general case has no grid to
+        subtract from, so the canonical form is the enumeration and exclusions never become a runtime
+        concept. This is why the intermediate file exists at all.</p>
+      </li>
+      <li>
+        <div class="hd"><span class="id">SGL.6</span><span class="ttl">&ldquo;Set&rdquo; is generic at every level.</span></div>
+        <p>A boxed run of seven dice is a set; so is a twelve-volume series; so is a subject shelf.
+        The IL&#8217;s <code>item-sets</code> is only the item-level use of the word &mdash; named,
+        reusable slot lists that many series share.</p>
+      </li>
+      <li>
+        <div class="hd"><span class="id">SGL.7</span><span class="ttl">Generation is deterministic, so the IL is a fixture.</span></div>
+        <p>Same description, same IL, byte for byte, in declaration order. That is what lets a
+        toolkit change be measured: when a run gets longer you can diff the IL and say whether the
+        taxonomy moved or the tools did. Without it the lab has no control group.</p>
+      </li>
+    </ol>
+
+    <div class="prose">
+      <h2>Not yet decided</h2>
+      <div class="note">
+        <p><strong>Whether a rack declares its key.</strong> Books nest cleanly &mdash; a title has
+        one subject &mdash; so <em>find the shelf</em> is a lookup. The dice subject reads as a cross
+        at authoring time, and although that crossing dies at the IL boundary, it leaves a trace: the
+        finish-collections each carry a &ldquo;Ruby&rdquo;. A rack keyed on collection and a rack
+        keyed on the repeated series name are different rooms, and P2 answers differently in each.
+        Round one may hardcode one; the interesting version does not.</p>
+        <p><strong>The toolkit operator schema.</strong> Named above, not designed yet.</p>
+        <p><strong>The room itself.</strong> A table top and a display rack, and nothing else, until
+        the kit is worth measuring.</p>
+      </div>
+    </div>
+
+    <div class="foot">
+      <p>Part of <a href="../../index.html">Game Design Musings</a>. Pages here are self-contained
+      &mdash; no build step, no external assets, light and dark themes carried per page. The authored
+      subject data lives in <code>descriptions.json</code> beside them and is inlined at build time,
+      so the served page and the file it was built from can be diffed.</p>
+    </div>
+  </div>
+</body>
+</html>

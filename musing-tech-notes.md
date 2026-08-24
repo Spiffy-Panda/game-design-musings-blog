@@ -182,6 +182,14 @@ design-system-heavy sets where the page *is* the deliverable. Worked examples:
   disk, the script grows a `--sync` flag that rewrites it in place. A plain build never writes
   to the source tree — it prints a loud `warning: … is STALE` and publishes from the JSON
   regardless, so the site is never wrong even when the repo copy is.
+  **Second instance, 2026-08-19:** `sorting-game-lab/descriptions.json` → the `sgl-descriptions`
+  block in `il.html`. Adopted verbatim — same regex-on-id match, same `--sync`, same stale warning,
+  same "copy the JSON into the output so it can be diffed". It needed no changes to fit a completely
+  different payload, so treat this as the settled pattern for any self-contained page with authored
+  data, not as a crokinole-specific trick. The one thing worth copying deliberately is the
+  **structural gate in `load_*()`**: both builds exit non-zero on a payload that parses but is
+  shaped wrong (crokinole: not a non-empty object; SGL: no `descriptions` array, or an entry missing
+  `id`/`name`/`collections`), which catches the failure that would otherwise render a blank page.
 - **A musing may carry a non-published subfolder.** `glob("*.html")` is top-level only, so
   a subfolder (tooling, a source project, working files) is invisible to the site build —
   it lives in the repo but never deploys. First instance: `adventuring-guild-teller/morning-queue/`,

@@ -1,0 +1,83 @@
+{
+  "_about": "Authored SET DESCRIPTIONS for the Sorting Game Lab. A description is the compact, human-editable form; the IL (collection > series > item, strictly nested) is generated from it. This file is the only hand-maintained copy — sorting-game-lab/build-musing.py inlines it into il.html at build time. Schema: see SORTING-GAME-LAB.md.",
+  "descriptions": [
+    {
+      "id": "dice",
+      "name": "TTRPG dice sets",
+      "note": "The lab's default subject. Finish (material x surface) is ONE axis whose value list is the product minus the pairs that don't exist; colour is the series axis, and it is ragged too — copper doesn't come in ivory. Neither raggedness needs a rule in the IL: the row is simply absent.",
+      "vocabulary": {
+        "collection": "finish", "collection_plural": "finishes",
+        "series": "colour", "series_plural": "colours",
+        "item": "die", "item_plural": "dice"
+      },
+      "item-sets": {
+        "ttrpg-7": ["d4", "d6", "d8", "d10", "d%", "d12", "d20"]
+      },
+      "axes": {
+        "material": ["Resin", "Glass", "Copper", "Marble"],
+        "surface": ["Matte", "Gloss", "Swirl", "Sparkle"],
+        "colour": ["Ruby", "Cobalt", "Jade", "Onyx", "Amber", "Ivory", "Violet"]
+      },
+      "collections": {
+        "cross": ["material", "surface"],
+        "name": "{material} {surface}",
+        "omit": [
+          { "material": "Copper", "surface": "Sparkle" },
+          { "material": "Copper", "surface": "Swirl" },
+          { "material": "Marble", "surface": "Matte" },
+          { "material": "Marble", "surface": "Sparkle" }
+        ]
+      },
+      "series": {
+        "cross": ["colour"],
+        "title": "{colour}",
+        "items": "ttrpg-7",
+        "omit": [
+          { "material": "Copper", "colour": "Ivory" },
+          { "material": "Copper", "colour": "Cobalt" },
+          { "material": "Copper", "colour": "Jade" },
+          { "material": "Copper", "colour": "Violet" },
+          { "material": "Marble", "colour": "Cobalt" },
+          { "material": "Marble", "colour": "Violet" },
+          { "material": "Glass", "surface": "Sparkle", "colour": "Onyx" },
+          { "surface": "Swirl", "colour": "Ivory" }
+        ]
+      }
+    },
+    {
+      "id": "librarian",
+      "name": "Arcane library — Curses and Dispels",
+      "note": "Hand-authored: no axes, no cross, just the IL written out. Subjects don't cross (mathematics has calculus; cooking does not), so there is nothing to generate. A description whose 'collections' is already an array is passed through unchanged — which is the point: the generator is optional and the IL is the contract.",
+      "vocabulary": {
+        "collection": "subject", "collection_plural": "subjects",
+        "series": "series", "series_plural": "series",
+        "item": "volume", "item_plural": "volumes"
+      },
+      "item-sets": {
+        "vol-count-10": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"],
+        "vol-count-5": ["1", "2", "3", "4", "5"],
+        "vol-count-3": ["1", "2", "3"]
+      },
+      "collections": [
+        {
+          "id": "1C",
+          "name": "Curses and Dispels",
+          "series": [
+            { "title": "The Countercurse Compendium: Magic That Bites Back", "items": { "set": "vol-count-10" } },
+            { "title": "Seal and Sever: Lost Rites of Curse-Breaking", "items": { "set": "vol-count-10" } },
+            { "title": "The Dark Pact: The Birth of a Curse", "items": { "set": "vol-count-10" } },
+            { "title": "The Grand Compendium of Curses: 100 Hexes and 100 Dispells", "items": { "set": "vol-count-10" } },
+            { "title": "Reverse Ritual Tracing for Curse Source Identification", "items": { "set": "vol-count-3" } },
+            { "title": "The Book of Curses: Forgotten Plagues and Their Dispells", "items": { "set": "vol-count-3" } },
+            { "title": "The Death's Note", "items": { "set": "vol-count-3" } },
+            { "title": "Advanced Curse Analysis: Multiple Structures and Dissolution Process", "items": { "set": "vol-count-3" } },
+            { "title": "Curse-Breaking Arithmancy and Sealing Arts", "items": { "set": "vol-count-3" } },
+            { "title": "The Lexicon of Curses: Malefic Words and Their Power", "items": { "set": "vol-count-3" } },
+            { "title": "Breaking the Curse of the Trophyless", "items": { "set": "vol-count-3" } },
+            { "title": "Introduction to Malediction Systems: Taxonomy, Structure, and Mechanisms", "items": { "set": "vol-count-3" } }
+          ]
+        }
+      ]
+    }
+  ]
+}

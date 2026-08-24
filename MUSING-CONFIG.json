@@ -146,6 +146,22 @@
         "dark":  { "bg": "#0b0f0e", "ink": "#dfe7e3", "muted": "#808d88", "line": "#232c2a", "accent": "#ff9a4d", "accent2": "#55c99f" }
       },
       "hidden": false
+    },
+    {
+      "folder": "sorting-game-lab",
+      "slug": "sorting-game-lab",
+      "name": "Sorting Game Lab",
+      "description": "The tidy-the-shelf genre ships one toolkit and reskins it — library, toy shop, wine cellar, grocer. This is a bench for editing the toolkit instead, which means the subject has to become data: item, series, collection, strictly nested, one parent each. First page is the data spine — a live generator where a set description crosses three axes and none of them survive into the intermediate file the game actually loads.",
+      "links": [
+        { "label": "Description to IL", "href": "il.html" }
+      ],
+      "emblem": "emblem.svg",
+      "theme": {
+        "font": "sans",
+        "light": { "bg": "#f2f4f8", "ink": "#1e2430", "muted": "#5b6577", "line": "#d5dae4", "accent": "#2f6f8f", "accent2": "#b8562f" },
+        "dark":  { "bg": "#0e1116", "ink": "#e3e8f0", "muted": "#8a94a6", "line": "#232a36", "accent": "#63b3d4", "accent2": "#f08a55" }
+      },
+      "hidden": false
     }
   ]
 }

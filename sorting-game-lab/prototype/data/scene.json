@@ -1,0 +1,115 @@
+{
+  "_about": "Round-one scene for the Sorting Game Lab. Everything the prototype knows about the subject, the room and the rules lives here — no code names a die, a colour, a finish or a shelf. Hand-authored IL (legal by design: SGL.5 — a generated IL and a typed one are indistinguishable to the loader), plus the container layout and the placement/feedback rules.",
+
+  "subject": {
+    "name": "TTRPG dice — two finishes",
+    "vocabulary": {
+      "collection": "finish", "collection_plural": "finishes",
+      "series": "colour", "series_plural": "colours",
+      "item": "die", "item_plural": "dice"
+    },
+
+    "item-sets": {
+      "ttrpg-7": ["d4", "d6", "d8", "d10", "d%", "d12", "d20"]
+    },
+
+    "collections": [
+      {
+        "id": "1C",
+        "name": "Resin Matte",
+        "series": [
+          { "title": "Ruby", "items": { "set": "ttrpg-7" } },
+          { "title": "Cobalt", "items": { "set": "ttrpg-7" } }
+        ]
+      },
+      {
+        "id": "2C",
+        "name": "Copper Gloss",
+        "series": [
+          { "title": "Ruby", "items": { "set": "ttrpg-7" } },
+          { "title": "Amber", "items": { "set": "ttrpg-7" } }
+        ]
+      }
+    ]
+  },
+
+  "_look_note": "Presentation only. The renderer reads this; core/ never does. 'Ruby' appears in BOTH collections on purpose — same colour, different material — so telling them apart is a finish judgement, which is what makes wrong-fixture a verdict a player can actually earn.",
+  "look": {
+    "collections": {
+      "1C": { "roughness": 0.88, "metalness": 0.00, "env": 0.7 },
+      "2C": { "roughness": 0.14, "metalness": 0.60, "env": 1.6 }
+    },
+    "series": {
+      "Ruby": "#b5233a",
+      "Cobalt": "#2f5fc4",
+      "Amber": "#d1902a"
+    },
+    "pip": "#f4efe4"
+  },
+
+  "_containers_note": "A FIXTURE has ordered slots; a BIN has unordered slots. The table is neither — it is the physics ground, where unplaced items lie loose. Round one: slot count == item count exactly, so there is no slack anywhere.",
+  "containers": [
+    {
+      "id": "shelf-1C",
+      "kind": "fixture",
+      "collection": "1C",
+      "reveals": ["collection"],
+      "layout": { "rows": 2, "cols": 7, "order": "row-major" },
+      "pose": { "x": -0.245, "y": 0.0, "z": -0.20 }
+    },
+    {
+      "id": "shelf-2C",
+      "kind": "fixture",
+      "collection": "2C",
+      "reveals": ["collection"],
+      "layout": { "rows": 2, "cols": 7, "order": "row-major" },
+      "pose": { "x": 0.245, "y": 0.0, "z": -0.20 }
+    }
+  ],
+
+  "_placement_note": "The rules under test. A SERIES is the unit that claims space: it takes a contiguous run of slots in slot order, all on one container, and may not be split. Item order inside the run is strict; series order within the collection is free — a series may start at any offset that leaves room for the whole run.",
+  "placement": {
+    "unit": "series",
+    "span": "contiguous",
+    "order": "strict",
+    "scope": "one-container",
+    "reserve": "full-set"
+  },
+
+  "_feedback_note": "Which verdicts the game distinguishes is a DIAL, not presentation — it substitutes for the 'find shelf for top item' verb. Drop entries from this list to make the room harder to learn without touching the toolkit.",
+  "feedback": {
+    "on": "place",
+    "verdicts": ["home", "right-container-wrong-slot", "wrong-container"],
+    "revealSetSize": false
+  },
+
+  "_room_note": "Metres. The table is a slab the dice rest on; the floor is under it. A die pushed past the table edge falls to the floor and stays there — deliberate, since 'found on the floor' is the loop's own framing.",
+  "room": {
+    "table": { "w": 0.92, "d": 0.62, "top": 0.74, "cx": 0.0, "cz": 0.0, "thickness": 0.028 },
+    "rack": { "slotPitch": 0.034, "rowPitch": 0.056, "board": 0.006, "depth": 0.05, "post": 0.009 },
+    "floor": 0.0,
+    "seed": 20260819
+  },
+
+  "_physics_note": "Dice are simulated as bounding SPHERES with per-shape radii, integrated at a fixed step. Resting orientation is snapped to a real face-down pose computed from the mesh, so a settled die shows a true face — but tumbling is kinematic, not solved. This is a proxy with a clean seam, not a rigid-body engine; see PROTOTYPE.md.",
+  "physics": {
+    "step": 0.008333333333333333,
+    "gravity": -9.81,
+    "restitution": 0.22,
+    "friction": 0.86,
+    "sleepSpeed": 0.012,
+    "sleepFrames": 24,
+    "maxSubsteps": 8
+  },
+
+  "_dice_note": "Half-extent (metres) and physics radius per slot name. A d20 is bigger than a d4; the shelf slot pitch is sized off the largest.",
+  "dice": {
+    "d4":  { "shape": "tetrahedron", "size": 0.0115, "radius": 0.0115 },
+    "d6":  { "shape": "cube",        "size": 0.0080, "radius": 0.0110 },
+    "d8":  { "shape": "octahedron",  "size": 0.0105, "radius": 0.0105 },
+    "d10": { "shape": "trapezo10",   "size": 0.0105, "radius": 0.0108 },
+    "d%":  { "shape": "trapezo10",   "size": 0.0105, "radius": 0.0108 },
+    "d12": { "shape": "dodecahedron","size": 0.0105, "radius": 0.0105 },
+    "d20": { "shape": "icosahedron", "size": 0.0115, "radius": 0.0115 }
+  }
+}
